@@ -134,6 +134,10 @@
   /* --text-ui 目前无 `text-ui` 工具类引用，同样强制输出以保 `--sg-text-ui` 别名可解析。 */
   --text-ui: 14px;
   --text-ui--line-height: 24px;
+  /* Item 157：`--text-tag` 首档在非 static @theme 里被 Tailwind v4 裁剪（仅剩 --line-height），
+     导致 `text-tag` 工具类与 `.sg-tag` 的 var(--text-tag) 运行时缺失；static 强制输出 11/14。 */
+  --text-tag: 11px;
+  --text-tag--line-height: 14px;
 }
 
 /* docs/design/design.md v2.1 §8 颜色与主题 token（Item 123：Linear 调色板落库）：
@@ -4984,5 +4988,73 @@ body[data-dataview-dragging='true'] {
 @media (hover: none) {
   [data-dataview-table-grid] {
     --sg-dataview-gutter: 40px;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Item 157（design.md §24.6.1）：DataView 表格 Notion 式交互增强
+   - 行选择列（hover/focus 显示 checkbox，已选/半选常显；触控常显）；
+   - 表头列菜单触发器（列头 hover/focus 显示，绝对定位不占流）；
+   - 表头列菜单定位（th 内绝对定位，下拉覆盖首行；z-index 高于 sticky 表头同行）；
+   - 单元格 inline 编辑器（沿用单元格档位，不跳字号）。
+   ════════════════════════════════════════════════════════════════════════ */
+.sg-row-select {
+  opacity: 0;
+  cursor: pointer;
+  accent-color: var(--sg-accent-solid);
+}
+
+[data-dataview-row]:hover .sg-row-select,
+[data-dataview-row]:focus-within .sg-row-select,
+.sg-row-select:checked,
+.sg-row-select:focus-visible {
+  opacity: 1;
+}
+
+.sg-dataview-col-menu-trigger {
+  opacity: 0;
+}
+
+[data-dataview-header] th:hover .sg-dataview-col-menu-trigger,
+[data-dataview-header] th:focus-within .sg-dataview-col-menu-trigger,
+.sg-dataview-col-menu-trigger:focus-visible,
+.sg-dataview-col-menu-trigger[aria-expanded='true'] {
+  opacity: 1;
+}
+
+.sg-dataview-menu {
+  position: absolute;
+  top: calc(100% - 2px);
+  right: 4px;
+  z-index: 30;
+  min-width: 168px;
+}
+
+.sg-dataview-cell-editor {
+  background: var(--sg-surface);
+  border-radius: 4px;
+  cursor: text;
+}
+
+/* 字号/行高跟单元格档位（组件内联 style font: inherit / line-height: inherit，避免 CSS 新造字体声明）。 */
+
+select.sg-dataview-cell-editor {
+  cursor: pointer;
+}
+
+input[type='checkbox'].sg-dataview-cell-editor {
+  cursor: pointer;
+}
+
+@media (hover: none) {
+  .sg-row-select {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-dataview-col-menu-trigger,
+  .sg-row-select {
+    transition: none;
   }
 }

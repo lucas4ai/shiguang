@@ -4,16 +4,35 @@
  * 结构（布局铁律 §4.4）：页头（标题 20/600 + 计数 tabular + 顶栏「新建」→ 打开对象表单弹窗）固定 +
  * DataView（标签条 / 工具栏 / 唯一滚动内容区 `[data-object-content]`）；**不接管底部 composer**
  * （composer 由 App 渲染在页面 flex 列的 shrink-0 最后成员，本组件只渲染 flex-1 数据区）。
+ *
+ * Item 157（design.md §24.6.1 #2）：DataView 表格 `+ 新建行` / 空态「新建」→ 本壳在**当前 pane 内**
+ * 打开 `ObjectFormModal`（分组显示时 `initialPayload` 预填 `groupBy` 当前分组值）。
+ * 弹窗由本壳渲染而非 App root 的原因是：验收脚本的可见 pane 作用域（`.sg-view-pane:not([hidden])`）
+ * 需要 `[role="dialog"]` 落在 pane 内；创建走与 App `handleCreateObject` 同一套纯函数 + 仓储写入
+ * （putObject + appendOp；日程补「我」参与者关系），并用本地行暂存保证新建行即时可见。
  */
-import type { ComponentType, ReactNode } from 'react';
-import type { ShiguangObject } from '@shiguang/core';
+import { useCallback, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import {
+  SPEC_URNS,
+  buildDefaultSelfAttendeeRelation,
+  buildNotePayload,
+  deriveContactReminderAt,
+  getSpec,
+  tickHLC,
+  type ShiguangObject,
+  type SyncOp,
+} from '@shiguang/core';
 import { Plus } from 'lucide-react';
+import { repository } from '../adapters/repository';
 import { DENSITY } from '../design/designTokens';
+import { applySpecCreationDefaults } from '../utils/objectDefaults';
+import { randomId } from '../utils/crypto';
 import {
   DataView,
   type DataViewFilterApi,
 } from '../components/dataview/DataView';
 import type { ExtraDataView, ObjectViewSchema } from '../components/dataview/types';
+import { ObjectFormModal } from './ObjectFormModal';
 
 export interface ObjectPageProps<T extends ShiguangObject = ShiguangObject> {
   schema: ObjectViewSchema<T>;
@@ -40,6 +59,79 @@ export interface ObjectPageProps<T extends ShiguangObject = ShiguangObject> {
   headerStrip?: ReactNode;
 }
 
+/** 联系人庆典派生提醒（与 App 创建路径一致）。 */
+function withContactReminderDerived(
+  payload: Record<string, unknown>,
+  now: Date
+): Record<string, unknown> {
+  const derived = deriveContactReminderAt(payload, now, -now.getTimezoneOffset());
+  return derived ? { ...payload, reminder_at: derived } : payload;
+}
+
+/**
+ * `+ 新建行` 弹窗创建：与 App `handleCreateObject` 同一套纯函数 + 仓储写入。
+ * 返回新建对象，供本页即时显示（App 侧对象列表在下次刷新/重载时合并）。
+ */
+async function createObjectFromRowForm(
+  specUrn: string,
+  rawPayload: Record<string, unknown>,
+  tags: string[]
+): Promise<ShiguangObject> {
+  const meta = (await repository.getMeta<{ device_id?: string } | null>('sync_settings')) ?? null;
+  const deviceId = meta?.device_id ?? 'shiguang-web';
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const hlc = tickHLC(null, deviceId);
+  const objectId = randomId('obj');
+  const spec = getSpec(specUrn);
+  const basePayload =
+    specUrn === SPEC_URNS.NOTE
+      ? buildNotePayload(rawPayload)
+      : applySpecCreationDefaults(specUrn, rawPayload);
+  const payload =
+    specUrn === SPEC_URNS.CONTACT ? withContactReminderDerived(basePayload, now) : basePayload;
+  const newObj: ShiguangObject = {
+    object_id: objectId,
+    spec_urn: specUrn,
+    schema_version: spec?.schema_version ?? '1.0.0',
+    raw_entry_ids: [],
+    tags,
+    privacy: { local_only: false, allow_vector: true },
+    payload,
+    field_locks: {},
+    version_hlc: hlc,
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
+  const op: SyncOp = {
+    op_id: randomId('op'),
+    object_id: objectId,
+    spec_urn: specUrn,
+    hlc,
+    device_id: deviceId,
+    app_id: 'shiguang-web',
+    actor_kind: 'human',
+    op_type: 'set',
+    path: 'payload',
+    merge_hint: 'lww',
+    value_json: JSON.stringify(payload),
+    created_at: nowIso,
+  };
+  await repository.putObject(newObj);
+  await repository.appendOp(op);
+  // 手动创建日程默认带上「我」（attendee 关系）；失败不影响主体创建。
+  if (specUrn === SPEC_URNS.EVENT) {
+    try {
+      const all = await repository.listObjects();
+      const relation = buildDefaultSelfAttendeeRelation(objectId, all, 'human', nowIso);
+      if (relation) await repository.putRelation(relation);
+    } catch {
+      /* 关系写入为 best-effort */
+    }
+  }
+  return newObj;
+}
+
 export function ObjectPage<T extends ShiguangObject = ShiguangObject>({
   schema,
   rows,
@@ -58,6 +150,28 @@ export function ObjectPage<T extends ShiguangObject = ShiguangObject>({
   headerStrip,
 }: ObjectPageProps<T>) {
   const label = createLabel ?? `新建${schema.label}`;
+  const [newRowForm, setNewRowForm] = useState<{ prefill?: Record<string, unknown> } | null>(null);
+  const [createdRows, setCreatedRows] = useState<T[]>([]);
+
+  const mergedRows = useMemo(() => {
+    if (createdRows.length === 0) return rows;
+    const existing = new Set(rows.map((obj) => schema.getId(obj)));
+    const extra = createdRows.filter((obj) => !existing.has(schema.getId(obj)));
+    return extra.length > 0 ? [...extra, ...rows] : rows;
+  }, [createdRows, rows, schema]);
+
+  const handleCreateRow = useCallback((prefill?: Record<string, unknown>) => {
+    setNewRowForm({ prefill });
+  }, []);
+
+  const handleNewRowCreate = useCallback(
+    async (specUrn: string, payload: Record<string, unknown>, tags: string[]) => {
+      const created = await createObjectFromRowForm(specUrn, payload, tags);
+      setCreatedRows((prev) => [created as unknown as T, ...prev]);
+    },
+    []
+  );
+
   return (
     <div data-object-page className="flex h-full min-h-0 min-w-0 flex-col">
       <header
@@ -72,7 +186,7 @@ export function ObjectPage<T extends ShiguangObject = ShiguangObject>({
             data-page-count
             className="sg-count shrink-0 whitespace-nowrap text-meta tabular-nums text-ink-muted"
           >
-            {countText ?? `共 ${rows.length} 条`}
+            {countText ?? `共 ${mergedRows.length} 条`}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -100,15 +214,24 @@ export function ObjectPage<T extends ShiguangObject = ShiguangObject>({
       ) : null}
       <DataView
         schema={schema}
-        rows={rows}
+        rows={mergedRows}
         loading={loading}
         readOnly={readOnly}
         onOpen={onOpen}
         onMutate={onMutate}
         onGoCapture={onGoCapture}
+        onCreateRow={readOnly ? undefined : handleCreateRow}
         toolbarExtras={toolbarExtras}
         extraViews={extraViews}
       />
+      {newRowForm ? (
+        <ObjectFormModal
+          initialSpecUrn={schema.specUrn}
+          initialPayload={newRowForm.prefill}
+          onClose={() => setNewRowForm(null)}
+          onCreate={handleNewRowCreate}
+        />
+      ) : null}
     </div>
   );
 }

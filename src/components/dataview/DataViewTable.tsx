@@ -13,6 +13,16 @@
  * - 表宽 `width: max(100%, totalWidth)`：窄表铺满容器，超宽时 `[data-dataview-hscroll-hint]` 渐隐提示；
  * - 分组行（view.groupBy）折叠 + `aria-expanded` + view.collapsedGroups 持久化；手机 `<md` 卡片同分组；
  * - 手机 `<md` 卡片降级（DataViewFieldCells 同一 fieldDisplay 出口 + 同一展示 hooks）。
+ *
+ * Item 157（design.md §24.6.1 · 六项必做交互）：
+ * - 行选择：可选选择列（选择开关 + 表头全选 indeterminate + 每行 checkbox + 已选计数 + 清除 +
+ *   Shift 范围 / Ctrl·Cmd 切换）；计数与全选按**可见行**语义（分组折叠隐藏行不计入但选中状态保留）；
+ * - `+ 新建行`：表格末行（分组时每组末行）入口 → 宿主打开对象表单弹窗（分组时预填 groupBy 值）；
+ *   表内**不出现内联输入框**（§26.1）；
+ * - 表头列菜单（hover/focus/右键）：升序 / 降序 / 隐藏此列 / 按此列分组 / 字段配置 / 自适应列宽；
+ * - 单元格 · 行 · 分组行右键菜单（role=menu）：打开详情 / 复制值 / 隐藏列 / 分组 / 排序 / 折叠分组；
+ * - 单元格 inline 编辑：可写字段双击 / Enter 进编辑，提交走 onMutate / schema.writeField，Esc 取消；
+ *   不可写字段（含 bill.status）双击不进编辑，单击仍打开详情。
  */
 import {
   Fragment,
@@ -22,9 +32,10 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, MoreHorizontal, Plus } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import type { FieldDisplayContext } from '../../utils/fieldDisplay';
 import { type ViewConfig, type ViewSortRule } from '../../utils/viewConfig';
@@ -34,18 +45,23 @@ import { DragHandle } from './DragHandle';
 import { DropIndicator } from './DropIndicator';
 import { useDataViewDrag } from './useDataViewDrag';
 import { FieldCell, getCellAlign, titleLeadingSlotOf } from './DataViewFieldCells';
+import { DataViewCellEditor, isCellEditable } from './DataViewCellEditor';
+import { DataViewColumnMenu } from './DataViewColumnMenu';
+import { DataViewContextMenu, type DataViewContextMenuAction } from './DataViewContextMenu';
 import {
   autoFitColumnWidth,
   clampColumnWidth,
   defaultColumnWidthOf,
   displayOf,
   findFieldDef,
+  groupableFieldsOf,
   groupRowsByField,
   mergeManualOrder,
   reorderKeysByBoundary,
   resolveInsertIndex,
   resolveViewFields,
   stepIdOrder,
+  supportsGroupBy,
   titleKeyOf,
   updateManualOrderForMove,
 } from './dataViewModel';
@@ -60,6 +76,10 @@ export interface DataViewTableProps<T extends ShiguangObject> {
   ctx: FieldDisplayContext;
   onViewChange: (patch: ViewConfigPatch) => void;
   onOpen: (obj: T) => void;
+  /** inline 编辑提交（缺省回退 schema.writeField）。 */
+  onMutate?: (obj: T, fieldKey: string, value: string) => void | Promise<void>;
+  /** `+ 新建行` → 宿主打开对象表单弹窗（分组时带 `groupBy` 预填值）。 */
+  onCreateRow?: (prefill?: Record<string, unknown>) => void;
   readOnly?: boolean;
 }
 
@@ -85,6 +105,8 @@ export const DATE_COLUMN_MIN_WIDTH = 168;
 export const TIME_COLUMN_MIN_WIDTH = 168;
 /** 首列（标题）gutter 宽（桌面 24；触控由 CSS 变量覆盖）。 */
 export const TITLE_GUTTER_WIDTH = 24;
+/** 行选择列宽（Item 157：checkbox 中心列；表头全选 + 每行选择共用）。 */
+export const SELECTION_COL_WIDTH = 36;
 
 /** 分组折叠纯函数：按组值切换（供 UI 与单测共用，租户值不按序号）。 */
 export function isGroupCollapsed(
@@ -136,6 +158,8 @@ export function DataViewTable<T extends ShiguangObject>({
   ctx,
   onViewChange,
   onOpen,
+  onMutate,
+  onCreateRow,
   readOnly = false,
 }: DataViewTableProps<T>) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
@@ -145,6 +169,34 @@ export function DataViewTable<T extends ShiguangObject>({
   const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map());
   const titleKey = titleKeyOf(schema);
   const titleLeadingSlot = titleLeadingSlotOf(schema);
+
+  // inline 编辑写入口：onMutate 优先，回退 schema.writeField（§24.6.1 #5）。
+  const mutate =
+    onMutate ??
+    (schema.writeField
+      ? (obj: T, fieldKey: string, value: string) => schema.writeField!(obj, fieldKey, value)
+      : undefined);
+  const canMutate = !readOnly && Boolean(mutate);
+
+  // ── Item 157 交互状态：选择 / inline 编辑 / 列菜单 / 右键菜单 ───────────────
+  const [selectionOn, setSelectionOn] = useState(true);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const anchorIdRef = useRef<string | null>(null);
+  const selectAllRef = useRef<HTMLInputElement | null>(null);
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const [editingCell, setEditingCell] = useState<{ rowId: string; fieldKey: string } | null>(null);
+  const [openMenuKey, setOpenMenuKey] = useState<string | null>(null);
+  const [colMenuPinned, setColMenuPinned] = useState(false);
+  const colMenuTriggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const [ctxMenu, setCtxMenu] = useState<{
+    x: number;
+    y: number;
+    kind: 'cell' | 'group';
+    rowId?: string;
+    fieldKey?: string;
+    groupValue?: string;
+  } | null>(null);
+  const ctxFocusRef = useRef<HTMLElement | null>(null);
 
   const resolved = useMemo(() => resolveViewFields(schema, view), [schema, view]);
   const hiddenKey = [...resolved.hidden].sort().join('|');
@@ -471,6 +523,142 @@ export function DataViewTable<T extends ShiguangObject>({
     [onViewChange]
   );
 
+  // ── Item 157：选择 / 列菜单 / 右键菜单 / inline 编辑 动作 ────────────────
+  const hideField = useCallback(
+    (key: string) => {
+      if (key === titleKey) return;
+      const hidden = [...new Set([...(latest.current.view.fields.hidden ?? []), key])];
+      onViewChange({ fields: { hidden } });
+    },
+    [onViewChange, titleKey]
+  );
+
+  const applySort = useCallback(
+    (key: string, direction: 'asc' | 'desc') => {
+      const rest = latest.current.view.sort.filter((rule) => rule.field !== key);
+      onViewChange({ sort: [{ field: key, direction }, ...rest].slice(0, 3) });
+    },
+    [onViewChange]
+  );
+
+  const toggleGroupByField = useCallback(
+    (key: string) => {
+      const current = latest.current.view;
+      if (current.groupBy === key) {
+        onViewChange({ groupBy: null });
+        return;
+      }
+      const allowed =
+        supportsGroupBy(schema, current.type) && groupableFieldsOf(schema).some((f) => f.key === key);
+      if (!allowed) return;
+      onViewChange({ groupBy: key });
+    },
+    [onViewChange, schema]
+  );
+
+  const openFieldConfigPanel = useCallback(() => {
+    const root = wrapperRef.current?.closest('[data-dataview]');
+    if (!root) return;
+    if (root.querySelector('[data-dataview-field-config]')) return;
+    root.querySelector<HTMLButtonElement>('[data-dataview-toolbar-btn="fields"]')?.click();
+  }, []);
+
+  const closeColumnMenu = useCallback((restoreFocus = false, key?: string) => {
+    setOpenMenuKey(null);
+    setColMenuPinned(false);
+    if (restoreFocus && key) {
+      const trigger = colMenuTriggerRefs.current.get(key);
+      if (trigger) trigger.focus();
+    }
+  }, []);
+
+  const copyCellValue = useCallback(
+    async (def: ViewFieldDef<T>, obj: T) => {
+      const text = displayOf(schema, def, obj, ctx).text;
+      const clip = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+      if (!clip || typeof clip.writeText !== 'function') return;
+      try {
+        await clip.writeText(text);
+      } catch {
+        /* 剪贴板不可用：静默降级（不阻断交互） */
+      }
+    },
+    [ctx, schema]
+  );
+
+  const refocusCell = useCallback((rowId: string, fieldKey: string) => {
+    window.setTimeout(() => {
+      const td = rowRefs.current
+        .get(rowId)
+        ?.querySelector<HTMLElement>(`td[data-cell-key="${fieldKey}"]`);
+      if (td && document.contains(td)) td.focus();
+    }, 0);
+  }, []);
+
+  const beginCellEdit = useCallback((rowId: string, fieldKey: string) => {
+    setEditingCell({ rowId, fieldKey });
+  }, []);
+
+  const commitCellEdit = useCallback(
+    (obj: T, fieldKey: string, value: string) => {
+      const { rowId } = editingCell ?? { rowId: '' };
+      setEditingCell(null);
+      if (!mutate) return;
+      void (async () => {
+        try {
+          await mutate(obj, fieldKey, value);
+        } catch {
+          /* 写失败保留原值（刷新后仍为旧值） */
+        }
+        if (rowId) refocusCell(rowId, fieldKey);
+      })();
+    },
+    [editingCell, mutate, refocusCell]
+  );
+
+  const cancelCellEdit = useCallback(
+    (rowId: string, fieldKey: string) => {
+      setEditingCell(null);
+      refocusCell(rowId, fieldKey);
+    },
+    [refocusCell]
+  );
+
+  const closeContextMenu = useCallback(() => {
+    setCtxMenu(null);
+    const target = ctxFocusRef.current;
+    ctxFocusRef.current = null;
+    if (target && typeof document !== 'undefined' && document.contains(target)) target.focus();
+  }, []);
+
+  const openCellContextMenu = useCallback(
+    (event: ReactMouseEvent, rowId: string, fieldKey: string) => {
+      const target = event.target as HTMLElement;
+      if (
+        target.closest('input, textarea, select, button, [data-drag-handle], [data-cell-editor]')
+      ) {
+        return;
+      }
+      const host = event.currentTarget as HTMLElement;
+      event.preventDefault();
+      event.stopPropagation();
+      ctxFocusRef.current = host;
+      setCtxMenu({ x: event.clientX, y: event.clientY, kind: 'cell', rowId, fieldKey });
+      host.focus?.();
+    },
+    []
+  );
+
+  const openGroupContextMenu = useCallback((event: ReactMouseEvent, groupValue: string) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const host = event.currentTarget as HTMLElement;
+    const toggle = host.querySelector<HTMLElement>('[data-group-toggle]');
+    ctxFocusRef.current = toggle ?? host;
+    setCtxMenu({ x: event.clientX, y: event.clientY, kind: 'group', groupValue });
+    (toggle ?? host).focus?.();
+  }, []);
+
   // ── 密度 ────────────────────────────────────────────────────────────────
   const compact = view.density === 'compact';
   const headerHeight = compact ? 32 : V3_VIEW.table.headerHeight;
@@ -488,8 +676,75 @@ export function DataViewTable<T extends ShiguangObject>({
   }, [view.groupBy, view.collapsedGroups, orderedRows, schema, rowKbIds, colKbOrder]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const widths = displayFields.map((def) => widthOf(def));
-  const totalWidth = widths.reduce((sum, w) => sum + w, 0);
-  const widthsKey = widths.join('|');
+  const selectionWidth = selectionOn ? SELECTION_COL_WIDTH : 0;
+  const totalWidth = widths.reduce((sum, w) => sum + w, 0) + selectionWidth;
+  const widthsKey = `${selectionWidth}|${widths.join('|')}`;
+  const colSpan = displayFields.length + (selectionOn ? 1 : 0);
+
+  // 选择语义按**可见行**（分组折叠时隐藏行不计入计数，但选中 id 保留不丢）。
+  const visibleRows = useMemo(() => {
+    if (!groups) return orderedRows;
+    const out: T[] = [];
+    for (const group of groups) {
+      const collapsed = group.collapsed ?? isGroupCollapsed(view.collapsedGroups, group.value);
+      if (!collapsed) for (const obj of group.items) out.push(obj);
+    }
+    return out;
+  }, [groups, orderedRows, view.collapsedGroups]);
+  const visibleIds = useMemo(
+    () => visibleRows.map((obj) => schema.getId(obj)),
+    [visibleRows, schema]
+  );
+  const selectedVisibleCount = visibleIds.filter((id) => selectedSet.has(id)).length;
+  const allSelected = visibleIds.length > 0 && selectedVisibleCount === visibleIds.length;
+  const someSelected = selectedVisibleCount > 0 && !allSelected;
+
+  useEffect(() => {
+    if (selectAllRef.current) selectAllRef.current.indeterminate = someSelected;
+  }, [someSelected, selectionOn]);
+
+  const handleRowSelect = useCallback(
+    (id: string, mods: { shift: boolean; additive: boolean }) => {
+      if (mods.shift && anchorIdRef.current) {
+        const from = visibleIds.indexOf(anchorIdRef.current);
+        const to = visibleIds.indexOf(id);
+        if (from >= 0 && to >= 0) {
+          const lo = Math.min(from, to);
+          const hi = Math.max(from, to);
+          const rangeIds = visibleIds.slice(lo, hi + 1);
+          setSelectedIds((prev) => [...new Set([...prev, ...rangeIds])]);
+          anchorIdRef.current = id;
+          return;
+        }
+      }
+      anchorIdRef.current = id;
+      setSelectedIds((prev) =>
+        prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      );
+    },
+    [visibleIds]
+  );
+
+  const handleSelectAll = useCallback(() => {
+    if (allSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => [...new Set([...prev, ...visibleIds])]);
+    }
+    anchorIdRef.current = null;
+  }, [allSelected, visibleIds]);
+
+  const clearSelection = useCallback(() => {
+    setSelectedIds([]);
+    anchorIdRef.current = null;
+  }, []);
+
+  const toggleSelectionOn = useCallback(() => {
+    setSelectionOn((prev) => {
+      if (prev) clearSelection();
+      return !prev;
+    });
+  }, [clearSelection]);
 
   // ── 超宽横向滚动渐隐提示（表宽 max(100%, totalWidth)；body 为横向滚动容器） ──
   const [overflowX, setOverflowX] = useState(false);
@@ -564,20 +819,87 @@ export function DataViewTable<T extends ShiguangObject>({
             onOpen(obj);
           }
         }}
+        onContextMenu={(event) => {
+          const target = event.target as HTMLElement;
+          if (
+            target.closest('input, textarea, select, button, [data-drag-handle], [data-cell-editor]')
+          ) {
+            return;
+          }
+          if (target.closest('td[data-cell-key]')) return;
+          openCellContextMenu(event, id, titleKey);
+        }}
         className={`cursor-pointer border-b border-line/70 transition-colors last:border-b-0 hover:bg-surface-muted/40 focus-visible:bg-surface-muted/50 focus-visible:outline-none ${
           isDragging ? 'sg-drag-source' : ''
         }`.trim()}
       >
+        {selectionOn ? (
+          <td
+            data-selection-col
+            data-column-align="center"
+            className="relative min-w-0 border-r border-line/70 text-center align-middle"
+            style={{ paddingTop: cellY, paddingBottom: cellY, paddingLeft: 0, paddingRight: 0 }}
+          >
+            <span className="flex min-w-0 items-center justify-center">
+              <input
+                type="checkbox"
+                data-row-select={id}
+                aria-label={`选择 ${schema.getTitle(obj)}`}
+                checked={selectedSet.has(id)}
+                onChange={() => undefined}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handleRowSelect(id, {
+                    shift: event.shiftKey,
+                    additive: event.ctrlKey || event.metaKey,
+                  });
+                }}
+                onDoubleClick={(event) => event.stopPropagation()}
+                className="sg-row-select h-3.5 w-3.5 rounded-sm border border-line-strong"
+              />
+            </span>
+          </td>
+        ) : null}
         {displayFields.map((def, index) => {
           const alignInfo = getCellAlign(def);
           const isTitle = def.key === titleKey;
           const isFirstCol = index === 0;
+          const editable = canMutate && isCellEditable(schema, def, canMutate);
+          const isEditing = editingCell?.rowId === id && editingCell.fieldKey === def.key;
           return (
             <td
               key={def.key}
               data-cell-key={def.key}
               data-column-align={alignInfo.align}
-              className={`relative min-w-0 align-middle border-r border-line/70 ${alignInfo.rootClass}`.trim()}
+              data-cell-editable={editable ? 'true' : undefined}
+              data-cell-editing={isEditing ? 'true' : undefined}
+              tabIndex={-1}
+              onClick={(event) => {
+                if (isEditing) {
+                  event.stopPropagation();
+                  return;
+                }
+                if (editable) {
+                  event.stopPropagation();
+                  event.currentTarget.focus();
+                }
+              }}
+              onDoubleClick={(event) => {
+                if (!editable) return;
+                event.preventDefault();
+                event.stopPropagation();
+                beginCellEdit(id, def.key);
+              }}
+              onKeyDown={(event) => {
+                if (isEditing) return;
+                if (event.key === 'Enter' && editable) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  beginCellEdit(id, def.key);
+                }
+              }}
+              onContextMenu={(event) => openCellContextMenu(event, id, def.key)}
+              className={`relative min-w-0 align-middle border-r border-line/70 focus-visible:outline-none ${alignInfo.rootClass}`.trim()}
               style={{
                 paddingTop: cellY,
                 paddingBottom: cellY,
@@ -604,15 +926,25 @@ export function DataViewTable<T extends ShiguangObject>({
                     dragging={isDragging || rowDrag.keyboardId === id}
                   />
                 ) : null}
-                <FieldCell
-                  schema={schema}
-                  def={def}
-                  obj={obj}
-                  ctx={ctx}
-                  size={isTitle ? 'title' : 'cell'}
-                  align="field"
-                  className={isTitle ? 'min-w-0 flex-1' : 'min-w-0'}
-                />
+                {isEditing ? (
+                  <DataViewCellEditor
+                    schema={schema}
+                    def={def}
+                    obj={obj}
+                    onCommit={(value) => commitCellEdit(obj, def.key, value)}
+                    onCancel={() => cancelCellEdit(id, def.key)}
+                  />
+                ) : (
+                  <FieldCell
+                    schema={schema}
+                    def={def}
+                    obj={obj}
+                    ctx={ctx}
+                    size={isTitle ? 'title' : 'cell'}
+                    align="field"
+                    className={isTitle ? 'min-w-0 flex-1' : 'min-w-0'}
+                  />
+                )}
               </div>
             </td>
           );
@@ -620,6 +952,92 @@ export function DataViewTable<T extends ShiguangObject>({
       </tr>
     );
   };
+
+  // `+ 新建行`：表格末行（分组时每组末行）→ 宿主弹窗（分组时预填 groupBy 当前分组值）。
+  const newRowRow = (groupValue?: string) => {
+    if (!onCreateRow) return null;
+    const prefill =
+      view.groupBy && groupValue !== undefined && groupValue !== ''
+        ? { [view.groupBy]: groupValue }
+        : undefined;
+    return (
+      <tr
+        key={`new_${groupValue ?? 'all'}`}
+        data-dataview-new-row-row
+        className="border-b border-line/70 last:border-b-0"
+      >
+        <td colSpan={colSpan} className="px-2 py-0 align-middle">
+          <button
+            type="button"
+            data-dataview-new-row
+            data-new-row-group={groupValue}
+            aria-label={`新建${schema.label}`}
+            onClick={() => onCreateRow(prefill)}
+            className="inline-flex h-7 w-full items-center gap-1.5 rounded-sm px-1 text-meta font-medium text-ink-muted transition-colors hover:bg-surface-muted/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+          >
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>新建</span>
+          </button>
+        </td>
+      </tr>
+    );
+  };
+
+  // 右键菜单动作（单元格 / 行 / 分组行；role=menu，data-context-action 为冻结契约钩子）。
+  const ctxDef =
+    ctxMenu?.kind === 'cell' && ctxMenu.fieldKey ? findFieldDef(schema, ctxMenu.fieldKey) : null;
+  const ctxObj =
+    ctxMenu?.kind === 'cell' && ctxMenu.rowId
+      ? orderedRows.find((row) => schema.getId(row) === ctxMenu.rowId) ?? null
+      : null;
+  const ctxActions: DataViewContextMenuAction[] = (() => {
+    if (!ctxMenu) return [];
+    if (ctxMenu.kind === 'group' && ctxMenu.groupValue !== undefined) {
+      const groupValue = ctxMenu.groupValue;
+      const collapsed = isGroupCollapsed(view.collapsedGroups, groupValue);
+      return [
+        {
+          id: 'toggle-group',
+          label: collapsed ? '展开分组' : '折叠分组',
+          onSelect: () => toggleGroup(groupValue),
+        },
+      ];
+    }
+    if (!ctxDef || !ctxObj) return [];
+    const groupSupported = supportsGroupBy(schema, view.type);
+    const groupable = groupSupported && groupableFieldsOf(schema).some((f) => f.key === ctxDef.key);
+    const grouped = view.groupBy === ctxDef.key;
+    return [
+      { id: 'open', label: '打开详情', onSelect: () => onOpen(ctxObj) },
+      { id: 'copy', label: '复制值', onSelect: () => void copyCellValue(ctxDef, ctxObj) },
+      {
+        id: 'hide',
+        label: '隐藏此列',
+        disabled: ctxDef.key === titleKey,
+        title: ctxDef.key === titleKey ? '标题列不可隐藏' : undefined,
+        onSelect: () => hideField(ctxDef.key),
+      },
+      {
+        id: 'group',
+        label: grouped ? '取消分组' : '按此列分组',
+        disabled: !grouped && !groupable,
+        title: !grouped && !groupable ? (groupSupported ? '该字段不支持分组' : '当前视图不支持分组') : undefined,
+        onSelect: () => toggleGroupByField(ctxDef.key),
+      },
+      {
+        id: 'sort',
+        label: '升序',
+        disabled: readOnly,
+        onSelect: () => applySort(ctxDef.key, 'asc'),
+      },
+      {
+        id: 'sort-desc',
+        label: '降序',
+        disabled: readOnly,
+        onSelect: () => applySort(ctxDef.key, 'desc'),
+      },
+    ];
+  })();
 
   return (
     <div
@@ -630,6 +1048,42 @@ export function DataViewTable<T extends ShiguangObject>({
       data-row-height={rowHeight}
       className="relative min-w-0"
     >
+      {/* Item 157：行选择工具条（选择开关 + 已选计数 + 清除；缺省开启以配合冻结验收） */}
+      <div
+        data-dataview-selection-bar
+        className="mb-1.5 flex h-7 min-w-0 items-center justify-between gap-2"
+      >
+        <button
+          type="button"
+          data-selection-toggle
+          aria-pressed={selectionOn}
+          onClick={toggleSelectionOn}
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-surface px-2 text-meta font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+        >
+          选择
+        </button>
+        {selectionOn ? (
+          <span
+            className={`${selectedVisibleCount > 0 ? 'flex' : 'hidden'} min-w-0 items-center gap-2`}
+          >
+            <span
+              data-selection-count
+              className="whitespace-nowrap text-meta tabular-nums text-ink-muted"
+            >
+              已选 {selectedVisibleCount} / 共 {visibleIds.length}
+            </span>
+            <button
+              type="button"
+              data-selection-clear
+              onClick={clearSelection}
+              className="inline-flex h-7 items-center rounded-md px-1.5 text-meta font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+            >
+              清除
+            </button>
+          </span>
+        ) : null}
+      </div>
+
       {/* 手机 <md：卡片列表降级（同一 fieldDisplay 出口 + 同分组/折叠） */}
       <div
         data-dataview-table-cards
@@ -722,6 +1176,19 @@ export function DataViewTable<T extends ShiguangObject>({
             );
           });
         })()}
+        {onCreateRow ? (
+          <div data-dataview-new-row-mobile className="bg-surface">
+            <button
+              type="button"
+              onClick={() => onCreateRow()}
+              aria-label={`新建${schema.label}`}
+              className="flex min-h-10 w-full items-center gap-1.5 px-3 text-left text-meta font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>新建</span>
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {/* 桌面 ≥md：紧凑表格（sticky 表头；窄表铺满 / 超宽渐隐提示） */}
@@ -734,6 +1201,7 @@ export function DataViewTable<T extends ShiguangObject>({
             style={{ width: `max(100%, ${totalWidth}px)`, minWidth: totalWidth }}
           >
             <colgroup>
+              {selectionOn ? <col style={{ width: SELECTION_COL_WIDTH }} /> : null}
               {displayFields.map((def, index) => (
                 <col key={def.key} style={{ width: widths[index] }} />
               ))}
@@ -744,6 +1212,27 @@ export function DataViewTable<T extends ShiguangObject>({
                 style={{ height: headerHeight }}
                 className="border-b border-line bg-surface-muted/40 text-meta text-ink-muted"
               >
+                {selectionOn ? (
+                  <th
+                    scope="col"
+                    data-selection-col
+                    data-column-align="center"
+                    className="sg-dataview-th relative h-full min-w-0 border-r border-line/70 py-0 text-center align-middle text-meta font-semibold text-ink-muted"
+                    style={{ paddingLeft: 0, paddingRight: 0 }}
+                  >
+                    <span className="flex min-w-0 items-center justify-center">
+                      <input
+                        ref={selectAllRef}
+                        type="checkbox"
+                        data-select-all
+                        aria-label="全选"
+                        checked={allSelected}
+                        onChange={handleSelectAll}
+                        className="h-3.5 w-3.5 rounded-sm border border-line-strong"
+                      />
+                    </span>
+                  </th>
+                ) : null}
                 {displayFields.map((def, index) => {
                   const alignInfo = getCellAlign(def);
                   const isFirstCol = index === 0;
@@ -752,6 +1241,10 @@ export function DataViewTable<T extends ShiguangObject>({
                   const isTitle = def.key === titleKey;
                   const currentWidth = widthOf(def);
                   const padLeft = isTitle && titleLeadingSlot > 0 ? titleLeadingSlot : 0;
+                  const isMenuOpen = !readOnly && openMenuKey === def.key;
+                  const groupSupported = supportsGroupBy(schema, view.type);
+                  const groupable =
+                    groupSupported && groupableFieldsOf(schema).some((f) => f.key === def.key);
                   return (
                     <th
                       key={def.key}
@@ -764,6 +1257,37 @@ export function DataViewTable<T extends ShiguangObject>({
                       data-drag-row
                       data-column-key={def.key}
                       data-column-align={alignInfo.align}
+                      onMouseEnter={() => {
+                        if (!readOnly) setOpenMenuKey(def.key);
+                      }}
+                      onMouseOver={() => {
+                        if (!readOnly) setOpenMenuKey(def.key);
+                      }}
+                      onMouseLeave={(event) => {
+                        if (colMenuPinned) return;
+                        const active = typeof document !== 'undefined' ? document.activeElement : null;
+                        if (active && event.currentTarget.contains(active)) return;
+                        setOpenMenuKey((cur) => (cur === def.key ? null : cur));
+                      }}
+                      onFocus={(event) => {
+                        if (readOnly) return;
+                        const target = event.target as HTMLElement;
+                        // 菜单触发器自身获焦（含 Esc 归还焦点）不自动重开菜单，避免死循环。
+                        if (target.getAttribute('data-column-menu-trigger') === def.key) return;
+                        setOpenMenuKey(def.key);
+                      }}
+                      onBlur={(event) => {
+                        const next = event.relatedTarget as Node | null;
+                        if (next && event.currentTarget.contains(next)) return;
+                        if (!colMenuPinned) setOpenMenuKey((cur) => (cur === def.key ? null : cur));
+                      }}
+                      onContextMenu={(event) => {
+                        if (readOnly) return;
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setColMenuPinned(true);
+                        setOpenMenuKey(def.key);
+                      }}
                       className={`sg-dataview-th relative h-full min-w-0 select-none border-r border-line/70 py-0 align-middle text-meta font-semibold text-ink-muted ${alignInfo.rootClass}`.trim()}
                       style={{
                         paddingLeft: isFirstCol
@@ -788,7 +1312,10 @@ export function DataViewTable<T extends ShiguangObject>({
                       <div className={`flex min-w-0 items-center ${alignInfo.justifyClass}`}>
                         <button
                           type="button"
-                          onClick={() => cycleSort(def.key)}
+                          onClick={() => {
+                            cycleSort(def.key);
+                            closeColumnMenu(false);
+                          }}
                           data-column-sort={def.key}
                           aria-label={`按「${def.label}」排序`}
                           className={`min-w-0 flex-1 truncate text-meta font-semibold text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 rounded-sm ${alignInfo.textAlignClass}`.trim()}
@@ -801,6 +1328,67 @@ export function DataViewTable<T extends ShiguangObject>({
                           ) : null}
                         </button>
                       </div>
+                      {!readOnly ? (
+                        <button
+                          type="button"
+                          ref={(el) => {
+                            if (el) colMenuTriggerRefs.current.set(def.key, el);
+                            else colMenuTriggerRefs.current.delete(def.key);
+                          }}
+                          data-column-menu-trigger={def.key}
+                          aria-label={`列「${def.label}」菜单`}
+                          aria-haspopup="menu"
+                          aria-expanded={isMenuOpen}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setColMenuPinned(true);
+                            setOpenMenuKey(def.key);
+                          }}
+                          className="sg-dataview-col-menu-trigger absolute right-2 top-1/2 z-[2] inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-sm border-0 bg-transparent p-0 text-ink-muted hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                        >
+                          <MoreHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      ) : null}
+                      {isMenuOpen && !readOnly ? (
+                        <DataViewColumnMenu
+                          label={def.label}
+                          grouped={view.groupBy === def.key}
+                          canHide={def.key !== titleKey}
+                          canGroup={groupable}
+                          groupReason={
+                            groupSupported ? '该字段不支持分组' : '当前视图不支持分组'
+                          }
+                          focusOnMount={colMenuPinned}
+                          actions={{
+                            sortAsc: () => {
+                              applySort(def.key, 'asc');
+                              closeColumnMenu(false);
+                            },
+                            sortDesc: () => {
+                              applySort(def.key, 'desc');
+                              closeColumnMenu(false);
+                            },
+                            hide: () => {
+                              hideField(def.key);
+                              closeColumnMenu(false);
+                            },
+                            group: () => {
+                              toggleGroupByField(def.key);
+                              closeColumnMenu(false);
+                            },
+                            fields: () => {
+                              openFieldConfigPanel();
+                              closeColumnMenu(false);
+                            },
+                            autoFit: () => {
+                              commitWidth(def.key, autoFitColumnWidth(schema, def, rows, ctx));
+                              closeColumnMenu(false);
+                            },
+                          }}
+                          onClose={(restoreFocus) => closeColumnMenu(restoreFocus, def.key)}
+                        />
+                      ) : null}
                       {!readOnly ? (
                         <button
                           type="button"
@@ -827,19 +1415,26 @@ export function DataViewTable<T extends ShiguangObject>({
                 ? groups.map((group) => {
                     const collapsed =
                       group.collapsed ?? isGroupCollapsed(view.collapsedGroups, group.value);
+                    const groupSelected = group.items.filter((obj) =>
+                      selectedSet.has(schema.getId(obj))
+                    ).length;
                     return (
                       <Fragment key={`grp_${group.value}`}>
                         <GroupHeaderRow
                           group={group}
-                          colCount={displayFields.length}
+                          colCount={colSpan}
                           collapsed={collapsed}
+                          selectedCount={groupSelected}
                           onToggle={toggleGroup}
+                          onContextMenu={openGroupContextMenu}
                         />
                         {collapsed ? null : group.items.map(renderRow)}
+                        {newRowRow(group.value)}
                       </Fragment>
                     );
                   })
                 : orderedRows.map(renderRow)}
+              {!groups ? newRowRow() : null}
             </tbody>
           </table>
         </div>
@@ -898,6 +1493,16 @@ export function DataViewTable<T extends ShiguangObject>({
         />
       ) : null}
 
+      {ctxMenu && ctxActions.length > 0 ? (
+        <DataViewContextMenu
+          x={ctxMenu.x}
+          y={ctxMenu.y}
+          label={ctxMenu.kind === 'group' ? '分组菜单' : '单元格菜单'}
+          actions={ctxActions}
+          onClose={closeContextMenu}
+        />
+      ) : null}
+
       {colDrag.liveRegion}
       {rowDrag.liveRegion}
     </div>
@@ -908,12 +1513,16 @@ function GroupHeaderRow<T extends ShiguangObject>({
   group,
   colCount,
   collapsed,
+  selectedCount = 0,
   onToggle,
+  onContextMenu,
 }: {
   group: { value: string; label: string; items: T[] };
   colCount: number;
   collapsed: boolean;
+  selectedCount?: number;
   onToggle: (value: string) => void;
+  onContextMenu?: (event: ReactMouseEvent, groupValue: string) => void;
 }) {
   return (
     <tr
@@ -921,6 +1530,7 @@ function GroupHeaderRow<T extends ShiguangObject>({
       data-dataview-group-header={group.value}
       style={{ height: V3_VIEW.groupRowHeight }}
       className="border-b border-line/70 bg-surface-3 text-meta font-semibold text-ink-muted"
+      onContextMenu={(event) => onContextMenu?.(event, group.value)}
     >
       <td colSpan={colCount} className="px-3 align-middle">
         <button
@@ -935,6 +1545,14 @@ function GroupHeaderRow<T extends ShiguangObject>({
             aria-hidden="true"
           />
           <span className="truncate">{group.label}</span>
+          {selectedCount > 0 ? (
+            <span
+              data-group-selected-count={group.value}
+              className="ml-1 text-meta font-normal tabular-nums text-accent"
+            >
+              已选 {selectedCount}
+            </span>
+          ) : null}
           <span className="ml-0.5 text-meta font-normal tabular-nums">{group.items.length}</span>
         </button>
       </td>
