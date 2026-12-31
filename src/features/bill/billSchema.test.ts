@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import { FIELD_KINDS, fieldDisplay } from '../../utils/fieldDisplay';
 import {
+  buildDefaultViewFor,
   defaultBuiltinViews,
   displayOf,
   groupableFieldsOf,
@@ -53,8 +54,10 @@ test('billSchema: 字段 kind 合法 / 枚举带中文选项 / derived 不进数
   }
   // 只读对象：所有字段 writable: false（看板不可写/不可拖）
   for (const def of BILL_FIELDS) assert.notEqual(def.writable, true, `${def.key} 不应可写`);
-  // 看板分组字段只读 → 不在「可写分组字段」列表（工具栏提示「该对象无可用状态字段」）
-  assert.deepEqual(groupableFieldsOf(billSchema), []);
+  // Item 146：分组能力 ≠ 可写能力 —— 只读对象同样可分组（只读 status / billing_cycle 均在分组字段内）
+  const billGroupable = groupableFieldsOf(billSchema).map((f) => f.key);
+  assert.ok(billGroupable.includes('status'), '只读 status 可作分组维度');
+  assert.ok(billGroupable.includes('billing_cycle'), '只读枚举 billing_cycle 可作分组维度');
   assert.equal(viewTypeAvailability(billSchema, 'board').available, true, '只读看板仍可用（按 boardField 分列展示）');
   assert.equal(billSchema.writeField, undefined, '默认 schema 只读（无写入口）');
 });
@@ -113,12 +116,13 @@ test('billSchema: 「标记已付」writeField 仅映射 status→paid toggle', 
 
 test('billSchema: 视图模型（字段顺序 / 分组字段可清洗 / 分组字段不过滤排序）', () => {
   const views = defaultBuiltinViews(billSchema);
-  assert.deepEqual(views.map((v) => v.id), ['table', 'board', 'gallery', 'list', 'feed', 'timeline']);
-  const board = views.find((v) => v.id === 'board')!;
+  assert.deepEqual(views.map((v) => v.id), ['table'], 'Item 146：账单默认视图集仅 table');
+  // 非默认类型只由「+ 新增视图」创建：默认配置仍由同一 builder 生成
+  const board = buildDefaultViewFor(billSchema, 'board');
   assert.equal(board.groupBy, 'status');
-  const timeline = views.find((v) => v.id === 'timeline')!;
+  const timeline = buildDefaultViewFor(billSchema, 'timeline');
   assert.equal(timeline.dateField, 'due_at');
-  const feed = views.find((v) => v.id === 'feed')!;
+  const feed = buildDefaultViewFor(billSchema, 'feed');
   assert.equal(feed.dateField, 'updated_at');
   // 默认可见字段：标题 + 状态 + 金额 + 周期 + 分类 + 账户 + 扣款日 + 标签；隐藏项仅 defaultHidden
   const resolved = resolveViewFields(billSchema, views[0]!);

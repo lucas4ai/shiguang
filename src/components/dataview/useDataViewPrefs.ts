@@ -1,11 +1,13 @@
 /**
- * DataView 视图偏好持久化（design.md §24.4 · architecture-v3 §2.2 / §4 · Item 134）。
+ * DataView 视图偏好持久化（design.md §24.4 / §24.3.2 · architecture-v3 §2.2 / §4 · Item 134 / 146）。
  *
  * 读写契约：
- * - 视图集合 → 服务端 meta `data_views_v2`（`{ version: 2, views: Record<specUrn, ViewConfig[]> }`）；
+ * - 视图集合 → 服务端 meta `data_views_v2`（`{ version: 2, views: Record<specUrn, ViewConfig[]> }`，不新增 v3 键）；
  *   首次读缺失 → `readViewsV2` 自动把 `appflowy_views_v1` 迁移并写回 v2（v1 键保留不删）；
- * - 当前视图 → localStorage `shiguang_view_<specUrn>`（沿用；`af_` 前缀保留）；
- * - 旧 `shiguang_columns_<urn>` / `shiguang_board_<urn>` / `shiguang_todo_sort` 作为内置视图种子并入；
+ *   已存在 v2 → 读取时幂等收敛迁移 `migrateViewsV2`（保留用户配置，未改旧内置收敛掉）；
+ * - 当前视图 → localStorage `shiguang_view_<specUrn>`（沿用；`af_` 前缀保留；`defaultViewId → defaultViews[0]` 回退）；
+ * - 旧 `shiguang_columns_<urn>` / `shiguang_board_<urn>` / `shiguang_todo_sort` 作为种子并入（读取时做键别名映射）；
+ * - 所有视图（含默认）可重命名 / 可删除；删除守卫 = 至少保留 1 个视图（纯函数 `viewDeleteGuard`）；
  * - 复用 `repository.getMeta/setMeta` 通用通道，服务端零改动；模块级缓存 + 订阅避免多实例重复请求。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -24,12 +26,15 @@ import {
 import { readViewsV2 } from '../../utils/viewConfigMigration';
 import {
   createViewForSchema,
-  ensureBuiltinViews,
+  defaultViewIdForSchema,
+  ensureDefaultViews,
   isBuiltinViewId,
   legacyStorageKeySuffixes,
+  migrateViewsV2,
   readLegacyViewSeed,
   sanitizeViewForSchema,
   sameViews,
+  viewDeleteGuard,
   type LegacyViewSeed,
 } from './dataViewModel';
 import type { ObjectViewSchema } from './types';
@@ -39,6 +44,12 @@ export type ViewConfigPatch = Partial<
 > & {
   fields?: Partial<ViewFieldsConfig>;
 };
+
+export interface DeleteViewResult {
+  deleted: boolean;
+  /** 拒绝原因（可见提示文案，如「至少保留 1 个视图」）；成功时 undefined。 */
+  message?: string;
+}
 
 type Listener = () => void;
 
@@ -74,10 +85,25 @@ function legacyColumnsOrder(urn: string): string[] | null {
   return null;
 }
 
-function ensureLoaded(): Promise<void> {
+function ensureLoaded<T extends ShiguangObject>(schemaNow?: ObjectViewSchema<T>): Promise<void> {
   if (cache) return Promise.resolve();
   if (!loading) {
-    loading = readViewsV2(repository, { legacyColumns: legacyColumnsOrder })
+    const converge = schemaNow
+      ? (state: DataViewsV2State): DataViewsV2State => {
+          const list = state.views[schemaNow.specUrn];
+          if (!list || list.length === 0) return state;
+          const seed = readLegacyViewSeed(schemaNow.specUrn, undefined, schemaNow);
+          const next = migrateViewsV2(schemaNow, list, seed, {
+            activeViewId: readSavedViewId(schemaNow),
+          });
+          if (sameViews(list, next)) return state;
+          return { ...state, views: { ...state.views, [schemaNow.specUrn]: next } };
+        }
+      : undefined;
+    loading = readViewsV2(repository, {
+      legacyColumns: legacyColumnsOrder,
+      ...(converge ? { converge } : {}),
+    })
       .then((res) => {
         cache = res.state;
       })
@@ -121,11 +147,12 @@ function setSpecViews(specUrn: string, views: ViewConfig[]): void {
 }
 
 function readSavedViewId<T extends ShiguangObject>(schema: ObjectViewSchema<T>): string {
-  const fallback = schema.defaultViewId ?? 'table';
+  const fallback = defaultViewIdForSchema(schema);
   if (typeof window === 'undefined') return fallback;
   try {
     const raw = window.localStorage.getItem(getObjectViewStorageKey(schema.specUrn)) || fallback;
-    // 旧视图 id 别名（如笔记旧 `card` → 内置 `gallery`）；仅读取兼容，不覆盖内置同名 id。
+    // 旧视图 id 别名（如笔记旧 `card` → 内置 `gallery`、视觉旧 `grid` → `gallery`）；
+    // 仅读取兼容，不覆盖内置同名 id（如 `list` 保留）。
     const aliased = schema.legacyViewAliases?.[raw];
     return aliased && !isBuiltinViewId(raw) ? aliased : raw;
   } catch {
@@ -165,7 +192,7 @@ export interface DataViewPrefsApi {
   createView: (input: CreateViewInput) => ViewConfig;
   renameView: (id: string, name: string) => void;
   duplicateView: (id: string) => ViewConfig | null;
-  deleteView: (id: string) => void;
+  deleteView: (id: string) => DeleteViewResult;
 }
 
 const EMPTY_EXTRA_VIEW_IDS: readonly string[] = [];
@@ -182,7 +209,7 @@ export function useDataViewPrefs<T extends ShiguangObject>(
 
   useEffect(() => {
     let active = true;
-    void ensureLoaded().then(() => {
+    void ensureLoaded(schemaRef.current).then(() => {
       if (active) setReady(true);
     });
     const listener = () => {
@@ -203,30 +230,33 @@ export function useDataViewPrefs<T extends ShiguangObject>(
   );
 
   const seed = useMemo<LegacyViewSeed>(
-    () => readLegacyViewSeed(schema.specUrn),
+    () => readLegacyViewSeed(schema.specUrn, undefined, schema),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [schema.specUrn, ready]
   );
 
   const fallbackViews = useMemo(
-    () => ensureBuiltinViews(schema, [], seed),
+    () => ensureDefaultViews(schema, [], seed),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [schema.specUrn, schemaKey, seed]
   );
 
-  // 缓存就绪后确保 6 个内置视图存在并清洗自定义视图（派生字段剔除等）。
+  // 缓存就绪后按默认视图集收敛迁移（保留用户配置；未改过的旧内置收敛掉；幂等）。
   useEffect(() => {
     if (!ready || !cache) return;
-    const current = cache.views[schema.specUrn] ?? [];
-    const next = ensureBuiltinViews(schemaRef.current, current, seed);
+    const schemaNow = schemaRef.current;
+    const current = cache.views[schemaNow.specUrn] ?? [];
+    const next = ensureDefaultViews(schemaNow, current, seed, {
+      activeViewId: readSavedViewId(schemaNow),
+    });
     if (!sameViews(current, next)) {
-      setSpecViews(schema.specUrn, next);
+      setSpecViews(schemaNow.specUrn, next);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, schema.specUrn, schemaKey, seed]);
 
   const views = cache?.views[schema.specUrn] ?? fallbackViews;
-  const defaultViewId = schema.defaultViewId ?? 'table';
+  const defaultViewId = schema.defaultViewId ?? defaultViewIdForSchema(schema);
 
   const [activeId, setActiveIdState] = useState<string>(() => readSavedViewId(schema));
 
@@ -238,24 +268,23 @@ export function useDataViewPrefs<T extends ShiguangObject>(
     [schema.specUrn]
   );
 
-  // 已保存的视图 id 不在当前集合中（旧视图被删 / af_ 迁移丢失）→ 回退默认视图 / 首个内置视图。
+  // 已保存的视图 id 不在当前集合中（旧内置收敛 / 被删 / af_ 迁移丢失）→ 回退 defaultViewId → 首个视图。
   useEffect(() => {
     if (!ready || views.length === 0) return;
     if (extraViewIds.includes(activeId)) return;
     if (!views.some((v) => v.id === activeId)) {
-      const fallback =
-        views.find((v) => v.id === defaultViewId) ?? views.find((v) => isBuiltinViewId(v.id)) ?? views[0]!;
+      const fallback = views.find((v) => v.id === defaultViewId) ?? views[0]!;
       setActiveViewId(fallback.id);
     }
   }, [ready, views, activeId, setActiveViewId, extraViewIds, defaultViewId]);
 
   const activeView =
-    views.find((v) => v.id === activeId) ?? views.find((v) => isBuiltinViewId(v.id)) ?? views[0]!;
+    views.find((v) => v.id === activeId) ?? views.find((v) => v.id === defaultViewId) ?? views[0]!;
 
   const mutateViews = useCallback(
     (updater: (list: ViewConfig[]) => ViewConfig[]) => {
       if (!cache) return;
-      const current = cache.views[schema.specUrn] ?? ensureBuiltinViews(schemaRef.current, [], seed);
+      const current = cache.views[schema.specUrn] ?? ensureDefaultViews(schemaRef.current, [], seed);
       const next = updater(current);
       if (sameViews(current, next)) return;
       setSpecViews(schema.specUrn, next);
@@ -329,16 +358,24 @@ export function useDataViewPrefs<T extends ShiguangObject>(
   );
 
   const deleteView = useCallback(
-    (id: string) => {
-      if (isBuiltinViewId(id)) return;
-      mutateViews((list) => list.filter((v) => v.id !== id));
+    (id: string): DeleteViewResult => {
+      if (!cache) return { deleted: false };
+      const current = cache.views[schema.specUrn] ?? [];
+      // Item 146：所有视图（含默认）可删；仅看数量不看 id 前缀（至少保留 1 个视图）。
+      const guard = viewDeleteGuard(current, id);
+      if (!guard.allowed) {
+        return { deleted: false, ...(guard.message ? { message: guard.message } : {}) };
+      }
+      const remaining = current.filter((v) => v.id !== id);
+      mutateViews(() => remaining);
       if (activeId === id) {
         const next =
-          (cache?.views[schema.specUrn] ?? []).find((v) => v.id === defaultViewId) ??
-          (cache?.views[schema.specUrn] ?? []).find((v) => isBuiltinViewId(v.id));
+          remaining.find((v) => v.id === defaultViewId) ??
+          remaining.find((v) => v.id === defaultViewIdForSchema(schemaRef.current)) ??
+          remaining[0];
         if (next) setActiveViewId(next.id);
-        else setActiveViewId(defaultViewId);
       }
+      return { deleted: true };
     },
     [activeId, mutateViews, schema.specUrn, setActiveViewId, defaultViewId]
   );

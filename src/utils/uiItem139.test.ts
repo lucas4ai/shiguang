@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SPEC_URNS } from '@shiguang/core';
 import {
+  boardWritable,
+  buildDefaultViewFor,
   ensureBuiltinViews,
   groupableFieldsOf,
   viewTypeAvailability,
@@ -62,9 +64,12 @@ test('139-A: 共享层可选扩展并集 — 135 / 136 / 137 三批扩展同时�
   assert.match(objectPage, /extraViews\?: ExtraDataView<T>\[\]/);
   assert.match(objectPage, /headerActions\?: ReactNode/);
   assert.match(objectPage, /toolbarExtras\?: \(api: DataViewFilterApi\) => ReactNode/);
-  // 136：只读字段不进分组下拉；只读看板提示保留
+  // 136 + Item 146：只读字段同样可分组（分组能力 ≠ 可写能力）；只读看板提示保留
   const model = read('src/components/dataview/dataViewModel.ts');
-  assert.match(model, /groupableFieldsOf[\s\S]{0,320}f\.writable !== false/);
+  const groupFn = model.slice(model.indexOf('export function groupableFieldsOf'), model.indexOf('export function supportsGroupBy'));
+  assert.ok(groupFn.length > 0, 'groupableFieldsOf 实现存在');
+  assert.ok(!groupFn.includes('writable !== false'), '分组能力不得看 writable');
+  assert.match(model, /boardDragWritable/);
   assert.match(model, /cardSize: schema\.defaultCardSize \?\? 'm'/);
   const toolbar = read('src/components/dataview/DataViewToolbar.tsx');
   assert.match(toolbar, /boardReadOnly = isBoard && groupDisabled/);
@@ -84,7 +89,7 @@ test('139-A: 共享层可选扩展并集 — 135 / 136 / 137 三批扩展同时�
   // 137 defaultViewId 与 135 legacyViewAliases / extraViewIds 在 useDataViewPrefs 同一读路径兼容
   const prefs = read('src/components/dataview/useDataViewPrefs.ts');
   assert.match(prefs, /function readSavedViewId<T extends ShiguangObject>\(schema: ObjectViewSchema<T>\)/);
-  assert.match(prefs, /const fallback = schema\.defaultViewId \?\? 'table'/);
+  assert.match(prefs, /const fallback = defaultViewIdForSchema\(schema\)/);
   assert.match(prefs, /schema\.legacyViewAliases\?\.\[raw\]/);
   assert.match(prefs, /if \(extraViewIds\.includes\(activeId\)\) return;/);
   assert.match(prefs, /views\.find\(\(v\) => v\.id === defaultViewId\)/);
@@ -95,28 +100,33 @@ test('139-A2: 并集行为 — 10 个对象 schema 同时满足分组排除 / �
   assert.ok(groupableFieldsOf(todoSchema).length > 0, '待办仍有可写分组字段');
   assert.ok(groupableFieldsOf(taskSchema).length > 0, '任务仍有可写分组字段');
   assert.ok(groupableFieldsOf(ideaSchema).length > 0, '灵感仍有可写分组字段');
-  // 只读对象分组下拉禁用（136），但看板视图仍可用且只读分列
+  // Item 146：只读对象同样可分组（含 boardField），看板视图仍可用且只读分列
   for (const schema of [billSchema, eventSchema, contactSchema]) {
-    assert.deepEqual(groupableFieldsOf(schema), [], `${schema.label} 无可写分组字段`);
+    const keys = groupableFieldsOf(schema).map((f) => f.key);
+    assert.ok(keys.length > 0, `${schema.label} 只读对象应可分组`);
+    assert.ok(keys.includes(schema.boardField!), `${schema.label} boardField 可分组`);
+    assert.equal(boardWritable(schema, null, true), false, `${schema.label} 只读对象不可跨列写回`);
     assert.equal(viewTypeAvailability(schema, 'board').available, true, `${schema.label} 只读看板可用`);
   }
-  // 视觉看板按只读枚举字段（media_kind）分列；回看状态可写仍可分组
+  // 视觉看板按只读枚举字段（media_kind）分列；Item 146：只读枚举同样可分组（分组能力 ≠ 可写）
   assert.equal(mediaSchema.boardField, 'media_kind');
   assert.equal(mediaSchema.fields.find((f) => f.key === 'media_kind')?.writable, false, 'media_kind 只读');
-  assert.ok(!groupableFieldsOf(mediaSchema).some((f) => f.key === 'media_kind'), '只读枚举不进分组下拉');
+  assert.ok(groupableFieldsOf(mediaSchema).some((f) => f.key === 'media_kind'), '只读枚举可分组');
   assert.equal(viewTypeAvailability(mediaSchema, 'board').available, true, '视觉看板可用');
-  // 137：视觉默认视图 gallery + 画廊卡片 S；缺省对象仍 table + m
-  for (const schema of [todoSchema, taskSchema, noteSchema, billSchema, eventSchema, contactSchema, clipSchema]) {
+  // 137 + Item 146：默认视图集（note = list+gallery，media = gallery+s，其余 = table）；画廊卡片尺寸默认 m
+  for (const schema of [todoSchema, taskSchema, billSchema, eventSchema, contactSchema, clipSchema]) {
     const views = ensureBuiltinViews(schema, []);
     assert.deepEqual(
       views.map((v) => v.id),
-      ['table', 'board', 'gallery', 'list', 'feed', 'timeline'],
-      `${schema.label} 六个内置视图齐全`
+      ['table'],
+      `${schema.label} 默认视图集仅 table`
     );
-    assert.equal(views.find((v) => v.id === 'gallery')?.cardSize, 'm', `${schema.label} 默认画廊卡片 m`);
+    assert.equal(buildDefaultViewFor(schema, 'gallery').cardSize, 'm', `${schema.label} 默认画廊卡片 m`);
   }
+  assert.deepEqual(ensureBuiltinViews(noteSchema, []).map((v) => v.id), ['list', 'gallery'], '笔记默认 list+gallery');
   const mediaViews = ensureBuiltinViews(mediaSchema, []);
-  assert.equal(mediaViews.find((v) => v.id === 'gallery')?.cardSize, 's', '视觉画廊默认 S（defaultCardSize 生效）');
+  assert.deepEqual(mediaViews.map((v) => v.id), ['gallery'], '视觉默认仅 gallery');
+  assert.equal(mediaViews[0]!.cardSize, 's', '视觉画廊默认 S（defaultCardSize 生效）');
   assert.equal(mediaSchema.defaultViewId, 'gallery');
   assert.equal(mediaSchema.timelineGranularityKey, 'shiguang_media_timeline_granularity');
   // 135：笔记 legacyViewAliases 保留（旧 card → gallery），内置同名视图不被别名覆盖

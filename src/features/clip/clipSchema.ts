@@ -1,13 +1,14 @@
 /**
- * 剪藏对象视图 schema（architecture-v3 §3.2 · design.md §24 · Item 137 · 阶段 3C）。
+ * 剪藏对象视图 schema（architecture-v3 §3.2 · design.md §24 · Item 137 / Item 149 阶段 1B）。
  *
- * 纯数据描述（无 JSX / 无副作用）：
- * - 字段：标题 / 回看状态（可写，走既有 `onMarkReviewed`）/ 站点 / 摘录（longtext）/
- *   存档状态 / 标签 / 收藏时间 / 来源链接 / 阅读进度 / 离线快照 / 更新时间；
+ * 纯数据描述（无 JSX 模板 / 无副作用）：
+ * - 字段：标题 / 回看状态（可写，走既有 `onMarkReviewed`）/ 站点 / 摘录（excerpt）/ 存档状态 /
+ *   标签 / 收藏时间 / 来源链接 / 阅读进度（默认可见）/ 要点（key_points）/ 离线快照 / 已回看时间 /
+ *   更新时间；
+ * - 搜索补充 `searchText`：`key_points` **全量**（不只第 1 条）+ 离线快照正文（截断）+ 站点；
  * - 派生筛选（filterOnlyFields）：`has_excerpt`（有摘录）；
  * - 看板默认按「回看」分组（`review` 可写 → 跨列拖拽写回 reviewed_at）；
- * - 时间线 / 动态字段：收藏时间 / 更新时间；
- * - 显示一律经 `fieldDisplay`（options 中文 + 语义色，不输出 raw 枚举 / ISO）。
+ * - 旧键别名：`site → site_name`、`captured → captured_at`、`updated → updated_at`。
  */
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import type { ObjectViewSchema, ViewFieldDef } from '../../components/dataview/types';
@@ -90,9 +91,16 @@ export const CLIP_FIELDS: ViewFieldDef<ShiguangObject>[] = [
     key: 'progress',
     label: '阅读进度',
     kind: 'progress',
-    defaultHidden: true,
     width: 110,
     display: (obj) => clipProgressOf(obj as ShiguangObject),
+  },
+  {
+    key: 'key_points',
+    label: '要点',
+    kind: 'tags',
+    defaultHidden: true,
+    width: 180,
+    display: (obj) => clipKeyPointsOf(obj as ShiguangObject),
   },
   {
     key: 'content',
@@ -103,6 +111,14 @@ export const CLIP_FIELDS: ViewFieldDef<ShiguangObject>[] = [
     maxChars: 60,
     display: (obj) => clipContentOf(obj as ShiguangObject).trim() || null,
   },
+  {
+    key: 'reviewed_at',
+    label: '已回看时间',
+    kind: 'datetime',
+    defaultHidden: true,
+    width: 132,
+    display: (obj) => clipReviewedAtOf(obj as ShiguangObject),
+  },
   { key: 'updated_at', label: '更新时间', kind: 'datetime', defaultHidden: true, width: 140 },
 ];
 
@@ -111,7 +127,27 @@ export interface ClipSchemaDeps {
   onMarkReviewed?: (obj: ShiguangObject, reviewedAt: string | null) => void | Promise<void>;
 }
 
+/** 搜索补充：key_points 全量 + 离线快照正文（截断）+ 站点 / 摘录（§24.5.1）。 */
+export function clipSearchTextOf(obj: ShiguangObject): string {
+  const clip = obj as ShiguangObject;
+  const parts: string[] = [];
+  for (const point of clipKeyPointsOf(clip)) {
+    if (typeof point === 'string' && point.trim()) parts.push(point.trim());
+  }
+  const content = clipContentOf(clip).trim();
+  if (content) parts.push(content.slice(0, 600));
+  const site = clipSiteNameOf(clip);
+  if (site) parts.push(site);
+  const url = clipSourceUrlOf(clip);
+  if (url) parts.push(url);
+  for (const tag of clip.tags ?? []) {
+    if (typeof tag === 'string' && tag.trim()) parts.push(tag.trim());
+  }
+  return parts.join(' ');
+}
+
 export function createClipSchema(deps: ClipSchemaDeps = {}): ObjectViewSchema<ShiguangObject> {
+  const mark = deps.onMarkReviewed;
   const base: ObjectViewSchema<ShiguangObject> = {
     specUrn: SPEC_URNS.CLIP,
     label: '剪藏',
@@ -127,11 +163,16 @@ export function createClipSchema(deps: ClipSchemaDeps = {}): ObjectViewSchema<Sh
         key: 'has_excerpt',
         label: '有摘录',
         kind: 'derived',
+        writable: false,
         display: (obj) => clipKeyPointsOf(obj as ShiguangObject).length > 0,
       },
     ],
+    defaultViews: ['table'],
+    legacyKeyAliases: { site: 'site_name', captured: 'captured_at', updated: 'updated_at' },
+    groupableFields: ['review', 'archive', 'site_name'],
+    writableFields: mark ? ['review'] : [],
+    searchText: clipSearchTextOf,
   };
-  const mark = deps.onMarkReviewed;
   if (!mark) return base;
   return {
     ...base,

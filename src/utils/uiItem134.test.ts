@@ -187,14 +187,21 @@ test('134-C: 四类拖拽 — 列重排 / 列宽 / 行排序 / 看板跨列 + �
   assert.match(fieldConfig, /stepFieldKey/);
 });
 
-test('134-D: 视图偏好 — data_views_v2 + 当前视图键 + v1 迁移 + 旧偏好种子 + 内置视图不可删', () => {
+test('134-D: 视图偏好 — data_views_v2 + 当前视图键 + v1 迁移 + 旧偏好种子 + 删除守卫（Item 146 校准：所有视图可删，至少留 1）', () => {
   const prefs = read('src/components/dataview/useDataViewPrefs.ts');
-  assert.match(prefs, /readViewsV2\(repository, \{ legacyColumns: legacyColumnsOrder \}\)/);
+  assert.match(prefs, /readViewsV2\(repository, \{/);
+  assert.match(prefs, /legacyColumns: legacyColumnsOrder/);
+  assert.match(prefs, /converge/);
+  assert.match(prefs, /migrateViewsV2\(schemaNow, list, seed/);
   assert.match(prefs, /VIEWS_V2_META_KEY/);
   assert.match(prefs, /repository\.setMeta\(VIEWS_V2_META_KEY, snapshot\)/);
   assert.match(prefs, /getObjectViewStorageKey/);
   assert.match(prefs, /legacyStorageKeySuffixes/);
-  assert.match(prefs, /isBuiltinViewId\(id\)\) return/);
+  // Item 146：删除只看数量不看 id 前缀（默认视图亦可删，至少保留 1 个）
+  assert.ok(!/isBuiltinViewId\(id\)\) return/.test(prefs), '不得再用 isBuiltinViewId 禁止删除');
+  assert.match(prefs, /viewDeleteGuard\(current, id\)/);
+  assert.match(prefs, /ensureDefaultViews\(schemaNow, current, seed/);
+  assert.match(prefs, /defaultViewIdForSchema/);
   assert.match(prefs, /schedulePersist/);
   assert.match(prefs, /patch\.sort && patch\.sort\.length > 0\) delete merged\.manualOrder/);
   const model = read('src/components/dataview/dataViewModel.ts');
@@ -202,6 +209,9 @@ test('134-D: 视图偏好 — data_views_v2 + 当前视图键 + v1 迁移 + 旧�
   assert.match(model, /id: 'table'/);
   assert.match(model, /id: 'board'/);
   assert.match(model, /id: 'timeline'/);
+  assert.match(model, /defaultViewsForSchema/);
+  assert.match(model, /migrateViewsV2/);
+  assert.match(model, /VIEW_DELETE_GUARD_MESSAGE = '至少保留 1 个视图'/);
   assert.match(model, /shiguang_columns_\$\{/);
   assert.match(model, /shiguang_board_\$\{/);
   assert.match(model, /sanitizeViewForSchema/);

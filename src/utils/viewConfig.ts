@@ -83,6 +83,11 @@ export interface ViewConfig {
   pageSize: number;
   /** 看板列折叠（兼容旧 `shiguang_board_<urn>`）。 */
   collapsedColumns?: string[];
+  /**
+   * 分组折叠（Item 146 · design.md §24.4 / §24.8.1）：按**组值**存，不按组序号；
+   * 与 `groupBy` 字段解耦（换分组字段时旧值保留但不命中）；table/list/gallery 持久化。
+   */
+  collapsedGroups?: string[];
 }
 
 /** 服务端 meta `data_views_v2` 结构（与 v1 同形：按 specUrn 分组）。 */
@@ -207,6 +212,7 @@ export function normalizeViewConfig(raw: unknown, fallbackSchemaUrn = ''): ViewC
   const pageSize = Math.max(VIEW_CONFIG_LIMITS.pageSizeMin, Math.min(VIEW_CONFIG_LIMITS.pageSizeMax, rawPage));
   const manualOrder = toStringArray(rec.manualOrder, VIEW_CONFIG_LIMITS.maxManualOrder);
   const collapsedColumns = toStringArray(rec.collapsedColumns);
+  const collapsedGroups = toStringArray(rec.collapsedGroups);
   const view: ViewConfig = {
     id,
     name,
@@ -223,6 +229,7 @@ export function normalizeViewConfig(raw: unknown, fallbackSchemaUrn = ''): ViewC
   };
   if (manualOrder.length > 0) view.manualOrder = manualOrder;
   if (collapsedColumns.length > 0) view.collapsedColumns = collapsedColumns;
+  if (collapsedGroups.length > 0) view.collapsedGroups = collapsedGroups;
   return view;
 }
 

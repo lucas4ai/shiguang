@@ -19,6 +19,7 @@ import {
 } from '../../utils/fieldDisplay';
 import { mergeFieldOrder, resolveFieldOrderWithSource, type FieldOrderSource } from '../../utils/fieldOrder';
 import {
+  DATA_VIEW_TYPES,
   VIEW_CONFIG_LIMITS,
   createViewConfig,
   normalizeViewConfig,
@@ -49,6 +50,26 @@ export const BUILTIN_VIEW_TYPES: readonly DataViewType[] = [
 ];
 
 export const BUILTIN_VIEW_IDS: readonly string[] = BUILTIN_VIEW_TYPES;
+
+/** 删除视图守卫文案（design.md §24.3.1 / §24.4：至少保留 1 个视图）。 */
+export const VIEW_DELETE_GUARD_MESSAGE = '至少保留 1 个视图';
+
+/** 看板无可用分组字段时的可见原因（UI 置灰 / 提示用）。 */
+export const BOARD_NO_GROUP_FIELD_REASON = '该对象没有可作看板分组的字段';
+
+/** 默认支持 groupBy 的视图类型（feed / timeline 不支持，见 design.md §24.8.1 B）。 */
+export const DEFAULT_GROUP_BY_VIEW_TYPES: readonly DataViewType[] = [
+  'table',
+  'list',
+  'gallery',
+  'board',
+];
+
+/** 通用旧键别名（design.md §24.5.1 别名表「通用」行；对象专属由 schema.legacyKeyAliases 声明）。 */
+export const LEGACY_KEY_ALIASES: Record<string, string> = {
+  updated: 'updated_at',
+  created: 'created_at',
+};
 
 export const VIEW_TYPE_LABELS: Record<DataViewType, string> = {
   table: '表格',
@@ -290,16 +311,32 @@ export function filterValueOf<T extends ShiguangObject>(
   return raw === null || raw === undefined ? '' : String(raw);
 }
 
-export function searchTextOf<T extends ShiguangObject>(schema: ObjectViewSchema<T>, obj: T): string {
+/**
+ * 搜索唯一出口（design.md §24.5.1）：标题 + 标签 + **全部数据字段**的 `fieldDisplay` 显示文本
+ * （text/longtext/tags/url/refs + enum/status/priority 中文 label + date/datetime/time +
+ * number/money/percent/progress/subtasks + bool）+ enum/status/priority 的 raw value
+ * （`local_write` 类权限原值可搜）+ `schema.searchText?.(obj)`；派生字段不参与。
+ */
+export function searchTextOf<T extends ShiguangObject>(
+  schema: ObjectViewSchema<T>,
+  obj: T,
+  ctx?: FieldDisplayContext
+): string {
   const parts: string[] = [schema.getTitle(obj), ...(obj.tags ?? [])];
   for (const def of dataFieldsOf(schema)) {
-    if (def.kind === 'text' || def.kind === 'longtext' || def.kind === 'url' || def.kind === 'refs') {
-      const value = fieldValueOf(schema, def, obj);
-      if (typeof value === 'string' && value) parts.push(value);
-      else if (value && typeof value === 'object') parts.push(safeLabel(value, ''));
+    const disp = displayOf(schema, def, obj, ctx);
+    if (!disp.isPlaceholder && disp.text && disp.text !== '—') parts.push(disp.text);
+    if (disp.chips) {
+      for (const chip of disp.chips) if (chip.label) parts.push(chip.label);
+    }
+    if (def.kind === 'enum' || def.kind === 'status' || def.kind === 'priority') {
+      const rawKey = normalizedFieldKeyValue(schema, def, obj);
+      if (rawKey) parts.push(rawKey);
     }
   }
-  return parts.join(' ');
+  const extra = schema.searchText?.(obj);
+  if (extra) parts.push(extra);
+  return parts.join(' ').replace(/\s+/g, ' ').trim();
 }
 
 export interface ApplyFilterOptions {
@@ -450,7 +487,18 @@ export interface ValueBucket {
   tone?: StatusTone;
 }
 
-export type GroupBucket<T> = ValueBucket & { items: T[] };
+export type GroupBucket<T> = ValueBucket & {
+  /** 组值 key（与 value 同值；Item 146 分组结构命名）。 */
+  key: string;
+  /** 组计数（= rows.length）。 */
+  count: number;
+  /** 组内行（保持输入顺序；与 items 同数组引用，保留旧字段兼容）。 */
+  rows: T[];
+  /** 仅当调用方传入 collapsedGroups 时填充：该组是否折叠（供 UI 消费）。 */
+  collapsed?: boolean;
+  /** 旧字段兼容（DataViewTable / DataViewBoard 既有消费）。 */
+  items: T[];
+};
 
 export function optionBucketsOf<T>(def: ViewFieldDef<T>): ValueBucket[] {
   return (def.options ?? []).map((o) => ({ value: o.value, label: o.label, tone: o.tone }));
@@ -461,29 +509,38 @@ export function groupRowsByField<T extends ShiguangObject>(
   schema: ObjectViewSchema<T>,
   rows: readonly T[],
   fieldKey: string | null | undefined,
-  options: { keepEmpty?: boolean } = {}
+  options: { keepEmpty?: boolean; collapsedGroups?: readonly string[] } = {}
 ): GroupBucket<T>[] {
   const def = findFieldDef(schema, fieldKey);
   if (!def) return [];
-  const buckets: GroupBucket<T>[] = optionBucketsOf(def).map((b) => ({ ...b, items: [] as T[] }));
+  const makeBucket = (base: ValueBucket): GroupBucket<T> => {
+    const items: T[] = [];
+    return { ...base, key: base.value, count: 0, rows: items, items };
+  };
+  const buckets: GroupBucket<T>[] = optionBucketsOf(def).map(makeBucket);
   const byValue = new Map(buckets.map((b) => [b.value, b] as const));
   for (const row of rows) {
     const key = normalizedFieldKeyValue(schema, def, row);
     let bucket = byValue.get(key);
     if (!bucket) {
       const disp = displayOf(schema, def, row);
-      bucket = {
+      bucket = makeBucket({
         value: key,
-        label: disp.isPlaceholder ? '未设置' : disp.text,
+        label: key === '' || disp.isPlaceholder ? '未设置' : disp.text,
         tone: disp.tone,
-        items: [],
-      };
+      });
       byValue.set(key, bucket);
       buckets.push(bucket);
     }
     bucket.items.push(row);
   }
-  return options.keepEmpty === false ? buckets.filter((b) => b.items.length > 0) : buckets;
+  for (const bucket of buckets) bucket.count = bucket.items.length;
+  const collapsed = options.collapsedGroups ? new Set(options.collapsedGroups) : null;
+  const decorated = collapsed
+    ? buckets.map((bucket) => ({ ...bucket, collapsed: collapsed.has(bucket.value) }))
+    : buckets;
+  const kept = options.keepEmpty === false ? decorated.filter((b) => b.count > 0) : decorated;
+  return kept;
 }
 
 // ── 列宽 ────────────────────────────────────────────────────────────────────
@@ -638,7 +695,81 @@ export function stepIdOrder(ids: readonly string[], id: string, step: number): s
   return moveIdToPosition(ids, id, step > 0 ? target + 1 : target);
 }
 
-// ── 内置视图 + 旧偏好种子 + 清洗 ──────────────────────────────────────────
+// ── 旧键别名（design.md §24.5.1） ──────────────────────────────────────────
+
+export function legacyKeyAliasesOf<T>(
+  schema: Pick<ObjectViewSchema<T>, 'legacyKeyAliases'> | null | undefined
+): Record<string, string> {
+  return { ...LEGACY_KEY_ALIASES, ...(schema?.legacyKeyAliases ?? {}) };
+}
+
+export function mapLegacyKey(key: string, aliases: Record<string, string>): string {
+  return aliases[key] ?? key;
+}
+
+/**
+ * 旧筛选值兼容（design.md §24.5.1 第 5 条）：`overdue` 派生项旧布尔值 `true`/`false` → 三态
+ * `overdue`/`upcoming`（仅当 schema 声明三态 options 时）；旧三态值原样保留。
+ */
+function normalizeLegacyFilterValue<T>(
+  schema: ObjectViewSchema<T>,
+  field: string,
+  value: string
+): string {
+  if (field !== 'overdue' || (value !== 'true' && value !== 'false')) return value;
+  const def =
+    schema.filterOnlyFields?.find((f) => f.key === 'overdue') ??
+    schema.fields.find((f) => f.key === 'overdue');
+  const values = (def?.options ?? []).map((o) => o.value);
+  if (values.includes('overdue') && values.includes('upcoming')) {
+    return value === 'true' ? 'overdue' : 'upcoming';
+  }
+  return value;
+}
+
+function mapLegacyKeyList(keys: readonly string[], aliases: Record<string, string>): string[] {
+  const out: string[] = [];
+  for (const key of keys) {
+    const mapped = mapLegacyKey(key, aliases);
+    if (!out.includes(mapped)) out.push(mapped);
+  }
+  return out;
+}
+
+/** 读取时应用旧键别名（写回恒用新键）：fields.order/hidden/widths、sort、filter、groupBy、dateField。 */
+export function applyLegacyKeyAliasesToView<T>(schema: ObjectViewSchema<T>, view: ViewConfig): ViewConfig {
+  const aliases = legacyKeyAliasesOf(schema);
+  const widths: Record<string, number> = {};
+  for (const [key, value] of Object.entries(view.fields.widths)) {
+    const mapped = mapLegacyKey(key, aliases);
+    if (!(mapped in widths)) widths[mapped] = value;
+  }
+  const groupBy = view.groupBy ? mapLegacyKey(view.groupBy, aliases) : null;
+  const dateField = view.dateField ? mapLegacyKey(view.dateField, aliases) : null;
+  const mappedFilter = view.filter
+    ? {
+        ...view.filter,
+        conditions: view.filter.conditions.map((c) => {
+          const field = mapLegacyKey(c.field, aliases);
+          return { ...c, field, value: normalizeLegacyFilterValue(schema, field, c.value) };
+        }),
+      }
+    : null;
+  return {
+    ...view,
+    groupBy,
+    dateField,
+    sort: view.sort.map((rule) => ({ ...rule, field: mapLegacyKey(rule.field, aliases) })),
+    filter: mappedFilter,
+    fields: {
+      order: mapLegacyKeyList(view.fields.order, aliases),
+      hidden: mapLegacyKeyList(view.fields.hidden, aliases),
+      widths,
+    },
+  };
+}
+
+// ── 默认视图集 + 旧偏好种子 + 清洗/收敛迁移（design.md §24.3.1–§24.3.2） ──
 
 export interface LegacyViewSeed {
   columnsOrder?: string[] | null;
@@ -693,13 +824,19 @@ export function legacyStorageKeySuffixes(specUrn: string): string[] {
   return out;
 }
 
-/** 读取旧偏好（`shiguang_columns_<urn|short>` / `shiguang_board_<urn|short>` / `shiguang_todo_sort`）。 */
+/**
+ * 读取旧偏好（`shiguang_columns_<urn|short>` / `shiguang_board_<urn|short>` / `shiguang_todo_sort`）。
+ * 键别名（通用 `LEGACY_KEY_ALIASES` + `schema.legacyKeyAliases`）在读取时应用；
+ * 映射后仍未知的键**原样保留**（不静默丢弃，交由后续 sanitize 报告/丢弃）。
+ */
 export function readLegacyViewSeed(
   specUrn: string,
-  storage?: ReadStorageLike | null
+  storage?: ReadStorageLike | null,
+  schema?: Pick<ObjectViewSchema<ShiguangObject>, 'legacyKeyAliases'> | null
 ): LegacyViewSeed {
   const store = storage ?? defaultStorage();
   if (!store) return {};
+  const aliases = legacyKeyAliasesOf(schema);
   const seed: LegacyViewSeed = {};
   const suffixes = legacyStorageKeySuffixes(specUrn);
   let cols: unknown = null;
@@ -708,13 +845,14 @@ export function readLegacyViewSeed(
     if (cols !== null) break;
   }
   if (Array.isArray(cols)) {
-    seed.columnsOrder = parseStringArray(cols);
+    const order = parseStringArray(cols);
+    if (order) seed.columnsOrder = mapLegacyKeyList(order, aliases);
   } else if (cols && typeof cols === 'object') {
     const rec = cols as Record<string, unknown>;
     const order = parseStringArray(rec.order);
-    if (order && order.length > 0) seed.columnsOrder = order;
+    if (order && order.length > 0) seed.columnsOrder = mapLegacyKeyList(order, aliases);
     const hidden = parseStringArray(rec.hidden);
-    if (hidden) seed.columnsHidden = hidden;
+    if (hidden) seed.columnsHidden = mapLegacyKeyList(hidden, aliases);
   }
   let board: unknown = null;
   for (const suffix of suffixes) {
@@ -728,117 +866,235 @@ export function readLegacyViewSeed(
   }
   const legacySort = store.getItem('shiguang_todo_sort');
   if (legacySort === 'priority' || legacySort === 'due' || legacySort === 'updated') {
-    const field = legacySort === 'priority' ? 'priority' : legacySort === 'due' ? 'due_at' : 'updated_at';
+    const field = legacySort === 'priority' ? 'priority' : legacySort === 'due' ? 'due_at' : mapLegacyKey('updated', aliases);
     seed.tableSort = [{ field, direction: 'asc' }];
   }
   return seed;
 }
 
-/** 每对象 6 个内置默认视图（id = 视图类型，不可删除）。 */
-export function defaultBuiltinViews<T>(
+function shortUrnOf(specUrn: string): string {
+  return /object:([^:]+)/.exec(specUrn)?.[1] ?? '';
+}
+
+/**
+ * 默认视图集（design.md §24.3.1）：`schema.defaultViews` 优先；缺省按对象 urn 约定
+ * （note = `['list','gallery']`、media = `['gallery']`、其余 = `['table']`）；`graph` 不入默认集。
+ */
+export function defaultViewsForSchema<T>(schema: ObjectViewSchema<T>): DataViewType[] {
+  const declared = (schema.defaultViews ?? []).filter((t): t is DataViewType =>
+    (DATA_VIEW_TYPES as readonly string[]).includes(t)
+  );
+  const deduped: DataViewType[] = [];
+  for (const t of declared) if (!deduped.includes(t)) deduped.push(t);
+  if (deduped.length > 0) return deduped;
+  const short = shortUrnOf(schema.specUrn);
+  if (short === 'note') return ['list', 'gallery'];
+  if (short === 'media') return ['gallery'];
+  return ['table'];
+}
+
+/** 默认激活视图 id：`defaultViewId` → `defaultViews[0]` → `'table'`。 */
+export function defaultViewIdForSchema<T>(schema: ObjectViewSchema<T>): string {
+  if (schema.defaultViewId) return schema.defaultViewId;
+  return defaultViewsForSchema(schema)[0] ?? 'table';
+}
+
+/**
+ * 默认隐藏字段（`schema.defaultHidden` ∪ `fields[].defaultHidden`），统一作用于该对象所有默认视图
+ * 与新建视图（design.md §24.4）；title 不可隐藏。
+ */
+export function defaultHiddenKeysOf<T>(schema: ObjectViewSchema<T>): string[] {
+  const titleKey = titleKeyOf(schema);
+  const dataFields = dataFieldsOf(schema);
+  const keys = new Set<string>();
+  for (const key of schema.defaultHidden ?? []) keys.add(key);
+  for (const f of dataFields) if (f.defaultHidden) keys.add(f.key);
+  keys.delete(titleKey);
+  return dataFields.filter((f) => keys.has(f.key)).map((f) => f.key);
+}
+
+/**
+ * 单个默认视图配置（id = 视图类型，稳定命中旧 `shiguang_view_<urn>`）。
+ * `legacyTemplate: true` 复现 Item 134 旧 6 内置模板（仅迁移比较「用户是否改过」用）。
+ */
+export function buildDefaultViewFor<T>(
   schema: ObjectViewSchema<T>,
-  seed: LegacyViewSeed = {}
-): ViewConfig[] {
+  type: DataViewType,
+  seed: LegacyViewSeed = {},
+  options: { legacyTemplate?: boolean } = {}
+): ViewConfig {
   const dataFields = dataFieldsOf(schema);
   const keys = dataFields.map((f) => f.key);
   const titleKey = titleKeyOf(schema);
-  const seededOrder =
-    seed.columnsOrder && seed.columnsOrder.length > 0
-      ? titleFirst(mergeFieldOrder(seed.columnsOrder, keys), titleKey)
-      : [];
-  const hidden = seed.columnsHidden
-    ? seed.columnsHidden.filter((k) => k !== titleKey && keys.includes(k))
-    : dataFields
-        .filter((f) => f.key !== titleKey && f.defaultHidden)
-        .map((f) => f.key);
   const base = { schemaUrn: schema.specUrn };
-  const table = createViewConfig({
-    ...base,
-    id: 'table',
-    name: VIEW_TYPE_LABELS.table,
-    type: 'table',
-    sort: seed.tableSort ?? [],
-    fields: { order: seededOrder, hidden, widths: {} },
-  });
-  const board = createViewConfig({
-    ...base,
-    id: 'board',
-    name: VIEW_TYPE_LABELS.board,
-    type: 'board',
-    groupBy: schema.boardField ?? null,
-    cardSize: 'm',
-    ...(seed.boardCollapsed && seed.boardCollapsed.length > 0
-      ? { collapsedColumns: seed.boardCollapsed }
-      : {}),
-  });
-  const gallery = createViewConfig({
-    ...base,
-    id: 'gallery',
-    name: VIEW_TYPE_LABELS.gallery,
-    type: 'gallery',
-    cardSize: schema.defaultCardSize ?? 'm',
-  });
-  const list = createViewConfig({
-    ...base,
-    id: 'list',
-    name: VIEW_TYPE_LABELS.list,
-    type: 'list',
-  });
-  const feed = createViewConfig({
-    ...base,
-    id: 'feed',
-    name: VIEW_TYPE_LABELS.feed,
-    type: 'feed',
-    dateField: schema.feedField ?? null,
-  });
-  const timeline = createViewConfig({
+
+  if (type === 'table') {
+    const seededOrder =
+      seed.columnsOrder && seed.columnsOrder.length > 0
+        ? titleFirst(mergeFieldOrder(seed.columnsOrder, keys), titleKey)
+        : [];
+    const hidden = seed.columnsHidden
+      ? seed.columnsHidden.filter((k) => k !== titleKey && keys.includes(k))
+      : options.legacyTemplate
+        ? dataFields.filter((f) => f.key !== titleKey && f.defaultHidden).map((f) => f.key)
+        : defaultHiddenKeysOf(schema);
+    return createViewConfig({
+      ...base,
+      id: 'table',
+      type: 'table',
+      name: VIEW_TYPE_LABELS.table,
+      sort: seed.tableSort ?? [],
+      fields: { order: seededOrder, hidden, widths: {} },
+    });
+  }
+
+  const hidden = options.legacyTemplate ? [] : defaultHiddenKeysOf(schema);
+
+  if (type === 'board') {
+    return createViewConfig({
+      ...base,
+      id: 'board',
+      type: 'board',
+      name: VIEW_TYPE_LABELS.board,
+      groupBy: schema.boardField ?? null,
+      cardSize: 'm',
+      fields: { order: [], hidden, widths: {} },
+      ...(seed.boardCollapsed && seed.boardCollapsed.length > 0
+        ? { collapsedColumns: seed.boardCollapsed }
+        : {}),
+    });
+  }
+  if (type === 'gallery') {
+    return createViewConfig({
+      ...base,
+      id: 'gallery',
+      type: 'gallery',
+      name: VIEW_TYPE_LABELS.gallery,
+      cardSize: schema.defaultCardSize ?? 'm',
+      fields: { order: [], hidden, widths: {} },
+    });
+  }
+  if (type === 'list') {
+    return createViewConfig({
+      ...base,
+      id: 'list',
+      type: 'list',
+      name: VIEW_TYPE_LABELS.list,
+      fields: { order: [], hidden, widths: {} },
+    });
+  }
+  if (type === 'feed') {
+    return createViewConfig({
+      ...base,
+      id: 'feed',
+      type: 'feed',
+      name: VIEW_TYPE_LABELS.feed,
+      dateField: schema.feedField ?? null,
+      fields: { order: [], hidden, widths: {} },
+    });
+  }
+  return createViewConfig({
     ...base,
     id: 'timeline',
-    name: VIEW_TYPE_LABELS.timeline,
     type: 'timeline',
+    name: VIEW_TYPE_LABELS.timeline,
     dateField: schema.timelineField ?? null,
+    fields: { order: [], hidden, widths: {} },
   });
-  return [table, board, gallery, list, feed, timeline];
 }
 
-/** 清洗视图：丢弃未知 key / 派生字段（不得进入 order/hidden/widths/sort/filter）。 */
-export function sanitizeViewForSchema<T>(
+/** 该对象的默认视图实例（仅默认集；其余视图类型只由「+ 新增视图」创建）。 */
+export function defaultViewsFor<T>(schema: ObjectViewSchema<T>, seed: LegacyViewSeed = {}): ViewConfig[] {
+  return defaultViewsForSchema(schema).map((type) => buildDefaultViewFor(schema, type, seed));
+}
+
+/**
+ * @deprecated Item 146：语义已收敛为「默认视图集」（`defaultViewsFor`）；旧名保留以兼容既有调用。
+ */
+export function defaultBuiltinViews<T>(schema: ObjectViewSchema<T>, seed: LegacyViewSeed = {}): ViewConfig[] {
+  return defaultViewsFor(schema, seed);
+}
+
+export interface SanitizeViewReport {
+  view: ViewConfig;
+  /** 别名映射后仍未知、被丢弃的键（不静默：调用方 / 单测可审计）。 */
+  droppedKeys: string[];
+}
+
+/** 清洗视图 + 报告被丢弃的未知键（别名映射 → 未知键丢弃并记录）。 */
+export function sanitizeViewForSchemaWithReport<T>(
   schema: ObjectViewSchema<T>,
   view: ViewConfig
-): ViewConfig {
+): SanitizeViewReport {
+  const aliased = applyLegacyKeyAliasesToView(schema, view);
   const dataKeys = dataFieldsOf(schema).map((f) => f.key);
+  const dataKeySet = new Set(dataKeys);
   const filterKeys = new Set([
     ...dataKeys,
     ...(schema.filterOnlyFields ?? []).map((f) => f.key),
   ]);
   const titleKey = titleKeyOf(schema);
-  const order = view.fields.order.filter((k) => dataKeys.includes(k));
-  const hidden = view.fields.hidden.filter((k) => dataKeys.includes(k) && k !== titleKey);
+  const dropped: string[] = [];
+  const recordDrop = (key: string) => {
+    if (!dropped.includes(key)) dropped.push(key);
+  };
+
+  const order: string[] = [];
+  for (const k of aliased.fields.order) {
+    if (!dataKeySet.has(k)) recordDrop(k);
+    else if (!order.includes(k)) order.push(k);
+  }
+  const hidden: string[] = [];
+  for (const k of aliased.fields.hidden) {
+    if (!dataKeySet.has(k)) recordDrop(k);
+    else if (k !== titleKey && !hidden.includes(k)) hidden.push(k);
+  }
   const widths: Record<string, number> = {};
-  for (const [key, value] of Object.entries(view.fields.widths)) {
-    if (dataKeys.includes(key)) widths[key] = value;
+  for (const [key, value] of Object.entries(aliased.fields.widths)) {
+    if (dataKeySet.has(key)) widths[key] = value;
+    else recordDrop(key);
   }
   // 排序只允许数据字段（派生字段只用于筛选）
-  const sort = view.sort.filter((r) => dataKeys.includes(r.field));
-  let filter = view.filter;
+  const sort: ViewSortRule[] = [];
+  for (const rule of aliased.sort) {
+    if (!dataKeySet.has(rule.field)) recordDrop(rule.field);
+    else if (!sort.some((r) => r.field === rule.field)) sort.push(rule);
+  }
+  let filter = aliased.filter;
   if (filter) {
-    const conditions = filter.conditions.filter((c) => filterKeys.has(c.field));
+    const conditions: ObjectFilterCondition[] = [];
+    for (const c of filter.conditions) {
+      if (!filterKeys.has(c.field)) recordDrop(c.field);
+      else conditions.push(c);
+    }
     const query = filter.query?.trim() ? filter.query : undefined;
     if (conditions.length === 0 && !query) filter = null;
-    else if (query) {
-      filter = { combinator: filter.combinator, conditions, query };
-    } else {
-      filter = { combinator: filter.combinator, conditions };
-    }
+    else if (query) filter = { combinator: filter.combinator, conditions, query };
+    else filter = { combinator: filter.combinator, conditions };
+  }
+  // groupBy：指向已删字段时清除并回退 boardField（§24.8.1 C）；字段仍存在则保留（options 会并入当前 groupBy）
+  let groupBy: string | null = aliased.groupBy ?? null;
+  if (groupBy && !findFieldDef(schema, groupBy)) {
+    recordDrop(groupBy);
+    const fallback = schema.boardField && findFieldDef(schema, schema.boardField)
+      ? schema.boardField
+      : groupableFieldsOf(schema)[0]?.key ?? null;
+    groupBy = aliased.type === 'board' ? fallback : null;
   }
   const candidate: ViewConfig = {
-    ...view,
+    ...aliased,
     sort,
     filter,
+    groupBy,
     fields: { order, hidden, widths },
   };
-  const normalized = normalizeViewConfig(candidate, schema.specUrn) ?? view;
-  return sameView(view, normalized) ? view : normalized;
+  const normalized = normalizeViewConfig(candidate, schema.specUrn) ?? candidate;
+  return { view: sameView(view, normalized) ? view : normalized, droppedKeys: dropped };
+}
+
+/** 清洗视图：别名映射 → 丢弃未知 key / 派生字段（不得进入 order/hidden/widths/sort；派生仅可作筛选）。 */
+export function sanitizeViewForSchema<T>(schema: ObjectViewSchema<T>, view: ViewConfig): ViewConfig {
+  return sanitizeViewForSchemaWithReport(schema, view).view;
 }
 
 export function sameView(a: ViewConfig, b: ViewConfig): boolean {
@@ -853,37 +1109,143 @@ export function sameViews(a: readonly ViewConfig[], b: readonly ViewConfig[]): b
   return true;
 }
 
-/** 保证 6 个内置视图存在（保留已有配置），清洗自定义视图并追加在后。 */
+function dedupeStrings(keys: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const key of keys) if (!out.includes(key)) out.push(key);
+  return out;
+}
+
+/** 迁移层：移除派生字段（order/hidden/widths/sort），但**不丢弃**未知键（原样保留到下次读取）。 */
+function stripDerivedKeysFromView(
+  view: ViewConfig,
+  derivedKeys: ReadonlySet<string>
+): ViewConfig {
+  const widths = { ...view.fields.widths };
+  for (const key of derivedKeys) delete widths[key];
+  return {
+    ...view,
+    sort: view.sort.filter((r) => !derivedKeys.has(r.field)),
+    fields: {
+      order: dedupeStrings(view.fields.order.filter((k) => !derivedKeys.has(k))),
+      hidden: dedupeStrings(view.fields.hidden.filter((k) => !derivedKeys.has(k))),
+      widths,
+    },
+  };
+}
+
+export interface MigrateViewsOptions {
+  /** 当前激活视图 id：非默认集且未改过的旧内置视图若仍激活则保留一次（§24.3.2）。 */
+  activeViewId?: string | null;
+}
+
+function isLegacyTodoListActiveFallback<T>(schema: ObjectViewSchema<T>, view: ViewConfig): boolean {
+  return shortUrnOf(schema.specUrn) === 'todo' && view.id === 'list';
+}
+
+/**
+ * 读取时幂等收敛迁移（design.md §24.3.2）：不新增 `data_views_v3`，不丢用户配置。
+ *
+ * 令 D = defaultViewsForSchema(schema)：
+ * - id ∈ D：保留原 id + 已保存配置（别名映射后的视图）；
+ * - id ∉ D 且用户改过（与 Item 134 旧模板不等）：保留为可删的迁移视图（id 稳定）；
+ * - id ∉ D 且未改过且非激活：收敛移除；
+ * - id ∉ D 且未改过但当前激活：保留一次（待办旧 `list` 例外 → 直接回退默认 `table`）；
+ * - `af_*` / 未知 id：保留（可删），仅别名映射 + 派生剔除，未知键原样保留。
+ * 幂等：同一输入二次运行结果相同。
+ */
+export function migrateViewsV2<T>(
+  schema: ObjectViewSchema<T>,
+  existing: readonly ViewConfig[],
+  seed: LegacyViewSeed = {},
+  options: MigrateViewsOptions = {}
+): ViewConfig[] {
+  const existingList = existing.filter(
+    (v): v is ViewConfig => Boolean(v) && typeof v.id === 'string' && v.id.length > 0
+  );
+  if (existingList.length === 0) return defaultViewsFor(schema, seed);
+  const defaults = defaultViewsForSchema(schema);
+  const derivedKeys = new Set<string>([
+    ...(schema.filterOnlyFields ?? []).map((f) => f.key),
+    'overdue',
+  ]);
+  const out: ViewConfig[] = [];
+  for (const raw of existingList) {
+    const aliased = stripDerivedKeysFromView(
+      applyLegacyKeyAliasesToView(schema, raw),
+      derivedKeys
+    );
+    if (defaults.includes(aliased.id as DataViewType)) {
+      out.push(aliased);
+      continue;
+    }
+    if (aliased.id.startsWith('af_') || !isBuiltinViewId(aliased.id)) {
+      out.push(aliased);
+      continue;
+    }
+    const template = buildDefaultViewFor(schema, aliased.type, {}, { legacyTemplate: true });
+    const modified = !sameView(aliased, template);
+    if (modified) {
+      out.push(aliased);
+      continue;
+    }
+    if (options.activeViewId === aliased.id && !isLegacyTodoListActiveFallback(schema, aliased)) {
+      out.push(aliased);
+    }
+  }
+  return out.length > 0 ? out : defaultViewsFor(schema, seed);
+}
+
+/**
+ * 确保视图集合满足默认视图集契约（读取 / 写入前调用）：
+ * - 空集合 → 只 seed 默认集（不再预创建 board/gallery/list/feed/timeline）；
+ * - 非空 → 走幂等收敛迁移 `migrateViewsV2`（不复活用户已删除的默认视图）。
+ */
+export function ensureDefaultViews<T>(
+  schema: ObjectViewSchema<T>,
+  existing: readonly ViewConfig[],
+  seed: LegacyViewSeed = {},
+  options: MigrateViewsOptions = {}
+): ViewConfig[] {
+  if (existing.length === 0) return defaultViewsFor(schema, seed);
+  const migrated = migrateViewsV2(schema, existing, seed, options);
+  return migrated.length > 0 ? migrated : defaultViewsFor(schema, seed);
+}
+
+/**
+ * @deprecated Item 146：语义改为 `ensureDefaultViews`（默认视图集 + 幂等收敛迁移）；旧名保留兼容。
+ */
 export function ensureBuiltinViews<T>(
   schema: ObjectViewSchema<T>,
   existing: readonly ViewConfig[],
   seed: LegacyViewSeed = {}
 ): ViewConfig[] {
-  const builtins = defaultBuiltinViews(schema, seed);
-  const byId = new Map(existing.map((v) => [v.id, v] as const));
-  const out: ViewConfig[] = [];
-  for (const builtin of builtins) {
-    const current = byId.get(builtin.id);
-    if (current) {
-      byId.delete(builtin.id);
-      out.push(sanitizeViewForSchema(schema, current));
-    } else {
-      out.push(builtin);
-    }
-  }
-  for (const view of existing) {
-    if (!byId.has(view.id)) continue;
-    byId.delete(view.id);
-    out.push(sanitizeViewForSchema(schema, view));
-  }
-  return out;
+  return ensureDefaultViews(schema, existing, seed);
 }
 
 export function isBuiltinViewId(id: string): boolean {
   return BUILTIN_VIEW_IDS.includes(id);
 }
 
-/** 创建 / 复制视图（id 由调用方生成；clone 时复制 sort/filter/fields 等配置）。 */
+export interface ViewDeleteGuardResult {
+  allowed: boolean;
+  /** 拒绝原因（可见提示文案，供 UI 展示）；允许时为 null。 */
+  message: string | null;
+}
+
+/**
+ * 删除守卫（design.md §24.3.1 / §24.4）：所有视图（含默认）均可删，仅看数量不看 id 前缀；
+ * 最后一个视图拒绝删除并返回可见提示文案「至少保留 1 个视图」。
+ */
+export function viewDeleteGuard(
+  views: readonly ViewConfig[],
+  id: string
+): ViewDeleteGuardResult {
+  if (!views.some((v) => v.id === id)) return { allowed: false, message: null };
+  if (views.length <= 1) return { allowed: false, message: VIEW_DELETE_GUARD_MESSAGE };
+  return { allowed: true, message: null };
+}
+
+/** 创建 / 复制视图（id 由调用方生成；新增视图继承 defaultHidden；clone 复制全部配置）。 */
 export function createViewForSchema<T>(
   schema: ObjectViewSchema<T>,
   input: { id: string; name: string; type: DataViewType; copyFrom?: ViewConfig | null }
@@ -896,14 +1258,18 @@ export function createViewForSchema<T>(
     schemaUrn: schema.specUrn,
     sort: base ? base.sort : [],
     filter: base ? base.filter : null,
-    groupBy: base ? base.groupBy : input.type === 'board' ? schema.boardField ?? null : null,
+    groupBy: base
+      ? base.groupBy
+      : input.type === 'board'
+        ? boardColumnField(schema)
+        : null,
     fields: base
       ? {
           order: [...base.fields.order],
           hidden: [...base.fields.hidden],
           widths: { ...base.fields.widths },
         }
-      : { order: [], hidden: [], widths: {} },
+      : { order: [], hidden: defaultHiddenKeysOf(schema), widths: {} },
     density: base ? base.density : 'default',
     cardSize: base ? base.cardSize : 'm',
     dateField: base
@@ -914,24 +1280,108 @@ export function createViewForSchema<T>(
           ? schema.feedField ?? null
           : null,
     pageSize: base?.pageSize,
-    ...(base?.manualOrder ? { manualOrder: base.manualOrder } : {}),
-    ...(base?.collapsedColumns ? { collapsedColumns: base.collapsedColumns } : {}),
+    ...(base?.manualOrder ? { manualOrder: [...base.manualOrder] } : {}),
+    ...(base?.collapsedColumns ? { collapsedColumns: [...base.collapsedColumns] } : {}),
+    ...(base?.collapsedGroups ? { collapsedGroups: [...base.collapsedGroups] } : {}),
   });
   return sanitizeViewForSchema(schema, view);
 }
 
 /**
- * 供 DataView 工具栏「分组」下拉使用：可用于分组（且可写回）的字段（enum/status/priority）。
- * `writable: false` 的只读字段不计入 → 只读对象（账单/日程/联系人）的分组下拉禁用并提示
- * 「该对象无可用状态字段」；其只读看板仍按 `schema.boardField` 分组展示（不可拖）。
+ * 分组能力 ≠ 写回能力（design.md §24.8.1 A）：
+ * `[...dataFields, ...filterOnlyFields]` 中 kind ∈ {enum,status,priority} 且 options 非空的字段
+ * （**不看 writable**）+ `schema.boardField`（即使自由文本如联系人 `category`）+ `schema.groupableFields`。
+ * 只读对象（账单/日程/联系人/自定义）同样可分组；不依赖写入口。
  */
 export function groupableFieldsOf<T>(schema: ObjectViewSchema<T>): ViewFieldDef<T>[] {
-  return dataFieldsOf(schema).filter(
-    (f) =>
-      f.writable !== false &&
+  const out: ViewFieldDef<T>[] = [];
+  const seen = new Set<string>();
+  const push = (def: ViewFieldDef<T> | null | undefined) => {
+    if (!def || seen.has(def.key)) return;
+    seen.add(def.key);
+    out.push(def);
+  };
+  const candidates = [...dataFieldsOf(schema), ...(schema.filterOnlyFields ?? [])];
+  for (const f of candidates) {
+    if (
       (f.kind === 'enum' || f.kind === 'status' || f.kind === 'priority') &&
       (f.options?.length ?? 0) > 0
-  );
+    ) {
+      push(f);
+    }
+  }
+  if (schema.boardField) push(findFieldDef(schema, schema.boardField));
+  for (const key of schema.groupableFields ?? []) push(findFieldDef(schema, key));
+  return out;
+}
+
+/** 该视图类型是否支持 groupBy（design.md §24.8.1 B）：缺省 table/list/gallery/board；feed/timeline 不支持。 */
+export function supportsGroupBy<T>(schema: ObjectViewSchema<T>, viewType: DataViewType): boolean {
+  const allowed = schema.supportsGroupBy ?? DEFAULT_GROUP_BY_VIEW_TYPES;
+  return allowed.includes(viewType);
+}
+
+/** 不支持分组时的可见说明文案（UI 禁用 + 展示；支持时返回 null）。 */
+export function groupByUnsupportedMessage<T>(
+  schema: ObjectViewSchema<T>,
+  viewType: DataViewType
+): string | null {
+  if (supportsGroupBy(schema, viewType)) return null;
+  if (viewType === 'feed') return '动态不支持分组';
+  if (viewType === 'timeline') return '时间线暂不支持分组';
+  return '当前视图不支持分组';
+}
+
+/** 看板实际分组字段：`view.groupBy ?? schema.boardField ?? groupable[0]`（无效 groupBy 忽略）。 */
+export function boardColumnField<T>(
+  schema: ObjectViewSchema<T>,
+  view?: Pick<ViewConfig, 'groupBy'> | null
+): string | null {
+  const explicit = view?.groupBy ?? null;
+  if (explicit && findFieldDef(schema, explicit)) return explicit;
+  if (schema.boardField && findFieldDef(schema, schema.boardField)) return schema.boardField;
+  return groupableFieldsOf(schema)[0]?.key ?? null;
+}
+
+export interface BoardGroupHint {
+  field: string | null;
+  available: boolean;
+  reason: string | null;
+}
+
+/** 看板分组字段可用性 + 置灰原因（无可用分组字段时 available=false + 清晰原因字符串）。 */
+export function boardGroupHint<T>(
+  schema: ObjectViewSchema<T>,
+  view?: Pick<ViewConfig, 'groupBy'> | null
+): BoardGroupHint {
+  const field = boardColumnField(schema, view);
+  return field
+    ? { field, available: true, reason: null }
+    : { field: null, available: false, reason: BOARD_NO_GROUP_FIELD_REASON };
+}
+
+/** 看板跨列写回 / inline 编辑是否可用（design.md §24.8.1 A）：writable !== false && canMutate && writableFields 包含。 */
+export function boardDragWritable<T>(
+  schema: ObjectViewSchema<T>,
+  fieldKey: string | null | undefined,
+  canMutate = true
+): boolean {
+  if (!canMutate || !fieldKey) return false;
+  const def = findFieldDef(schema, fieldKey);
+  if (!def || def.writable === false) return false;
+  if (schema.writableFields) return schema.writableFields.includes(fieldKey);
+  return typeof schema.writeField === 'function';
+}
+
+/** 看板当前分组字段是否可拖拽写回（与 boardColumnField 协调）。 */
+export function boardWritable<T>(
+  schema: ObjectViewSchema<T>,
+  view?: Pick<ViewConfig, 'groupBy'> | null,
+  canMutate = true
+): boolean {
+  const field = boardColumnField(schema, view);
+  if (!field) return false;
+  return boardDragWritable(schema, field, canMutate);
 }
 
 /** 视图类型可用性（创建面板：不可用类型置灰 + 原因）。 */
@@ -940,10 +1390,9 @@ export function viewTypeAvailability<T>(
   type: DataViewType
 ): { available: boolean; reason?: string } {
   if (type === 'board') {
-    const def = findFieldDef(schema, schema.boardField);
-    const groupable = groupableFieldsOf(schema);
-    if (!def && groupable.length === 0) {
-      return { available: false, reason: '先配置状态/分类字段' };
+    const hint = boardGroupHint(schema);
+    if (!hint.available) {
+      return { available: false, reason: hint.reason ?? BOARD_NO_GROUP_FIELD_REASON };
     }
   }
   if (type === 'timeline' || type === 'feed') {
