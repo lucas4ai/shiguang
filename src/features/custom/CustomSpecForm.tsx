@@ -192,7 +192,7 @@ export function CustomSpecForm({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-label font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
+          className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-label font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
           {saving ? '创建中…' : submitLabel}

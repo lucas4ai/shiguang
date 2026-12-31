@@ -783,7 +783,7 @@ export function ObjectWorkspace({
           onClick={toggleDone}
           className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border transition-colors ${
             done
-              ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
+              ? 'border-accent bg-accent-solid text-white'
               : cancelled
                 ? 'border-line-strong bg-surface-muted text-ink-muted hover:border-accent'
                 : 'border-line-strong bg-surface hover:border-accent'
@@ -917,7 +917,7 @@ export function ObjectWorkspace({
                 aria-pressed={status === step}
                 className={`px-3 py-1.5 text-label transition-colors ${
                   status === step
-                    ? 'bg-accent-solid text-white dark:text-slate-950'
+                    ? 'bg-accent-solid text-white'
                     : 'bg-surface text-ink-secondary hover:bg-surface-muted'
                 }`}
               >
@@ -998,7 +998,7 @@ export function ObjectWorkspace({
               <button
                 type="button"
                 onClick={() => onApproveTask(obj)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3 py-1.5 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3 py-1.5 text-label font-medium text-white hover:bg-accent-hover transition-colors"
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
                 批准并继续执行
@@ -1362,7 +1362,7 @@ export function ObjectWorkspace({
 
               {noteSummary && (
                 // D-6.4 字体层级：正文主 13–14px（原 15/16px 超层）。
-                <p className="text-title text-ink-secondary">{noteSummary}</p>
+                <p className="text-body text-ink-secondary">{noteSummary}</p>
               )}
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-meta tabular-nums text-ink-muted">
@@ -1423,7 +1423,7 @@ export function ObjectWorkspace({
                       <h4 className="text-label font-semibold uppercase tracking-wide text-ink-muted">
                         关键要点
                       </h4>
-                      <ol className="list-decimal space-y-1.5 pl-5 text-title text-ink-secondary marker:text-ink-muted">
+                      <ol className="list-decimal space-y-1.5 pl-5 text-body text-ink-secondary marker:text-ink-muted">
                         {noteKeyPoints.map((point, idx) => (
                           <li key={`${idx}-${point}`}>{point}</li>
                         ))}

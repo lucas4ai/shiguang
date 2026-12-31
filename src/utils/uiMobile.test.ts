@@ -43,9 +43,9 @@ test('R15/R16（Item 117 校准）: 手机断点与桌面同一套字号阶梯�
   assert.match(tail, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-strong\)/);
   assert.match(tail, /\.sg-composer-shell \.sg-composer-textarea[\s\S]{0,80}font-size:\s*var\(--sg-text-strong\)/);
   const theme = css.slice(css.indexOf('@theme'), css.indexOf('/* docs/design/design.md v1.1 §8'));
-  assert.match(theme, /--text-meta:\s*11px/);
+  assert.match(theme, /--text-meta:\s*12px/);
   assert.match(theme, /--text-label:\s*12px/);
-  assert.match(theme, /--text-body:\s*13px/);
+  assert.match(theme, /--text-body:\s*14px/);
   assert.match(theme, /--text-display:\s*18px/);
   assert.match(theme, /--text-hero:\s*20px/);
   assert.match(tail, /\.sg-large-title\s*\{[\s\S]*?font-size:\s*var\(--sg-text-hero\)/);

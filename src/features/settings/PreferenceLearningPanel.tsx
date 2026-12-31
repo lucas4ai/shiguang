@@ -371,7 +371,7 @@ export function PreferenceLearningPanel({
               data-preference-add-confirm
               onClick={() => void addManual()}
               disabled={busy !== 'idle' || !newText.trim()}
-              className="rounded bg-accent-solid px-2.5 py-1 text-label font-medium text-white disabled:opacity-50 dark:text-slate-950"
+              className="rounded bg-accent-solid px-2.5 py-1 text-label font-medium text-white disabled:opacity-50"
             >
               添加并启用
             </button>
@@ -422,7 +422,7 @@ export function PreferenceLearningPanel({
                 data-preference-adopt
                 onClick={() => void adoptSelected()}
                 disabled={busy !== 'idle'}
-                className="rounded bg-accent-solid px-2.5 py-1 text-label font-medium text-white disabled:opacity-50 dark:text-slate-950"
+                className="rounded bg-accent-solid px-2.5 py-1 text-label font-medium text-white disabled:opacity-50"
               >
                 采纳选中
               </button>
@@ -511,7 +511,7 @@ export function PreferenceLearningPanel({
                           data-preference-save-text={pref.id}
                           onClick={() => void saveText(pref)}
                           disabled={busy !== 'idle'}
-                          className="rounded bg-accent-solid px-2 py-1 text-label font-medium text-white disabled:opacity-50 dark:text-slate-950"
+                          className="rounded bg-accent-solid px-2 py-1 text-label font-medium text-white disabled:opacity-50"
                         >
                           保存
                         </button>

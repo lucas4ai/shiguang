@@ -330,7 +330,7 @@ export function Calendar({
             const badgeNode = source.renderCompactBadge?.(key, cell) ?? null;
             const dateNumClass = `inline-flex items-center justify-center text-label font-medium tabular-nums ${
               isToday && !badgeNode
-                ? 'h-5 min-w-5 rounded-full bg-accent-solid px-1 font-semibold text-white dark:text-slate-950'
+                ? 'h-5 min-w-5 rounded-full bg-accent-solid px-1 font-semibold text-white'
                 : isToday || isSelected
                   ? 'font-semibold text-accent'
                   : 'text-ink'
@@ -482,7 +482,7 @@ export function Calendar({
                       data-calendar-today={isToday ? 'true' : undefined}
                       className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-label font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                         isToday
-                          ? 'bg-accent-solid font-semibold text-white dark:text-slate-950'
+                          ? 'bg-accent-solid font-semibold text-white'
                           : isSelected
                             ? 'bg-accent-soft text-accent'
                             : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'

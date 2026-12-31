@@ -98,7 +98,7 @@ export function CategoryChip({ children, title }: { children: React.ReactNode; t
   return (
     <span
       title={title}
-      className="inline-flex max-w-[140px] items-center rounded-full border border-line-strong/70 bg-surface-muted px-1.5 py-px text-meta font-medium text-ink-secondary whitespace-nowrap"
+      className={`inline-flex max-w-[140px] items-center rounded-full border border-line-strong/70 bg-surface-muted px-1.5 py-px ${TABLE_TEXT.tag} text-ink-secondary whitespace-nowrap`}
     >
       <span className="truncate">{children}</span>
     </span>
@@ -113,14 +113,14 @@ export function PriorityCell({
   priority: string;
   labels: Record<string, string>;
 }) {
-  return <PriorityFlagBadge priority={priority} labels={labels} />;
+  return <PriorityFlagBadge priority={priority} labels={labels} size="sm" />;
 }
 
 /** 语义状态窄版（StatusBadge 的表格格）：语义色点 + 标签，无边框。 */
 export function StatusCell({ specUrn, status }: { specUrn: string; status: string }) {
   const semantic = resolveStatus(specUrn, status);
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-meta font-medium text-ink-secondary">
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${TABLE_TEXT.tag} text-ink-secondary`}>
       <span
         className={`h-1.5 w-1.5 rounded-full ${STATUS_TONE_CLASS[semantic.tone] ?? STATUS_TONE_CLASS.neutral}`}
         aria-hidden="true"
@@ -516,7 +516,7 @@ export function ObjectTable<T extends ShiguangObject>({
               className={`min-w-0 ${col.align === 'right' ? '' : 'truncate'}`}
               title={title}
             >
-              {empty ? <span className="text-ink-muted/50">—</span> : content}
+              {empty ? <span className="text-ink-muted/70">—</span> : content}
             </div>
           );
         },

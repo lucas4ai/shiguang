@@ -161,7 +161,7 @@ export function ObjectFormModal({
                   onClick={() => handleSpecChange(spec.spec_urn)}
                   className={`shrink-0 rounded-full border px-2.5 py-1 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 md:shrink ${
                     active
-                      ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
+                      ? 'border-accent bg-accent-solid text-white'
                       : 'border-line bg-surface text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink'
                   }`}
                 >
@@ -281,7 +281,7 @@ export function ObjectFormModal({
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-4 py-1.5 text-label font-medium text-white hover:bg-accent-hover disabled:opacity-50 dark:text-slate-950"
+              className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-4 py-1.5 text-label font-medium text-white hover:bg-accent-hover disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
               {saving ? '创建中…' : `创建${getSpecLabel(specUrn)}`}

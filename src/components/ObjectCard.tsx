@@ -600,7 +600,7 @@ function TaskCard({ obj, onSelect, onApproveTask }: ObjectCardProps) {
               e.stopPropagation();
               onApproveTask?.(obj);
             }}
-            className="inline-flex items-center gap-1 rounded-md bg-accent-solid px-3 py-1.5 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1 rounded-md bg-accent-solid px-3 py-1.5 text-label font-medium text-white hover:bg-accent-hover transition-colors whitespace-nowrap shrink-0"
           >
             <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
             授权并继续

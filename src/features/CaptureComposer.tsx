@@ -1070,7 +1070,7 @@ export function CaptureComposer({
                 <FileText className="w-6 h-6" aria-hidden="true" />
               )}
             </span>
-            <span className="text-title font-medium">{DROP_KIND_META[dragKind].label}</span>
+            <span className="text-body font-medium">{DROP_KIND_META[dragKind].label}</span>
             <span className="text-meta opacity-75">{DROP_KIND_META[dragKind].hint}</span>
           </div>
         )}
@@ -1262,7 +1262,7 @@ export function CaptureComposer({
             <div
               ref={mirrorRef}
               aria-hidden="true"
-              className="sg-composer-mirror pointer-events-none invisible absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-title leading-relaxed whitespace-pre-wrap break-words font-sans"
+              className="sg-composer-mirror pointer-events-none invisible absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-body leading-relaxed whitespace-pre-wrap break-words font-sans"
             >
               {text.slice(0, caretIdx)}
               <span ref={mirrorMarkerRef}>{'\u200b'}</span>
@@ -1272,7 +1272,7 @@ export function CaptureComposer({
           {showAnimatedHint && (
             <div
               aria-hidden="true"
-              className="sg-composer-mirror pointer-events-none select-none absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-title leading-relaxed text-ink-secondary/85 truncate"
+              className="sg-composer-mirror pointer-events-none select-none absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-body leading-relaxed text-ink-secondary/85 truncate"
             >
               <span>{IDLE_PROMPTS[hintIdx]}</span>
             </div>
@@ -1289,7 +1289,7 @@ export function CaptureComposer({
                 aria-hidden="true"
                 data-mention-layer="true"
                 className={`sg-mention-layer sg-composer-mirror absolute inset-0 z-20 overflow-hidden text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
-                  isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-title'
+                  isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-body'
                 }`}
               >
                 {/* 内层随 textarea 的 scrollTop 平移；外层只负责裁剪到 textarea 同高。 */}
@@ -1401,7 +1401,7 @@ export function CaptureComposer({
             }}
             placeholder={showAnimatedHint ? '' : placeholder}
             className={`sg-composer-textarea relative z-10 w-full resize-none overflow-y-auto bg-transparent leading-relaxed placeholder:text-ink-muted focus:outline-none ${
-              isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-title'
+              isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-body'
             } ${showMentionLayer ? 'sg-mention-textarea' : 'text-ink'}`}
           />
           </div>
@@ -1634,7 +1634,7 @@ export function CaptureComposer({
               onClick={() => void handleSubmit()}
               aria-label={canSubmit ? '发送' : submitting ? '正在整理' : '发送'}
               aria-busy={submitting}
-              className="sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--control-height-lg)] sm:w-[var(--control-height-lg)] items-center justify-center rounded-xl bg-accent-solid text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
+              className="sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[var(--control-height-lg)] sm:w-[var(--control-height-lg)] items-center justify-center rounded-xl bg-accent-solid text-white hover:bg-accent-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors shrink-0"
             >
               {submitting && !canSubmit ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

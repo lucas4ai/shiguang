@@ -43,22 +43,26 @@ export function PriorityFlagBadge({
   priority,
   labels = PRIORITY_FLAG_LABELS,
   showLabel = true,
+  size = 'md',
   className = '',
 }: {
   priority: unknown;
   labels?: Record<string, string>;
   showLabel?: boolean;
+  /** Item 123：表格单元格内走徽标档（11/500，与 StatusCell / CategoryChip / .sg-tag 同源）；其余场景 12/500。 */
+  size?: 'md' | 'sm';
   className?: string;
 }) {
   const key = normalizeTodoPriority(priority);
   const label = labels[key] ?? PRIORITY_FLAG_LABELS[key];
   const tone = PRIORITY_FLAG_TONE[key];
+  const textClass = size === 'sm' ? 'text-meta' : 'text-label';
   return (
     <span
       data-priority-flag={key}
       title={`优先级：${label}`}
       aria-label={`优先级：${label}`}
-      className={`inline-flex shrink-0 items-center gap-0.5 text-label font-medium ${tone.text} ${className}`.trim()}
+      className={`inline-flex shrink-0 items-center gap-0.5 ${textClass} font-medium ${tone.text} ${className}`.trim()}
     >
       <PriorityFlagIcon priority={key} className="h-3 w-3" />
       {showLabel && <span>{label}</span>}

@@ -252,7 +252,7 @@ export default function BillView({
           const status = billStatusOf(obj);
           return (
             <span
-              className={`whitespace-nowrap text-right text-body font-semibold tabular-nums ${
+              className={`whitespace-nowrap text-right tabular-nums ${
                 status === 'cancelled' ? 'text-ink-muted line-through' : 'text-ink'
               }`}
             >
@@ -272,7 +272,7 @@ export default function BillView({
           typeof obj.payload?.billing_cycle === 'string' ? obj.payload.billing_cycle : '',
         render: (obj) => {
           const cycle = typeof obj.payload?.billing_cycle === 'string' ? obj.payload.billing_cycle : '';
-          return cycle ? <CategoryChip>{cycle}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
+          return cycle ? <CategoryChip>{cycle}</CategoryChip> : <span className="text-ink-muted/70">—</span>;
         },
       },
       {
@@ -283,7 +283,7 @@ export default function BillView({
           typeof obj.payload?.category === 'string' ? obj.payload.category : '',
         render: (obj) => {
           const category = typeof obj.payload?.category === 'string' ? obj.payload.category.trim() : '';
-          return category ? <CategoryChip>{category}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
+          return category ? <CategoryChip>{category}</CategoryChip> : <span className="text-ink-muted/70">—</span>;
         },
       },
       {
@@ -294,7 +294,7 @@ export default function BillView({
           typeof obj.payload?.account === 'string' ? obj.payload.account : '',
         render: (obj) => {
           const account = typeof obj.payload?.account === 'string' ? obj.payload.account.trim() : '';
-          return account ? <span className="truncate" title={account}>{account}</span> : <span className="text-ink-muted/50">—</span>;
+          return account ? <span className="truncate" title={account}>{account}</span> : <span className="text-ink-muted/70">—</span>;
         },
       },
       {
@@ -304,10 +304,10 @@ export default function BillView({
         render: (obj) => {
           const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
           const due = dueRaw ? formatBillDueMeta(dueRaw, now) : null;
-          if (!due) return <span className="text-ink-muted/50">—</span>;
+          if (!due) return <span className="text-ink-muted/70">—</span>;
           return (
             <span
-              className={`whitespace-nowrap tabular-nums text-label ${
+              className={`whitespace-nowrap tabular-nums text-body ${
                 due.overdue
                   ? 'font-medium text-status-danger'
                   : due.soon

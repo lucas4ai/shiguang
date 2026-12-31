@@ -6087,7 +6087,7 @@ export default function App() {
       <div
         role="status"
         aria-label="AI 回答"
-        className="mb-3 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-title text-ink"
+        className="mb-3 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-body text-ink"
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-1.5 text-label font-medium text-accent min-w-0">
@@ -6303,7 +6303,7 @@ export default function App() {
     if (paneView === 'objects') {
       const objectTypeChildren = navItems.find((item) => item.id === 'objects')?.children ?? [];
       const mobileRowClass =
-        'flex min-h-10 w-full items-center gap-2 px-2 py-1 text-left text-title transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50';
+        'flex min-h-10 w-full items-center gap-2 px-2 py-1 text-left text-body transition-colors active:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50';
       return (
         <>
           {/* R15 移动端「对象」Tab：对象类型总览页（对象类型 + 待确认收件箱 + 历史 / 回收站 / 设置 / 快捷键）。
@@ -6315,7 +6315,7 @@ export default function App() {
                 type="button"
                 aria-label="新建对象"
                 onClick={() => setObjectForm({})}
-                className="inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-accent-solid text-white shadow-[var(--sg-shadow-card)] transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-slate-950"
+                className="inline-flex h-9 min-w-9 items-center justify-center rounded-full bg-accent-solid text-white shadow-[var(--sg-shadow-card)] transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -6439,7 +6439,7 @@ export default function App() {
               }
               aria-label="新建对象"
               title="新建对象（⌘/Ctrl+N）"
-              className="sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)] shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3 text-body font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+              className="sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)] shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3 text-body font-medium text-white hover:bg-accent-hover transition-colors"
             >
               <Plus className="w-4 h-4" aria-hidden="true" />
               <span className="sg-page-cta-label">新建对象</span>

@@ -35,24 +35,26 @@ const model = read('src/components/shared/objectTableModel.ts');
 const todo = read('src/features/TodoView.tsx');
 const notes = read('src/features/NotesView.tsx');
 
-test('119-A: 表格规范（design.md §4）— 表头 38/13/12·600·1.4/secondary；行 46；单元格三档语义；tag 11/500 胶囊', () => {
-  // token 唯一来源
-  assert.deepEqual(DESIGN_TABLE_METRICS, { headerHeight: 38, headerPx: 13, rowHeight: 46 });
-  assert.match(css, /--table-header-height:\s*38px;/);
-  assert.match(css, /--table-header-px:\s*13px;/);
-  assert.match(css, /--table-row-height:\s*46px;/);
-  assert.ok(UNIFIED_SIZE_TOKENS.table.rowHeight >= 42 && UNIFIED_SIZE_TOKENS.table.rowHeight <= 48, '行高 42–48');
+test('119-A: 表格规范（design.md §4，Item 123 紧凑档）— 表头 36/12/12·600·1.4/ink-muted；行 40；单元格三档语义；tag 11/500 胶囊', () => {
+  // token 唯一来源（Item 123：38/13/46 → 36/12/40 + 单元格垂直 8）
+  // Item 123 终版（Owner 二次收紧：36/12/40/8 → 34/12/36/6）
+  assert.deepEqual(DESIGN_TABLE_METRICS, { headerHeight: 34, headerPx: 12, rowHeight: 36, cellPy: 6 });
+  assert.match(css, /--table-header-height:\s*34px;/);
+  assert.match(css, /--table-header-px:\s*12px;/);
+  assert.match(css, /--table-row-height:\s*36px;/);
+  assert.ok(UNIFIED_SIZE_TOKENS.table.rowHeight <= 38, '行高紧凑档 ≤38');
   // 表头单元格 CSS（与 Markdown 表格一致）
-  assert.match(css, /\.sg-table-head-cell\s*\{[\s\S]*?height:\s*var\(--table-header-height\);[\s\S]*?padding-inline:\s*var\(--table-header-px\);[\s\S]*?font-size:\s*var\(--fs-12\);[\s\S]*?line-height:\s*1\.4;[\s\S]*?font-weight:\s*var\(--weight-semibold\);[\s\S]*?letter-spacing:\s*0;[\s\S]*?color:\s*var\(--sg-ink-secondary\);/);
+  assert.match(css, /\.sg-table-head-cell\s*\{[\s\S]*?height:\s*var\(--table-header-height\);[\s\S]*?padding-inline:\s*var\(--table-header-px\);[\s\S]*?font-size:\s*var\(--fs-12\);[\s\S]*?line-height:\s*1\.4;[\s\S]*?font-weight:\s*var\(--weight-semibold\);[\s\S]*?letter-spacing:\s*0;[\s\S]*?color:\s*var\(--sg-ink-muted\);/);
   assert.match(css, /\.sg-table-row\s*\{[\s\S]*?height:\s*var\(--table-row-height\);/);
   // ObjectTable 接线：表头 / 行 / 单元格
   assert.equal(OBJECT_SPACING.tableHeadY, 'h-[var(--table-header-height)]');
   assert.equal(OBJECT_SPACING.tableCellX, 'px-[var(--table-header-px)]');
-  assert.equal(OBJECT_SPACING.tableCellY, 'py-[10px]');
-  assert.match(TABLE_TEXT.header, /text-label font-semibold tracking-normal text-ink-secondary/);
+  assert.equal(OBJECT_SPACING.tableCellY, 'py-[6px]');
+  assert.match(TABLE_TEXT.header, /text-label font-semibold tracking-normal text-ink-muted/);
   assert.match(TABLE_TEXT.primary, /text-body font-medium text-ink/);
   assert.match(TABLE_TEXT.body, /text-body text-ink-secondary/);
-  assert.match(TABLE_TEXT.meta, /text-label tabular-nums/);
+  // Item 123（Owner 2026-12-31）：表格内数字（日期/计数/进度/重复规则）统一 14/400 tabular-nums（原 12）
+  assert.match(TABLE_TEXT.meta, /text-body tabular-nums/);
   assert.match(TABLE_TEXT.empty, /text-body text-ink-muted/);
   assert.match(objectTable, /OBJECT_SPACING\.tableHeadY/);
   assert.match(objectTable, /OBJECT_SPACING\.tableCellX/);
@@ -61,8 +63,8 @@ test('119-A: 表格规范（design.md §4）— 表头 38/13/12·600·1.4/second
   assert.match(objectTable, /TABLE_TEXT\.meta/);
   assert.match(objectTable, /TABLE_TEXT\.body/);
   assert.match(objectTable, /columnCellToneOf\(col\)/);
-  // 表头颜色走 secondary（取代旧 ink-muted / 硬编码 40px 行高）
-  assert.match(css, /\[data-object-table\] thead th\s*\{[\s\S]*?color:\s*var\(--sg-ink-secondary\)/);
+  // 表头颜色走 ink-muted（dark #8a8f98 / light #63666f，AA；Item 123）
+  assert.match(css, /\[data-object-table\] thead th\s*\{[\s\S]*?color:\s*var\(--sg-ink-muted\)/);
   assert.ok(!/\[data-object-table\] tbody td\s*\{[\s\S]{0,40}height:\s*40px/.test(css), '行高不再硬编码 40px');
   assert.ok(!/\[data-object-table\] tbody td:first-child/.test(css), '首列不再一刀切 ink/500');
   // 主信息单行省略 + 悬停看全文（title 由 cellTitle 驱动）
@@ -73,10 +75,11 @@ test('119-A: 表格规范（design.md §4）— 表头 38/13/12·600·1.4/second
   assert.match(objectTable, /ChevronsUpDown className="h-3\.5 w-3\.5/);
   // tag 胶囊 11/500 圆角 999
   assert.match(css, /\.sg-tag\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?font-size:\s*11px;[\s\S]*?font-weight:\s*500;/);
-  // 各对象视图日期 / 计数 / 重复规则列 12px（不再散落 11px meta）
-  assert.match(todo, /whitespace-nowrap tabular-nums text-label/);
-  assert.match(todo, /gap-1 text-label text-ink-secondary"[\s\S]{0,40}data-recurrence-cell|data-recurrence-cell[\s\S]{0,120}text-label/);
-  assert.match(notes, /whitespace-nowrap text-label tabular-nums text-ink-muted/);
+  // 各对象视图日期 / 计数 / 重复规则列掉到 14/400（text-body + tabular-nums），不再用 12px / 11px
+  assert.match(todo, /whitespace-nowrap tabular-nums text-body/);
+  assert.match(todo, /gap-1 text-body text-ink-secondary"[\s\S]{0,40}data-recurrence-cell|data-recurrence-cell[\s\S]{0,120}text-body/);
+  assert.match(notes, /whitespace-nowrap text-body tabular-nums text-ink-muted/);
+  assert.ok(!/tabular-nums text-label/.test(todo) && !/text-label tabular-nums/.test(notes), '表格数字列不再用 12px（text-label）');
 });
 
 test('119-B: 表格列语义派生 — 日期/计数/重复规则 → meta 档；主列 → primary；其余 → body', () => {
@@ -100,7 +103,7 @@ test('119-B: 表格列语义派生 — 日期/计数/重复规则 → meta 档�
     col('收藏于', 'captured'),
     col('参与者', 'attendees'),
   ]) {
-    assert.equal(columnCellToneOf(c) as string, 'meta', `${c.label} 应走 12px meta 档`);
+    assert.equal(columnCellToneOf(c) as string, 'meta', `${c.label} 应走 meta 档（14/400 tabular-nums）`);
     assert.ok(isMetaCellColumn(c), `${c.label} 应命中 meta 单元格判定`);
   }
   // 普通字段 stays body
@@ -152,9 +155,9 @@ test('119-C: 控件尺寸（design.md §7）— 28 / 32 / 34 走 token；13/500 
   // 工具条按钮左右内边距不再被压回 6px（10–12px 生效）
   assert.ok(!/\[data-object-toolbar\] button:not\(\[role='tab'\]\)[\s\S]{0,120}padding-left:\s*var\(--sg-space-1-5\)/.test(css), '工具条按钮左右内边距回到 10–12px');
   // AI / 多模态输入区：14/400 · 最小高 88px（手机输入 16 平台例外保留）
-  assert.match(DESIGN_TYPE_SCALE.composerInput, /text-title/);
+  assert.match(DESIGN_TYPE_SCALE.composerInput, /text-body/);
   assert.match(css, /\.sg-composer-shell\[data-variant='full'\]\s*\{\s*min-height:\s*88px;/);
-  assert.match(read('src/features/CaptureComposer.tsx'), /isBottom \? 'py-0\.5 sm:py-1 text-strong sm:text-body' : 'text-title'/);
+  assert.match(read('src/features/CaptureComposer.tsx'), /isBottom \? 'py-0\.5 sm:py-1 text-strong sm:text-body' : 'text-body'/);
   assert.match(css, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-strong\)/);
   assert.match(css, /\.sg-composer-shell \.sg-composer-textarea,\s*\n\s*\.sg-composer-shell \.sg-composer-mirror\s*\{[\s\S]{0,60}font-size:\s*var\(--sg-text-strong\)/);
   // 图标 16（工具条触发）/ 紧凑表格 14（上文已锁）；可交互热区 ≥32（checkbox ::after 外扩 16+2×8=32）
@@ -221,7 +224,9 @@ test('119-E: 辅助字段语义（design.md §5）— Count 11/500 · Error 12/4
   assert.match(DESIGN_TYPE_SCALE.emptyDesc, /text-body text-ink-muted/);
   // 表内空占位 / 状态 / 分类 chip 语义
   assert.match(TABLE_TEXT.empty, /text-body text-ink-muted/);
-  assert.match(objectTable, /text-meta font-medium text-ink-secondary whitespace-nowrap/);
+  // Item 123：StatusCell / CategoryChip 走 TABLE_TEXT.tag（11/500 徽标档）
+  assert.match(TABLE_TEXT.tag, /text-meta font-medium/);
+  assert.match(objectTable, /\$\{TABLE_TEXT\.tag\} text-ink-secondary/);
 });
 
 test('119-F: 圆角与间距收敛 + 日历模块零改动（item 118 并行）', () => {

@@ -120,7 +120,7 @@ export function QuickAddShell({
           title={submitTitle ?? '创建（Enter）'}
           disabled={!value.trim() || busy}
           onClick={() => void onSubmit()}
-          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-solid text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-slate-950 sm:h-[var(--control-height-lg)] sm:w-[var(--control-height-lg)] sm:rounded-md"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-solid text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:h-[var(--control-height-lg)] sm:w-[var(--control-height-lg)] sm:rounded-md"
         >
           <ArrowUp className="h-4 w-4" aria-hidden="true" />
         </button>

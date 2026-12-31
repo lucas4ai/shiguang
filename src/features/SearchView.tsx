@@ -614,7 +614,7 @@ export function SearchView({
 
           {recommendedDocs.length === 0 ? (
             <div className="rounded-lg border border-dashed border-line-strong bg-surface py-6 sm:py-10 px-6 text-center space-y-1.5">
-              <p className="text-title font-medium text-ink">该分类下暂无推荐内容</p>
+              <p className="text-body font-medium text-ink">该分类下暂无推荐内容</p>
               <button
                 type="button"
                 onClick={() => setSpecFilter('all')}
@@ -768,7 +768,7 @@ export function SearchView({
               data-search-error
               className="py-6 sm:py-10 px-4 text-center space-y-1.5"
             >
-              <p className="text-title font-medium text-ink">搜索失败</p>
+              <p className="text-body font-medium text-ink">搜索失败</p>
               <p className="text-body text-ink-muted">
                 查询没有完成，可能是本地服务暂时不可用。{queryError ? `（${queryError}）` : ''}
               </p>
@@ -777,7 +777,7 @@ export function SearchView({
                   type="button"
                   data-search-retry
                   onClick={() => setRetryNonce((n) => n + 1)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-2 text-label font-medium text-white hover:bg-accent-hover transition-colors"
                 >
                   <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                   重试搜索
@@ -786,7 +786,7 @@ export function SearchView({
             </div>
           ) : filtered.length === 0 ? (
             <div className="py-6 sm:py-10 px-4 text-center space-y-1.5">
-              <p className="text-title font-medium text-ink">未找到与「{query}」匹配的记录</p>
+              <p className="text-body font-medium text-ink">未找到与「{query}」匹配的记录</p>
               <p className="text-meta text-ink-muted">
                 换一组关键词或切换类型。
               </p>
@@ -1029,7 +1029,7 @@ export function SearchView({
               type="button"
               data-search-filter-reset
               onClick={() => setSpecFilter('all')}
-              className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+              className="inline-flex min-h-11 items-center rounded-lg px-2 text-body font-medium text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               重置
             </button>
@@ -1037,7 +1037,7 @@ export function SearchView({
               type="button"
               data-search-filter-apply
               onClick={() => setFilterSheetOpen(false)}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent-solid px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-slate-950"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent-solid px-4 text-body font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
             >
               应用
             </button>

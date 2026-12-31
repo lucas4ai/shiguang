@@ -220,7 +220,7 @@ export default function ClipView({
         sortValue: (obj) => clipSiteNameOf(obj),
         render: (obj) => {
           const site = clipSiteNameOf(obj);
-          return site ? <CategoryChip>{site}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
+          return site ? <CategoryChip>{site}</CategoryChip> : <span className="text-ink-muted/70">—</span>;
         },
       },
       {
@@ -235,7 +235,7 @@ export default function ClipView({
               {points.length > 1 ? ` (+${points.length - 1})` : ''}
             </span>
           ) : (
-            <span className="text-ink-muted/50">—</span>
+            <span className="text-ink-muted/70">—</span>
           );
         },
       },
@@ -246,7 +246,7 @@ export default function ClipView({
         sortValue: (obj) => (isClipArchived(obj) ? 1 : 0),
         render: (obj) => (
           <span
-            className={`whitespace-nowrap text-label font-medium ${
+            className={`whitespace-nowrap text-meta font-medium ${
               isClipArchived(obj) ? 'text-status-success' : 'text-ink-muted'
             }`}
           >
@@ -266,7 +266,7 @@ export default function ClipView({
         label: '收藏于',
         sortValue: (obj) => clipCapturedAtOf(obj).capturedAt,
         render: (obj) => (
-          <span className="whitespace-nowrap text-label tabular-nums text-ink-muted">
+          <span className="whitespace-nowrap text-body tabular-nums text-ink-muted">
             {formatShortTime(clipCapturedAtOf(obj).capturedAt)}
           </span>
         ),

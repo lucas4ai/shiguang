@@ -103,7 +103,7 @@ export function PendingReviewView({
           data-pending-empty
         >
           <Inbox className="h-5 w-5 text-ink-muted" aria-hidden="true" />
-          <p className="mt-2 text-title font-medium text-ink">没有待确认项</p>
+          <p className="mt-2 text-body font-medium text-ink">没有待确认项</p>
           <p className="mt-1 sg-meta">逾期的待办 / 账单 / 长期未推进的对象会自动出现在这里。</p>
         </div>
       ) : (

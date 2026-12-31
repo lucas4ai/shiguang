@@ -201,11 +201,11 @@ test('115-6 (P1-2): 表格列界提升到可读对比 + hover 加强；日期别
   assert.equal(columnAlignOf(col('due_at', '截止')), 'right');
   assert.equal(columnAlignOf(col('updated_at', '更新时间')), 'right');
   assert.equal(columnAlignOf(col('amount', '金额')), 'right');
-  // 状态 / 优先级 / 标签 / 循环仍居中（回看状态不是日期列）
-  assert.equal(columnAlignOf(col('review', '回看')), 'center');
-  assert.equal(columnAlignOf(col('status', '状态')), 'center');
-  assert.equal(columnAlignOf(col('tags', '标签')), 'center');
-  assert.equal(columnAlignOf(col('recurrence', '循环')), 'center');
+  // 状态 / 优先级 / 标签 / 循环 = 枚举列 → 左对齐（Item 123 对齐矩阵；回看状态不是日期列）
+  assert.equal(columnAlignOf(col('review', '回看')), 'left');
+  assert.equal(columnAlignOf(col('status', '状态')), 'left');
+  assert.equal(columnAlignOf(col('tags', '标签')), 'left');
+  assert.equal(columnAlignOf(col('recurrence', '循环')), 'left');
   assert.match(tableModel, /扣款日\|收藏于/);
   // 9 对象页共用同一 ObjectTable；自定义对象页日期字段同样右对齐
   assert.match(read('src/features/custom/GenericObjectView.tsx'), /field\.kind === 'date'/);

@@ -180,7 +180,7 @@ v2.0 由两份来源整合而成：
 | 枚举 / 状态 / 优先级 / 标签 / 分类 / 重复规则 | 状态 / 成熟度 / 优先级 / 回顾 / 标签 / 分类 / 周期 / 站点 / 权限 / 循环 / 参与者 | **左对齐**（带图标或徐标也左对齐） | 左对齐 | 不再居中/右对齐混杂 |
 | 数值 / 日期 / 金额 / 计数 / 字数 / 进度 / 子任务 | 金额 / 字数 / 子任务 / 截止 / 扣款日 / 收藏于 / 更新时间 / 生日 / 产物 / 日志 | **右对齐 + `tabular-nums`** | 右对齐 | 排序指示 icon 随 `flex-row-reverse` 靠右 |
 | 操作列（若有） | `key=actions` 或 label 含「操作」 | **居中** | 居中 | 全局唯一居中列类型 |
-| 显式 `col.align` | 自定义对象 number/money/date/datetime | 尊重 `col.align` | 同单元格 | `columnAlignOf` 优先级：explicit > action > primary/long-text > numeric/date > 默认左 |
+| 显式 `col.align` | 自定义对象 number/money/date/datetime | 尊重 `col.align` | 同单元格 | `columnAlignOf` 优先级：explicit > action > primary > numeric/date > long-text > 默认左（`logs` 同时命中数值与长文本，按计数右对齐） |
 
 判定函数（单一来源）：`isNumericOrDateColumn`（key / label 双匹配，含金额·字数·进度·子任务·截止·扣款日·收藏于·到期·生日·产物·日志·`*_at` / `*_ms`）、`isLongContentColumn`（正文 / 摘要 / 描述 / 备注 / 日志）、`isActionColumn`（`actions` / 操作）。
 **列宽**：`table-fixed` + 百分比权重恒和 100（主列默认 30%，最小 18%；数据列最小 8%），任何状态下不横向溢出，长文本 `truncate + title`。
@@ -524,16 +524,17 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 | 分组标题 | **12 / 17** / 600 / 大写 / +0.02em / `ink-muted` | 同 | `.sg-detail-section__title` |
 | 分组分隔线 | `1px hairline` + `padding-top 8` | 同 | `.sg-detail-section--divided` |
 | 字段行（row 布局） | label 列 **76px** + gap 8 + value `minmax(0,1fr)`；行最小高 **32px**；padding **4px 8px**；行间 `hairline` 60% | label 列 **68px**；行最小高 **40px** | `--sg-detail-prop-label-w` / `--sg-detail-row-min-h` |
-| 字段基线 | label `padding-top: 3px`（与值列 14/24 同基线） | 同 | `.sg-detail-prop__label` |
+| 字段基线 | label **`padding-top: 4px`**（与值列 14/24 同基线）；`overflow-wrap: anywhere` 长标签换行不骨折 | 同 | `.sg-detail-prop__label` |
 | 字段 hover | 整行 `surface-muted 62%` 浅底 + 圆角 4 | 同 | `.sg-detail-prop:hover` |
 | label 字阶 | **12 / 17** / 500 / `ink-muted` | 同 | `.sg-detail-prop__label` |
 | value 字阶 | **14 / 24** / `ink`；`min-width:0` + `overflow-wrap: anywhere`；数值/日期同 14 `tabular-nums` | 输入控件 16/24 平台例外 | `.sg-detail-prop__value` |
-| 两列并排短字段 | `grid repeat(2, minmax(0,1fr))` + column-gap **12**；label 上置（row-gap **4px**）；面板窄（<460px，`data-detail-panel-narrow`）回落单列 | 单列 | `.sg-detail-prop-grid` / `.sg-detail-prop--stack` |
+| 两列并排短字段 | `grid repeat(2, minmax(0,1fr))` + column-gap **12**；label 上置（row-gap **4px** = `--sg-space-1`）；面板窄（<460px，`data-detail-panel-narrow`）回落单列 | 单列 | `.sg-detail-prop-grid` / `.sg-detail-prop--stack` |
 | 长文本（描述/正文） | 固定 4 行高度 + 内部滚动（`--sg-detail-textarea-h` = 24×4+12 = 108），`resize: none`；阅读档 14/24 | 16/24 输入例外；同一高度 token | `[data-object-detail-drawer] .sg-detail-prop textarea` |
 | 标题 | 16/24/600 最多 2 行截断 + `title` 全量；点击进入单行输入编辑 | 16/24/600（手机同 16 档） | `.sg-detail-panel__title` / `--read` |
 | 按钮 | 次/幽灵/危险：高 ≥30、左右 10、**12/17/500**、间距 8；主 CTA：`accent-solid` + `on-primary`、14/500、仅一个 | 触控 ≥40 | `.sg-detail-btn` / `--primary` |
 | 顶栏操作 | 三图标固定（元数据 / AI 整理 / 删除），30×30、gap 4、hover `surface-muted` | 同（触控热区 ≥40） | `.sg-detail-icon-btn` |
-| 参与者 / 成员 chips | 行内它出 gap 6、纵向 gap 6、单行优先不断词；溢出截断保留 `title` | 同 | `.sg-detail-chip-row` |
+| 参与者 / 成员 chips | 行内出 gap 6、纵向 gap 6、单行优先不断词；溢出截断保留 `title` | 同 | `.sg-detail-chip-row` |
+| 按钮组 | 次 / 幽灵 / 危险混排间距 **8**、等高对齐、可换行 | 同 | `.sg-detail-btn-row` |
 | 焦点环 | 输入/按钮/可焦点块统一 **2px accent 50%**（`--sg-shadow-focus`） | 同 | `.sg-detail-*:focus-visible` |
 
 **字段顺序固定**：标题 → 短字段两列（状态/优先级/日期/金额/分类…）→ 长字段（描述/议程/备注）→ 关联（参与者/子任务/产物）→ 元数据 → 危险区；系统字段（采集时间/回看时间）排用户填写字段之后。
@@ -908,7 +909,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | 11 | 无落地页档 | 新增 §16 落地页可选档（80/56/40/28/22 + 负字距），**应用内禁用** | `[M]` | 文档 |
 | 12 | mono 栈 `SFMono-Regular, Consolas, Liberation Mono, monospace` | 并入 `ui-monospace` / `Menlo` | `[M]` | `@theme --font-mono`、`DESIGN_FONT_MONO_STACK` |
 | 13 | 文档无来源标注 | 全文 `[S]` / `[L]` / `[M]` 标注 + §0 来源与优先级 | `[L]` | 文档 |
-| 14 | 13px 基准 / 字阶 / 字距 0 / 表格 §4 / 14 项语义表 / Markdown §6 / 控件 28·32·34 / AI 输入 14·88 / 手机输入 16 例外 / 日历引用 | **不变** | `[S]` | 不改动（原样保留） |
+| 14 | 字距 0 / 表格 §4 / 14 项语义表 §5 / Markdown §6 / 控件高度 28·32·34 / AI 输入最小高 88 / 手机输入 16 例外 / 日历引用 | **不变**（正文基准与字号档另见 §20 第 8–12 条：v2.1 改 14 基准 / 6 档） | `[S]` | 不改动（原样保留） |
 
 ---
 

@@ -65,7 +65,7 @@ export function MobileComposerDock({
           aria-label={label}
           title={label}
           onClick={() => setOpen(true)}
-          className="sg-mobile-composer-fab inline-flex items-center justify-center rounded-full bg-accent-solid text-white shadow-[var(--sg-shadow-popover)] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-slate-950"
+          className="sg-mobile-composer-fab inline-flex items-center justify-center rounded-full bg-accent-solid text-white shadow-[var(--sg-shadow-popover)] transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
         >
           <Plus className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -81,7 +81,7 @@ export function MobileComposerDock({
             type="button"
             aria-label="关闭 AI 输入"
             onClick={() => setOpen(false)}
-            className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+            className="inline-flex min-h-11 items-center rounded-lg px-2 text-body font-medium text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

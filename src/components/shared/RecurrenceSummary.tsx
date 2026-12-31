@@ -512,7 +512,7 @@ export function RecurrenceSummary({ payload, onSaveRule, now }: RecurrenceSummar
               <button
                 type="button"
                 onClick={save}
-                className="rounded-md border border-accent bg-accent-solid px-2.5 py-1 text-label font-medium text-white dark:text-slate-950"
+                className="rounded-md border border-accent bg-accent-solid px-2.5 py-1 text-label font-medium text-white"
               >
                 保存规则
               </button>

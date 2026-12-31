@@ -279,7 +279,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
           return meta.category ? (
             <CategoryChip>{meta.category}</CategoryChip>
           ) : (
-            <span className="text-ink-muted/50">—</span>
+            <span className="text-ink-muted/70">—</span>
           );
         },
       },
@@ -295,7 +295,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
               {meta.preview.slice(0, 60)}
             </span>
           ) : (
-            <span className="text-ink-muted/50">—</span>
+            <span className="text-ink-muted/70">—</span>
           );
         },
       },
@@ -311,7 +311,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
         secondary: true,
         sortValue: (obj) => getNoteMeta(obj).wordCount,
         render: (obj) => (
-          <span className="whitespace-nowrap tabular-nums text-label text-ink-muted">
+          <span className="whitespace-nowrap tabular-nums text-body text-ink-muted">
             {getNoteMeta(obj).wordCount}
           </span>
         ),
@@ -321,7 +321,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
         label: '更新时间',
         sortValue: (obj) => getNoteMeta(obj).updatedAt,
         render: (obj) => (
-          <span className="whitespace-nowrap text-label tabular-nums text-ink-muted">
+          <span className="whitespace-nowrap text-body tabular-nums text-ink-muted">
             {formatShortTime(getNoteMeta(obj).updatedAt)}
           </span>
         ),
@@ -352,7 +352,7 @@ export function NotesView({ objects, blobsById, onSelect, onCreate, onQuickCreat
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
                 {meta.isPinned && <Pin className="h-3.5 w-3.5 shrink-0 text-accent" aria-label="已置顶" />}
-                <span className="min-w-0 flex-1 truncate text-title font-medium text-ink">
+                <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
                   {getObjectTitle(obj)}
                 </span>
               </span>
