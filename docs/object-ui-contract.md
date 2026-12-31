@@ -163,7 +163,7 @@ export interface ScopeComposerExtras {
 | 视图 | 滚动容器 | 说明 |
 | --- | --- | --- |
 | 首页 `capture` | **不滚动** | 一页呈现；`main` 为 `flex flex-col overflow-hidden`。输入列（`max-w-4xl mx-auto`，R12 从 672px 放宽到 896px，用宽度换高度）子项 `shrink-0`，空态时列在视口内垂直居中（`justify-center`），三秒面板有事实时列从顶部排布（`justify-start`），两种状态下 composer 都是**列的最后成员、不 sticky、不被裁**（D1，见 [`frontend/grill-log.md`](frontend/grill-log.md) Q11）；「今天要处理的」桌面双列网格（R1，一行两条） |
-| **全 app 日历 `calendar`（R5 / Item 118）** | **桌面一屏不滚动**（`main overflow-hidden`，仅右侧面板列表内部滚动）；手机 `main` 整页滚动 | 无 composer；整合全部对象（日程 / 待办截止 / 账单到期 / 联系人生日纪念日 / 提醒），每条带所属对象 icon 与对象色；月 / 周两档；**唯一日历入口**（各对象内部不再提供日历视图）。Item 118：左主右辅双栏（顶部工具栏 + 月历 1fr + 常驻 320px 当日详情面板），日期格只放「休/班角标 + 日期数字 + 农历/节日 + 对象图标」，详见 §12.6 |
+| **全 app 日历 `calendar`（R5 / Item 118 / Item 124）** | **桌面一屏不滚动**（`main overflow-hidden`，仅右侧面板列表内部滚动）；手机 `main` 整页滚动 | 无 composer；整合全部对象（日程 / 待办截止 / 账单到期 / 联系人生日纪念日 / 提醒），每条带所属对象 icon 与对象色；月 / 周两档；**唯一日历入口**（各对象内部不再提供日历视图）。Item 118：左主右辅双栏（顶部工具栏 + 月历 1fr + 320px 当日详情面板），日期格只放「休/班角标 + 日期数字 + 农历/节日 + 对象图标」；Item 124：右侧面板**默认不展开、点击日期 / 类型图标才滑出**（无选中日月历独占 1fr，槽位 0 宽 → 320px 平滑让位），选中日期用**圆形标识**（日期数字 28px 实心 accent 圆），详见 §12.6 |
 | 对象类型页（todo / note / media / idea / task / clip / bill / 自定义） | 数据区（`flex-1 min-h-0 overflow-y-auto`） | 页头固定 + 数据区内部滚动 + composer 固定在底部（`shrink-0`）；列表视图统一多列表格（R4/R6/R7/R10，共享 `ObjectTable`，手机降级卡片行） |
 | 对象详情页（ObjectWorkspace，note / bill / 自定义对象） | `DetailScaffold` 内容区 | 返回栏 + 操作条固定 + 内容区内部滚动 + composer 固定在底部（object 作用域） |
 | 详情页（media / idea / task / clip 专属视图内嵌） | `DetailScaffold` 内容区 | 同上；详情仍由专属视图渲染，composer 由 pane 底部提供 |
@@ -563,7 +563,7 @@ Row3  内容区（ObjectTable / 看板 / 卡片网格 / 图片网格）         
 
 - 每个对象只显示一个专属 icon（`specCalendarVisual`：icon + 对象色与月/周事件条同源）。
 - hover / focus / click 打开面板：`{对象名} · {当前月/周范围}内 N 条` + 具体条目标题列表，
-  每条为可点击文字按钮 → Item 118 起在桌面主视图留在日历：右侧常驻面板直接进入该对象二级详情（`data-calendar-legend-entry`）。
+  每条为可点击文字按钮 → Item 118 / 124 在桌面主视图留在日历：面板弹出（锚定该对象日期）并直接进入该对象二级详情（`data-calendar-legend-entry`）。
 - 范围与日历格子同源：月 = `monthRangeKeys`（周一起始 42 格），周 = `weekRangeKeys`（周一起始 7 天）；
   纯函数 `buildLegendRanges(objects, range, legendSpecs?)` 供单测（`GlobalCalendarView.legend.test.ts`）。
 - 图例位于顶部工具栏右侧（筛选 / 预览入口），统计计数（`本月 N 项` / `本周 N 项`，tabular-nums）紧邻其右。
@@ -574,22 +574,26 @@ Row3  内容区（ObjectTable / 看板 / 卡片网格 / 图片网格）         
 理由逐条见 `docs/design/object-page-audit.md` §4（不可统一的原因：固定骨架约束 / 非对象实体 /
 跨类型列语义不统一 / 行内动作与匹配摘要非字段列）。
 
-### 12.6 平台日历交互口径（Item 118 重构 · 覆盖 Item 113 的「点击才出侧栏」交互）
+### 12.6 平台日历交互口径（Item 118 重构 + Item 124 点击才展开 · 覆盖 Item 113 的旧交互）
 
-> 权威来源：Owner 日历模块设计规范（右侧固定当日详情面板 + 格子只放图标），排版走 `docs/design/design.md` v1.1 语义 token。
-> 验收：`docs/design/ui-item118-acceptance.md` + `docs/design/ui-item118-shots/` + `scripts/verify-item118-cdp.mjs` + `src/utils/uiItem118.test.ts`。
+> 权威来源：Owner 日历模块设计规范（Item 118：右当日详情面板 + 格子只放图标；Item 124：右侧面板默认不展开、点击日期才滑出 + 选中日期圆形标识），排版走 `docs/design/design.md` v2.0 语义 token。
+> 验收：`docs/design/ui-item118-acceptance.md`（Item 118）+ `docs/design/ui-item124-acceptance.md`、`docs/design/ui-item124-shots/`、`scripts/verify-item124-cdp.mjs`、`src/utils/uiItem118.test.ts` + `src/utils/uiItem124.test.ts`。
 
 - **页面结构（桌面）**：左主右辅双栏。顶部工具栏（`data-calendar-toolbar`）：左 = 当前年月标题（`data-calendar-title`，16px/600/1.35 左对齐单行）+ 上/下一月（上一/下一周）+ 今天 + 月/周切换（`data-calendar-tier`）；右 = 图例（筛选/预览入口，`CalendarLegend`）+ 统计计数（`data-calendar-count`，tabular-nums）。
-- **右侧当日详情面板（`CalendarDayPanel`，`data-calendar-detail-panel`）**：常驻显示（不再点击才弹抽屉/遮罩），宽度固定 320px（`--sg-calendar-day-panel-w`，规范范围 300–360；不再共用抽屉可拖宽度模型与左缘手柄）。头部 = 日期标题（16/600/1.4，`{M} 月 {D} 日 · 周X`）+ 公历/农历摘要（12/400/1.45，`daySummaryParts`：农历 + 节假日/节气/公历节日）+ 休/班标识（11/600）；中部 = 当日对象列表（按对象类型分组，`groupEntriesBySpec` + `CELL_SPEC_ORDER`；分组头 12/600/1.4；对象主标题 13/500/1.5 最多 2 行截断，元数据 12/400/1.5 tabular-nums）；无对象 → 空状态（13/400）；点击类型图标 → 面板按类型筛选 + `当日全部` 回退；点击条目 → 面板内二级详情（`DetailPresentationProvider value="drawer"` + App 注入 `renderObjectDetail`，带「← 返回X」，主视图始终留在日历）。字号全部走 item 117 语义 token（`--sg-text-strong` 16 / `--sg-text-body` 13 / `--sg-text-label` 12 / `--fs-11` 11，见 `.sg-calendar__*`）。
-- **默认选中今天 + 立即切换**：`selectedKey` 默认 `todayKey`；点任意日期 → 格子进入选中态（`data-calendar-selected`，accent 描边 + accent-soft/60 底），面板立即切换为该日全部对象；切月后选中日不在可见网格内 → 选中新月份 1 号；Esc 回落到今天。
+- **右侧当日详情面板（`CalendarDayPanel`，`data-calendar-detail-panel`，Item 124 点击才展开）**：
+  - **默认不展开**：`selectedKey` 初始 `null`（无「默认选中今天」）；无选中日时面板槽位（`data-calendar-panel-slot`）`flex-basis/width: 0`，月历独占 1fr（1440×900 实测网格 1280px）；点击日期 / 类型图标 / 周视图事件块 / 图例条目 → 槽位平滑（180ms）让位至 320px（`--sg-calendar-day-panel-w`）并挂载面板（面板本体保持 320px 不被压缩，网格 948px，不遮住被点日期、不出现横向滚动）；
+  - **关闭方式**：面板头部关闭按钮（`data-calendar-detail-close`）/ 点主视图空白区域（`data-calendar-main onClick`，日期格 / 按钮 / 链接 / 当日清单豁免；编辑失焦先提交不丢数据，不用 document 级点击监听）/ Esc（document 级 keydown：二级详情内 Esc 由 `DetailScaffold` 返回当日列表，可见弹层 `[role="dialog"]` 自行处理 Esc）；关闭 = 清除选中态 + 类型筛选 + 二级详情，月历回满宽；
+  - **切换与跨月**：面板展开时点其它日期 → 内容切为新日期；切月后选中日不在当前月 → 面板自动关闭并清除选中态；「今天」按钮仍可回跳并选中今天（面板弹出）；无选中日切换月/周档位不移动光标；
+  - **面板内容与排版**（沿用 Item 118）：头部 = 日期标题（16/600/1.4，`{M} 月 {D} 日 · 周X`）+ 公历/农历摘要（12/400/1.45，`daySummaryParts`：农历 + 节假日/节气/公历节日）+ 休/班标识（11/600）+ 关闭按钮；中部 = 当日对象列表（按对象类型分组，`groupEntriesBySpec` + `CELL_SPEC_ORDER`；分组头 12/600/1.4；对象主标题 13/500/1.5 最多 2 行截断，元数据 12/400/1.5 tabular-nums）；无对象 → 空状态（13/400）；点击类型图标 → 面板按类型筛选 + `当日全部` 回退；点击条目 → 面板内二级详情（`DetailPresentationProvider value="drawer"` + App 注入 `renderObjectDetail`，带「← 返回X」，主视图始终留在日历）。字号全部走语义 token（`--sg-text-strong` 16 / `--sg-text-body` 13 / `--sg-text-label` 12 / `--fs-11` 11，见 `.sg-calendar__*`）。
 - **日期格信息量（月视图 7 列 × 5–6 行，`visibleMonthCellCount`：5 行月 35 格 / 6 行月 42 格，`minmax(0,1fr)` 占满）**：
   - 右上角绝对定位角标槽位：休/班（`data-calendar-dayoff`，10–11px/600/1.1–1.2 单字不换行），不挤压日期数字；
-  - 中上居中：公历日期数字（`.sg-calendar__daynum` 16/600/1.2，tabular-nums），今天/选中用 accent 色；
+  - 中上居中：公历日期数字（`.sg-calendar__daynum` 16/600/1.2，tabular-nums）——**Item 124 圆形选中标识**：28px 正圆（`h-7 w-7 rounded-full`，`data-calendar-daynum` + `data-calendar-daynum-state`）：选中 = 实心 accent 圆（`bg-accent-solid` + 反色前景）+ 圆内数字居中；今天（未选中）= 柔圆（`bg-accent-soft` + `text-accent`）；未选中 = `text-ink`，hover 轻微圆底（`group-hover:bg-surface-muted`），focus-visible = 日期圆上 2px accent 50% 焦点环（`box-shadow: var(--sg-shadow-focus)`）；**不再有整格圆角描边方框选中态**；
   - 紧随其下居中：农历日期或节假日名（`.sg-calendar__lunar` 11/400/1.35 居中单行省略；节假日/节气优先，`calendarDayInfo`）；
   - 底部居中：对象类型图标组（`CalendarCellGroups`，只渲染图标，无对象说明文字/计数文案；数量仅在 `title` / 悬浮预览；超出 `MAX_CELL_TYPE_GROUPS` 折叠为 `+` 图标；无对象不占额外高度）；
-  - 悬浮/键盘 focus 类型图标 → 共享 `Popover` 预览该类型当日全部条目（保留 Item 104 能力）；点击类型图标 → 面板类型筛选；点击 `+` → 当日全部；
-  - 非本月日期整格 `opacity-45` 弱化；星期表头固定高 32–38px（`h-8 md:h-9`）、单行不换行、12/600/1.4 居中、与网格同列对齐。
-- **一屏不滚动**：1440×900 下 `main` 为 `overflow-hidden` 且 `scrollH === clientH`；网格与面板底边 = 内容区底边（884），无页面滚动条 / 无第二滚动条；面板列表内部滚动。
-- **移动端降级（<768px）**：不渲染右侧面板；紧凑月历（`data-calendar-compact`，42 格 52×44，一页不滚动）+ 底部 `MobileSheet` 当日清单；格子内仍只放对象类型图标（`CalendarCellGroupsCompact`，48px 预算：图标 12px + `+` 图标，无计数文案）；当日议程区默认跟随选中日（默认今天）；点遮罩 / 关闭按钮关闭 Sheet。
+  - 悬浮/键盘 focus 类型图标 → 共享 `Popover` 预览该类型当日全部条目（保留 Item 104 能力）；点击类型图标 → 面板弹出 + 类型筛选；点击 `+` → 面板当日全部；
+  - 非本月日期整格 `opacity-45` 弱化；星期表头固定高 32–38px（`h-8 md:h-9`）、单行不换行、12/600/1.4 居中、与网格同列对齐；
+  - 键盘可达：日期热区为原生 `<button>`（`data-calendar-date`，Enter/Space 选中、`aria-pressed={isSelected}`）。
+- **一屏不滚动**：1440×900 下 `main` 为 `overflow-hidden` 且 `scrollH === clientH`；默认无面板 / 面板展开（320px）/ 空闲槽位 0px 三种状态下都无页面滚动条 / 无横向溢出；面板列表内部滚动。
+- **移动端降级（<768px）**：不渲染右侧面板（无槽位 / 无 `CalendarDayPanel`）；紧凑月历（`data-calendar-compact`，42 格 52×44，一页不滚动）+ 底部 `MobileSheet` 当日清单（点日期弹出）；格子内仍只放对象类型图标（`CalendarCellGroupsCompact`，48px 预算：图标 12px + `+` 图标，无计数文案）；选中 / 今天同样是 20px 圆形标识；当日议程区默认跟随今天（`dayPanel ?? selectedKey ?? todayKey`）；点遮罩 / 关闭按钮关闭 Sheet。
 - **手机紧凑月历文案规则（沿用 Item 113，Item 117 字号校准）**：行 1 日期数字（12/17 `text-label`）+ 农历/节气/节日/法定假文案（11/16 `text-meta`，≤2 字缩写，`compactCalendarLabel`，完整文案保留在 `title`/`aria`）+ 休/班角标（`.sg-calendar__dayoff` 11/600）；整格日期热区（≥44px）；点类型图标 → 该类型条目 Sheet（可「当日全部」回退）；点 `+` → 当日全部；文案优先级沿用 core `calendarDayInfo`。
-- **未纳入（可选 / 遗留）**：面板底部「快速新建当前日期对象」入口（需 App 级创建对象接线，本次未改 `App.tsx`）；独立「视图设置」入口（工具栏右侧以图例 + 统计计数承担）。
+- **未纳入（可选 / 遗留）**：面板底部「快速新建当前日期对象入口」（需 App 级创建对象接线，未改 `App.tsx`）；独立「视图设置」入口（工具栏右侧以图例 + 统计计数承担）；二级详情态未单独放关闭按钮（走「返回X」回列表 + Esc 两段）。

@@ -407,7 +407,41 @@ Linear：`hairline` / `hairline-strong` / `hairline-tertiary`，1px，负责全�
 
 - **Tooltip**：`surface-3` 底 + `hairline` 边框 + 11/400，最大宽 260px，配 `--sg-shadow-popover`。
 - **Toast**：`surface-1` 底 + `hairline` + `lg 12` 圆角，11/12 说明文字。
-- **日历模块**：见 `src/features/GlobalCalendarView.tsx` 与 `docs/design/ui-item118-acceptance.md`（左主右辅双栏 + 常驻 320px 当日面板）；v2.0 不改其几何，仅随全局 token 享受 surface / hairline / 焦点环。
+- **日历模块**：见 `src/features/GlobalCalendarView.tsx` 与 `docs/design/ui-item118-acceptance.md` / `docs/design/ui-item124-acceptance.md`（左主右辅双栏；右侧 320px 当日面板 **Item 124 默认不展开、点击日期才滑出**，槽位 0 → 320px 平滑让位；日期数字**圆形选中标识** 28px：选中 = 实心 accent 圆（`bg-accent-solid`），今天未选中 = 柔圆（`bg-accent-soft` + `text-accent`），hover 轻圆底 `surface-muted`，focus 2px accent 50% 环 `--sg-shadow-focus`；不再整格圆角描边方框）；v2.0 不改其几何，仅随全局 token 享受 surface / hairline / 焦点环。规范细节见 §10.8。
+
+### 10.8 日历右侧详情面板与选中日期标识（Item 124）`[S]`
+
+> 权威来源：Owner 反馈（「日历右侧弹窗不默认展开，只有当点击后才会弹出，选中的日期是对数字圆形标识」）。
+> 本节为日历交互/视觉的**规范先行**口径（先落库本节，再对齐代码）；验收报告见 `docs/design/ui-item124-acceptance.md`，验收脚本 `scripts/verify-item124-cdp.mjs`，回归测试 `src/utils/uiItem124.test.ts`。
+
+**A. 右侧详情面板：默认不展开、点击才弹出**
+
+| 项 | 规范 |
+| --- | --- |
+| 默认态 | 进入日历时**不显示**右侧当日面板：`selectedKey = null`（不再默认选中今天），面板槽位 `data-calendar-panel-slot` 为 `flex-basis/width: 0`，月历独占 `1fr`（1440×900 实测网格 1280px，无页面滚动 / 无横向溢出） |
+| 展开触发 | 点击某日期（整格热区）→ 面板滑出并显示该日全部对象；点击格内对象类型图标 → 面板弹出 + 该类型筛选；周视图事件块 / 图例条目 → 面板弹出并直接进入该对象二级详情 |
+| 面板形态 | 桌面右侧滑出面板，宽度固定 320px（`--sg-calendar-day-panel-w`，300–360 范围不变），复用 `CalendarDayPanel` 常驻样式（`.sg-calendar__panel`）；槽位 180ms 平滑让位（`flex-basis` 0 → 320px + 12px 间距），面板本体不被压缩 → **不遮住被点日期**；`prefers-reduced-motion` 下关闭过渡/动效 |
+| 关闭方式 | ① 面板头部明确关闭按钮（`data-calendar-detail-close`，`aria-label="关闭当日详情"`）；② 点主视图空白区域（`data-calendar-main` 的 `onClick`，日期格 / 按钮 / 链接 / 当日清单豁免；不用 document 级监听，编辑失焦先提交不丢数据）；③ `Esc`（document 级 keydown；二级详情内 Esc 由 `DetailScaffold` 返回当日列表，可见弹层 `[role="dialog"]` 自行处理 Esc） |
+| 关闭结果 | 清除选中态 + 类型筛选 + 二级详情，面板卸载，槽位回 0 宽，月历回满宽（1280px） |
+| 切换日期 | 面板展开时点其它日期 → 选中圈迁移 + 面板内容切为新日期（列表层级，重置类型筛选与二级详情） |
+| 跨月处理 | 切月后若选中日**不属于当前月** → 面板自动关闭并清除选中态（不再回落选中新月份 1 号）；无选中日切换月/周档位不移动光标；「今天」按钮仍可跳转到今天并选中（面板弹出） |
+| 面板内容 | 沿用 Item 118：头部 = `{M} 月 {D} 日 · 周X`（16/600/1.4）+ 农历摘要（12/400/1.45）+ 休/班标识（11/600）+ 关闭按钮；中部 = 按对象类型分组当日列表 + 空态（13/400）+ 类型筛选条（`当日全部`）；点条目 → 面板内二级详情（可返回，主视图留在日历） |
+| 移动端 | 保持既有降级：不渲染右侧面板/槽位，点日期弹底部 `MobileSheet` 当日清单（不新增常驻面板） |
+
+**B. 选中日期：圆形标识**
+
+| 状态 | 视觉 | token（不写死色值，随全局主题 / Item 123 配色自动跟随） |
+| --- | --- | --- |
+| 选中 | 日期数字外**28px 正圆**（`h-7 w-7 rounded-full`，数字垂直水平居中），不再是整格圆角描边方框 | 实心圆 `bg-accent-solid`（`--sg-accent-solid`）+ 反色前景 `text-white dark:text-slate-950` |
+| 今天（未选中） | **柔圆** 28px（与选中实心圆区分、不冲突） | `bg-accent-soft`（`--sg-accent-soft`）+ `text-accent` |
+| 未选中 | 正常日期数字（16/600/1.2，`.sg-calendar__daynum`） | `text-ink` |
+| hover | 日期数字轻微圆底（不是整格换底/描边） | `group-hover:bg-surface-muted`（`--sg-surface-muted`） |
+| focus-visible | 日期数字圆上 **2px accent 50% 焦点环** | `box-shadow: var(--sg-shadow-focus)` = `0 0 0 var(--sg-focus-ring-width) var(--sg-focus-ring)` |
+| 移动端紧凑格 | 选中 = 20px 实心 accent 正圆；今天未选中 = 20px 柔圆（带休/班角标时回落 accent 数字，避免挤格） | 同上语义 token |
+| 其余格子结构 | 不变：右上角休/班角标、日期数字 16/600、农历/节日 11/400 单行、底部仅对象类型图标组（溢出 `+`、悬浮预览） | 见 Item 118 / `.sg-calendar__*` |
+| 键盘可达 | 日期热区为原生 `<button>`（`data-calendar-date`）：Tab 可达、Enter/Space 选中、`aria-pressed={isSelected}`，`data-calendar-selected` / `data-calendar-daynum-state`（`selected`/`today`/`idle`）供验收采集 | — |
+
+**C. 几何与一屏约束**：面板展开/关闭两种状态均保持桌面一屏不滚动（`main overflow-hidden`，`scrollH === clientH`）、无横向溢出；5 行月与 6 行月网格都占满内容区（`minmax(0,1fr)`）。
 
 ---
 

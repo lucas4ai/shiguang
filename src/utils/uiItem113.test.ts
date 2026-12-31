@@ -125,17 +125,18 @@ test('113-C2: 点类型图标 → 该类型当日全部条目 Sheet（可返回�
   assert.match(page, /specLabelOf: \(specUrn\) => getSpecLabel\(specUrn\)/);
 });
 
-test('113-D1: 校准 Item 118 — 右侧当日详情面板常驻（不再点主视图关闭），点日期立即切换当日内容', () => {
+test('113-D1: 校准 Item 118 / 124 — 右侧当日详情面板点击才滑出，点日期立即切换当日内容，点主视图空白关闭', () => {
   // 对象抽屉原口径仍在（未改动）。
   assert.match(drawer, /if \(\s*target\.closest\('main'\) &&/);
   assert.match(drawer, /button, a, input, select, textarea, label, \[role="button"\], \[role="checkbox"\], \[data-object-row\]/);
-  // Item 118：日历右侧面板常驻显示（桌面无条件挂载），不再挂「点主视图空白关闭」的 click 监听。
-  assert.ok(!page.includes('onDocClick'), '常驻面板不再监听主视图空白点击关闭');
+  // Item 124：无 document 级点击监听（onDocClick 已移除）；关闭走主视图容器 onClick（交互区豁免）。
+  assert.ok(!page.includes('onDocClick'), '不用 document 级点击监听（避免与日期格 / 类型图标竞争）');
   assert.ok(!page.includes('closeSidebar'), '旧侧边栏关闭入口已移除');
   assert.match(read('src/features/calendar/CalendarDayPanel.tsx'), /data-calendar-detail-panel/);
-  assert.match(page, /\{!isMobile && \(\s*<CalendarDayPanel/);
-  // 点任意日期 → 选中日切换，面板立即切换为该日全部对象（默认选中今天）。
-  assert.match(page, /const \[selectedKey, setSelectedKey\] = useState<string>\(todayKey\)/);
+  assert.match(page, /data-calendar-main[\s\S]{0,160}onClick=\{handleMainClick\}/);
+  // 面板默认不展开（选中日 null）+ 点击日期才挂载。
+  assert.match(page, /const \[selectedKey, setSelectedKey\] = useState<string \| null>\(null\)/);
+  assert.match(page, /\{selectedKey && selectedDayInfo && \(\s*<CalendarDayPanel/);
   assert.match(page, /onOpenType=\{openTypePanel\}/);
   assert.match(page, /openTypePanel = useCallback/);
   assert.match(page, /openDayPanel = useCallback/);

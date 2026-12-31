@@ -15,10 +15,19 @@
  *
  * Item 118 重构（Owner 日历设计规范）：
  * - 页面左主右辅双栏：顶部工具栏（年月标题 + 上月/下月/今天 + 月/周切换 + 右侧图例/统计计数）；
- *   左 = 月历 / 周时间轴（自适应 1fr）；右 = 常驻当日详情面板（320px，不再点击才弹抽屉）；
+ *   左 = 月历 / 周时间轴（自适应 1fr）；右 = 当日详情面板（320px）；
  * - 日期格只放：右上角休/班角标 + 居中公历日期数字（16/600）+ 农历/节假日名（11/400）
  *   + 底部对象类型图标（只图标，不带文字/计数）；悬浮类型图标仍可预览该类型当日全部条目；
- * - 点击任意日期 → 面板立即切换为该日全部对象（默认选中今天）；点条目 → 面板内二级详情（可返回）。
+ * - 点击任意日期 → 面板立即切换为该日全部对象；点条目 → 面板内二级详情（可返回）。
+ *
+ * Item 124（Owner 反馈）：
+ * - 右侧面板**默认不展开**（`selectedKey` 初始为 null，无「默认选中今天」）：无选中日时月历独占 1fr；
+ *   点击日期 / 类型图标 / 周日视图条目 / 图例条目 → 面板从右侧滑出（槽位平滑让位，不遮住点击目标）；
+ * - 关闭方式：面板头部关闭按钮 / 点主视图空白区域（编辑失焦先提交）/ Esc；
+ * - 选中日期用**圆形标识**（日期数字 28px 实心 accent 圆；今天未选中 = accent-soft 柔圆）；
+ * - 切月后选中日不在当前月 → 面板关闭并清除选中态；「今天」按钮仍可回跳并选中；
+ * - 移动端保持既有当日底部 Sheet（点日期弹出），不新增常驻面板；
+ * - 键盘：日期按钮原生 button（Enter/Space 选中、aria-pressed）、Esc 关闭面板。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -695,10 +704,11 @@ export default function GlobalCalendarView({
   const dayCount = 7;
   const now = useMemo(() => new Date(), []);
   const todayKey = useMemo(() => dayKeyOf(now), [now]);
-  // 移动端底部 Sheet 的开关（null = 关闭）；桌面端面板常驻，不再需要开关状态。
+  // 移动端底部 Sheet 的开关（null = 关闭）；桌面端由「点击才展开」的右侧面板承接（Item 124）。
   const [dayPanel, setDayPanel] = useState<string | null>(null);
-  // Item 118：选中日期（桌面端常驻面板默认选中「今天」）+ 面板两级（列表 → 详情）+ 类型筛选。
-  const [selectedKey, setSelectedKey] = useState<string>(todayKey);
+  // Item 118 / 124：选中日期（桌面端 = 面板是否展开；初始 null → 默认不展开、无默认选中今天）+
+  // 面板两级（列表 → 详情）+ 类型筛选。
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [panelSpec, setPanelSpec] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [monthCursor, setMonthCursor] = useState({
@@ -985,14 +995,15 @@ export default function GlobalCalendarView({
     [visibleMonthCells]
   );
 
-  // 切换月份后：选中日仍在可见网格（7×5–6）内则保留（面板不跳）；否则选中新月份 1 号。
+  // 切换月份后：选中日仍属于当前月则保留（面板不跳）；否则面板关闭 + 清除选中态（Item 124）。
   useEffect(() => {
-    if (tier !== 'month') return;
-    if (visibleKeys.includes(selectedKey)) return;
-    setSelectedKey(`${monthCursor.year}-${pad2(monthCursor.month + 1)}-01`);
+    if (tier !== 'month' || !selectedKey) return;
+    const inCurrentMonth = selectedKey.slice(0, 7) === `${monthCursor.year}-${pad2(monthCursor.month + 1)}`;
+    if (inCurrentMonth) return;
+    setSelectedKey(null);
     setPanelSpec(null);
     setDetailId(null);
-  }, [tier, monthCursor.year, monthCursor.month, visibleKeys, selectedKey]);
+  }, [tier, monthCursor.year, monthCursor.month, selectedKey]);
 
   // 移动端当日清单仍是底部 MobileSheet（自身处理点外/Esc）；桌面端当日清单由常驻面板承接。
   useEffect(() => {
@@ -1006,10 +1017,16 @@ export default function GlobalCalendarView({
     return () => document.removeEventListener('pointerdown', onDown);
   }, [dayPanel, isMobile]);
 
-  // Item 118：选中日期（桌面常驻面板立即切换；首屏默认今天）。
+  // Item 118 / 124：选中日期（桌面 → 面板弹出/切换；详情与类型筛选重置）。
   const selectDay = useCallback((dayKey: string, specUrn: string | null = null) => {
     setSelectedKey(dayKey);
     setPanelSpec(specUrn);
+    setDetailId(null);
+  }, []);
+  /** Item 124：关闭面板（清除选中态 + 类型筛选 + 二级详情）。 */
+  const closePanel = useCallback(() => {
+    setSelectedKey(null);
+    setPanelSpec(null);
     setDetailId(null);
   }, []);
   const openTypePanel = useCallback(
@@ -1051,10 +1068,14 @@ export default function GlobalCalendarView({
         setDayPanel(key);
         return;
       }
-      // 桌面：面板常驻、永远有选中日（Esc / 清空回落到今天）。
-      selectDay(key ?? todayKey, null);
+      // 桌面（Item 124）：Esc / 清空 → 关闭面板并清除选中态（不再回落到今天）。
+      if (!key) {
+        closePanel();
+        return;
+      }
+      selectDay(key, null);
     },
-    [isMobile, selectDay, todayKey]
+    [isMobile, selectDay, closePanel]
   );
 
   const shiftMonth = useCallback((delta: number) => {
@@ -1080,6 +1101,8 @@ export default function GlobalCalendarView({
   const switchTier = useCallback(
     (next: CalendarTier) => {
       setTier(next);
+      // 无选中日时保持当前光标（Item 124：默认无面板）。
+      if (!selectedKey) return;
       const [y, m, d] = selectedKey.split('-').map(Number);
       if (next === 'week') setWeekCursor({ year: y, month: (m ?? 1) - 1, day: d ?? 1 });
       else setMonthCursor({ year: y, month: (m ?? 1) - 1 });
@@ -1087,7 +1110,23 @@ export default function GlobalCalendarView({
     [selectedKey]
   );
 
-  // 主视图始终留在日历：周视图事件块 / 图例条目 → 右侧面板二级详情（手机无面板，走既有详情路由）。
+  /** 对象锚定日期（周日视图条目 / 图例条目 → 面板二级详情时定位到哪一天）。 */
+  const anchorDayOf = useCallback(
+    (obj: ShiguangObject): string => {
+      if (obj.spec_urn === SPEC_URNS.EVENT) {
+        const start = eventStartDate(obj);
+        if (start) return dayKeyOf(start);
+      }
+      const dueKey = isoDayKey(obj.payload?.due_at);
+      if (dueKey) return dueKey;
+      const reminderKey = isoDayKey(obj.payload?.reminder_at);
+      if (reminderKey) return reminderKey;
+      return selectedKey ?? todayKey;
+    },
+    [selectedKey, todayKey]
+  );
+
+  // 主视图始终留在日历：周视图事件块 / 图例条目 → 面板弹出并直接进入二级详情（手机走既有详情路由）。
   const openWeekObject = useCallback(
     (obj: ShiguangObject) => {
       if (isMobile) {
@@ -1095,11 +1134,10 @@ export default function GlobalCalendarView({
         return;
       }
       const entry = model.entryOf(obj);
-      const start = obj.spec_urn === SPEC_URNS.EVENT ? eventStartDate(obj) : null;
-      selectDay(start ? dayKeyOf(start) : selectedKey, null);
+      selectDay(anchorDayOf(obj), null);
       setDetailId(entry.obj.object_id);
     },
-    [isMobile, model, onSelect, selectDay, selectedKey]
+    [isMobile, model, onSelect, selectDay, anchorDayOf]
   );
   const navigateLegend = useCallback(
     (obj: ShiguangObject) => {
@@ -1107,14 +1145,19 @@ export default function GlobalCalendarView({
         onSelect(obj);
         return;
       }
+      // 图例条目：面板弹出（选中对象锚定日）并直接进入二级详情。
+      selectDay(anchorDayOf(obj), null);
       setDetailId(obj.object_id);
     },
-    [isMobile, onSelect]
+    [isMobile, onSelect, selectDay, anchorDayOf]
   );
 
-  const selectedDayInfo = useMemo(() => calendarDayInfo(selectedKey), [selectedKey]);
+  const selectedDayInfo = useMemo(
+    () => (selectedKey ? calendarDayInfo(selectedKey) : null),
+    [selectedKey]
+  );
   const selectedEntries = useMemo<CalendarEntry[]>(
-    () => model.entriesForDay(selectedKey),
+    () => (selectedKey ? model.entriesForDay(selectedKey) : []),
     [model, selectedKey]
   );
   const panelDetailObj = useMemo<ShiguangObject | null>(() => {
@@ -1278,7 +1321,7 @@ export default function GlobalCalendarView({
   );
 
   // Item 89 v3：手机端日历下半屏「当日议程」列表（选定日或今天）。
-  const agendaKey = dayPanel ?? selectedKey;
+  const agendaKey = dayPanel ?? selectedKey ?? todayKey;
   const agendaEntries = useMemo(() => model.entriesForDay(agendaKey), [model, agendaKey]);
   const agendaLabel = useMemo(() => {
     const [, m, d] = agendaKey.split('-');
@@ -1291,10 +1334,49 @@ export default function GlobalCalendarView({
       : weekTitleOf(weekCursor);
   const countLabel = tier === 'month' ? `本月 ${rangeEntriesCount} 项` : `本周 ${rangeEntriesCount} 项`;
 
+  // Item 124：桌面面板展开态（无选中日 → 不展开、月历独占 1fr）。
+  const desktopPanelOpen = !isMobile && selectedKey !== null;
+
+  /** Item 124：点主视图空白区域关闭面板（日期格 / 按钮 / 周日视图事件块都是交互区，不触发关闭；
+      编辑失焦先提交由表单自身的 blur 提交链路兑现，不丢数据）。 */
+  const handleMainClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (isMobile || !selectedKey) return;
+      const target = e.target as Element | null;
+      if (!target) return;
+      if (target.closest('[data-calendar-cell], button, a, [role="button"], [data-calendar-day-panel]')) return;
+      closePanel();
+    },
+    [isMobile, selectedKey, closePanel]
+  );
+
+  /** Item 124：Esc 关闭面板（document 级，焦点在面板 / 工具栏 / 空白处均生效）。
+      - 二级详情内的 Esc 交给 DetailScaffold → 返回当日列表；
+      - 任一可见弹层（图例 / 格子悬浮预览 / Sheet）自行处理 Esc（与 DetailScaffold 同源判定）。 */
+  useEffect(() => {
+    if (isMobile) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (!selectedKey || detailId) return;
+      const dialogs = document.querySelectorAll('[role="dialog"]');
+      for (const dialog of dialogs) {
+        if (dialog.closest('[hidden]')) continue;
+        const el = dialog as HTMLElement;
+        if (typeof el.getClientRects === 'function' && el.getClientRects().length === 0) continue;
+        return;
+      }
+      event.preventDefault();
+      closePanel();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isMobile, selectedKey, detailId, closePanel]);
+
   return (
     <div
       className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar"
       data-global-calendar
+      data-calendar-panel-open={desktopPanelOpen ? 'true' : 'false'}
     >
       {/* Item 118 顶部工具栏：左 = 年月标题（16/600/1.35 左对齐单行）+ 上月/下月/今天 + 月/周切换；
           右 = 图例筛选/预览入口（可选）+ 统计计数（tabular-nums）。 */}
@@ -1383,12 +1465,16 @@ export default function GlobalCalendarView({
         </div>
       </header>
 
-      {/* 左主右辅双栏：左 = 月历 / 周时间轴（自适应 1fr）；右 = 当日详情常驻面板（320px）。 */}
+      {/* 左主右辅双栏：左 = 月历 / 周时间轴（自适应 1fr）；右 = 点击才滑出的当日详情面板（320px，Item 124）。 */}
       <div
         data-calendar-stage
-        className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 md:flex-row md:gap-3"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 md:flex-row md:gap-0"
       >
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div
+          data-calendar-main
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          onClick={handleMainClick}
+        >
           {tier === 'month' ? (
             <>
               <div className="relative flex min-w-0 flex-col md:min-h-0 md:flex-1">
@@ -1445,20 +1531,31 @@ export default function GlobalCalendarView({
             </div>
           )}
         </div>
+        {/* Item 124：右侧面板槽位（默认 0 宽；面板展开时平滑让位至 320px，不遮住被点日期）。 */}
         {!isMobile && (
-          <CalendarDayPanel
-            dayKey={selectedKey}
-            dayInfo={selectedDayInfo}
-            entries={selectedEntries}
-            specUrn={panelSpec}
-            detailObj={panelDetailObj}
-            visualFor={specCalendarVisual}
-            renderDetail={renderObjectDetail}
-            onBackToList={backToPanelList}
-            onOpenDetail={openPanelDetail}
-            onOpenObjectById={openPanelDetail}
-            onClearSpec={() => setPanelSpec(null)}
-          />
+          <div
+            data-calendar-panel-slot
+            data-open={desktopPanelOpen ? 'true' : 'false'}
+            aria-hidden={desktopPanelOpen ? undefined : true}
+            className="sg-calendar__panel-slot"
+          >
+            {selectedKey && selectedDayInfo && (
+              <CalendarDayPanel
+                dayKey={selectedKey}
+                dayInfo={selectedDayInfo}
+                entries={selectedEntries}
+                specUrn={panelSpec}
+                detailObj={panelDetailObj}
+                visualFor={specCalendarVisual}
+                renderDetail={renderObjectDetail}
+                onClose={closePanel}
+                onBackToList={backToPanelList}
+                onOpenDetail={openPanelDetail}
+                onOpenObjectById={openPanelDetail}
+                onClearSpec={() => setPanelSpec(null)}
+              />
+            )}
+          </div>
         )}
       </div>
     </div>
