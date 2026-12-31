@@ -80,7 +80,9 @@ test('R13: 日历视图消费字段配置（隐藏字段不落格 + 标签跟随
   assert.match(calendar, /showField\(SPEC_URNS\.TODO, 'due_at'\)/, '待办截止受 due_at 可见性约束');
   assert.match(calendar, /showField\(SPEC_URNS\.CONTACT, 'birthday'\)/, '联系人生日受 birthday 可见性约束');
   assert.match(calendar, /showField\(obj\.spec_urn, 'reminder_at'\)/, '提醒受 reminder_at 可见性约束');
-  assert.match(calendar, /buildLegendRanges\(model\.live, range, LEGEND_SPECS, configFor\)/);
+  // Item 125：上下角对象图例排已移除（buildLegendRanges / LEGEND_SPECS 一并删除）；字段可见性
+  // 只作用于日期格条目与当日面板条目（上面四条断言）。
+  assert.ok(!calendar.includes('CalendarLegend'), 'Item 125: 日历右上角图例排已移除');
 });
 
 test('R13: 灵感图谱摘要消费字段配置（可见性 / 显示名 / 顺序）', () => {

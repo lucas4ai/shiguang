@@ -27,7 +27,7 @@ const PORTALED_POPOVERS: Array<{ file: string; marker: string }> = [
   { file: 'src/components/shared/ScopeTargetSelector.tsx', marker: '<Popover' },
   { file: 'src/components/shared/ObjectMentionPopover.tsx', marker: '<Popover' },
   { file: 'src/features/CaptureComposer.tsx', marker: '<Popover' },
-  { file: 'src/features/GlobalCalendarView.tsx', marker: '<Popover' },
+  { file: 'src/features/calendar/CalendarCellGroups.tsx', marker: '<Popover' },
 ];
 
 test('R10: 共享弹层基座 — portal 到 body + fixed 定位 + 滚动/resize 跟随 + Esc/点外关闭', () => {

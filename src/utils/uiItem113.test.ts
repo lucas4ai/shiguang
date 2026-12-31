@@ -133,7 +133,7 @@ test('113-D1: 校准 Item 118 / 124 — 右侧当日详情面板点击才滑出�
   assert.ok(!page.includes('onDocClick'), '不用 document 级点击监听（避免与日期格 / 类型图标竞争）');
   assert.ok(!page.includes('closeSidebar'), '旧侧边栏关闭入口已移除');
   assert.match(read('src/features/calendar/CalendarDayPanel.tsx'), /data-calendar-detail-panel/);
-  assert.match(page, /data-calendar-main[\s\S]{0,160}onClick=\{handleMainClick\}/);
+  assert.match(page, /data-calendar-main[\s\S]{0,360}onClick=\{handleMainClick\}/);
   // 面板默认不展开（选中日 null）+ 点击日期才挂载。
   assert.match(page, /const \[selectedKey, setSelectedKey\] = useState<string \| null>\(null\)/);
   assert.match(page, /\{selectedKey && selectedDayInfo && \(\s*<CalendarDayPanel/);

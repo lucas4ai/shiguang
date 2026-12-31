@@ -31,15 +31,16 @@ test('124-A1: 默认不展开 — selectedKey 初始 null（无默认选中今�
   assert.match(page, /data-open=\{desktopPanelOpen \? 'true' : 'false'\}/);
   assert.match(page, /\{selectedKey && selectedDayInfo && \(\s*<CalendarDayPanel/);
   assert.match(page, /const desktopPanelOpen = !isMobile && selectedKey !== null;/);
-  assert.match(css, /\.sg-calendar__panel-slot\s*\{[^}]*flex:\s*0 0 0;[^}]*width:\s*0;[^}]*overflow:\s*hidden;/s);
+  // Item 125：槽位改为**绝对定位叠加层**（right:0，闭合 0 宽、展开 320px），不再参与网格布局。
+  assert.match(css, /\.sg-calendar__panel-slot\s*\{[^}]*position:\s*absolute;[^}]*right:\s*0;[^}]*width:\s*0;[^}]*overflow:\s*hidden;/s);
   assert.match(
     css,
-    /\.sg-calendar__panel-slot\[data-open='true'\]\s*\{[^}]*flex-basis:\s*var\(--sg-calendar-day-panel-w\);[^}]*width:\s*var\(--sg-calendar-day-panel-w\);/s
+    /\.sg-calendar__panel-slot\[data-open='true'\]\s*\{[^}]*width:\s*var\(--sg-calendar-day-panel-w\);/s
   );
-  assert.match(css, /\.sg-calendar__panel-slot\s*\{[^}]*transition:\s*flex-basis 180ms ease/s);
+  assert.match(css, /\.sg-calendar__panel-slot\s*\{[^}]*transition:\s*width 180ms ease/s);
   assert.match(css, /prefers-reduced-motion: reduce\)\s*\{\s*\.sg-calendar__panel-slot\s*\{\s*transition:\s*none;/);
-  // 双栏间距由槽位承担（无面板时不再有 12px 空隙）。
-  assert.match(page, /data-calendar-stage[\s\S]{0,140}md:flex-row md:gap-0/);
+  // Item 125：面板叠加（不再双栏挤压）→ 舞台 = 单栏 relative 舞台，网格尺寸不随面板变化。
+  assert.match(page, /data-calendar-stage\s+className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden gap-2 md:gap-0"/);
 });
 
 test('124-B1: 关闭路径 — 关闭按钮 / 点主视图空白（交互区豁免）/ Esc，关闭清除选中态', () => {
@@ -86,9 +87,10 @@ test('124-B2: 跨月切换 → 选中日不在当前月时面板关闭；今天�
   assert.match(page, /const goToday = useCallback\(\(\) => \{[\s\S]{0,320}selectDay\(todayKey, null\);[\s\S]{0,120}if \(isMobile\) setDayPanel\(todayKey\);/);
   // 切档位：无选中日不光标偏移（保持当前月/周）。
   assert.match(page, /const switchTier = useCallback\([\s\S]{0,300}if \(!selectedKey\) return;/);
-  // 图例 / 周视图条目点击 → 锚定该对象日期并弹出面板二级详情。
+  // 周视图事件块点击 → 锚定该对象日期并弹出面板二级详情（Item 125 移除图例排后唯一入口）。
   assert.match(page, /const anchorDayOf = useCallback/);
-  assert.match(page, /selectDay\(anchorDayOf\(obj\), null\);[\s\S]{0,80}setDetailId\(obj\.object_id\);/);
+  assert.match(page, /selectDay\(anchorDayOf\(obj\), null\);[\s\S]{0,80}setDetailId\(entry\.obj\.object_id\);/);
+  assert.ok(!page.includes('CalendarLegend'), 'Item 125: 右上角对象图例排已移除');
 });
 
 test('124-C1: 选中日期圆形标识 28px（实心 accent 圆）+ 今天未选中柔圆 + 取消整格描边方框', () => {
@@ -104,7 +106,7 @@ test('124-C1: 选中日期圆形标识 28px（实心 accent 圆）+ 今天未选
   assert.match(calendar, /isToday\s*\?\s*'bg-accent-soft text-accent'/);
   // 悬浮：轻微圆底（hover 落在日期数字圆上，不再整格换底）。
   assert.match(calendar, /group-hover:bg-surface-muted/);
-  assert.match(calendar, /group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-transparent/);
+  assert.match(calendar, /sg-calendar__cell group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-transparent/);
   // 整格圆角描边方框选中态已移除。
   assert.ok(!calendar.includes("'border-accent bg-accent-soft/60'"), '选中态不再是整格 border+accent-soft 方框');
   assert.ok(!calendar.includes("'border-accent/40 bg-accent-soft/20'"), '今天也不再画整格边框');
@@ -134,7 +136,7 @@ test('124-D1: 键盘可达 — 日期格原生 button（Enter/Space 选中、ari
     /<button\s+type="button"\s+onClick=\{\(\) => selectDay\(isMobile && isSelected \? null : key, null\)\}\s+aria-pressed=\{isSelected\}/
   );
   assert.match(calendar, /aria-label=\{`查看 \$\{cell\.getMonth\(\) \+ 1\}月\$\{cell\.getDate\(\)\}日的清单`\}/);
-  assert.match(calendar, /className="absolute inset-0 z-0 rounded-md transition-colors focus-visible:outline-none"/);
+  assert.match(calendar, /className="absolute inset-0 z-0 rounded-lg transition-colors focus-visible:outline-none"/);
   // 手机紧凑格同样带 aria-pressed / data-calendar-selected（原生 button 支持 Enter/Space）。
   assert.match(calendar, /data-calendar-selected=\{isSelected \? 'true' : undefined\}\s+data-calendar-daynum-state/);
   assert.match(calendar, /aria-pressed=\{isSelected\}/g);
