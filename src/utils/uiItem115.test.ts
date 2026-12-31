@@ -236,13 +236,10 @@ test('115-7 (P1-3): 新建统一一行式复合输入（共享 QuickAddShell）�
     assert.ok(!/\{quickAdd\}/.test(src), `${file} 无内联 quickAdd 挂载`);
     assert.match(src, /onCreate/, `${file} 顶栏新建仍打开对象表单弹窗`);
   }
-  // 其余对象页（阶段 3B/3C 之前仍走旧实现）：接收 onQuickCreate、渲染 ObjectQuickAdd
+  // 其余对象页（阶段 3C 之前仍走旧实现）：接收 onQuickCreate、渲染 ObjectQuickAdd
   const views = [
     ['src/features/media/MediaView.tsx', 'SPEC_URNS.MEDIA'],
     ['src/features/clip/ClipView.tsx', 'SPEC_URNS.CLIP'],
-    ['src/features/bill/BillView.tsx', 'SPEC_URNS.BILL'],
-    ['src/features/event/EventView.tsx', 'SPEC_URNS.EVENT'],
-    ['src/features/contact/ContactView.tsx', 'SPEC_URNS.CONTACT'],
     ['src/features/custom/GenericObjectView.tsx', 'specUrn'],
   ] as const;
   for (const [file, urn] of views) {
@@ -251,6 +248,17 @@ test('115-7 (P1-3): 新建统一一行式复合输入（共享 QuickAddShell）�
     assert.match(src, new RegExp(`<ObjectQuickAdd\\s+specUrn=\\{${urn.replace(/[.]/g, '\\.')}\\}`), `${file} 渲染 ObjectQuickAdd`);
     assert.match(src, /\{quickAdd\}\s*\n\s*<\/ObjectPageShell>/, `${file} quickAdd 常驻内容区底部`);
     assert.match(src, /onClick=\{handleCreateClick\}/, `${file} 新建按钮聚焦一行输入`);
+  }
+  // Item 136：账单 / 日程 / 联系人迁移 DataView（ObjectPage 薄壳）——内联 QuickAdd 下线（§26.1）
+  for (const [file, label] of [
+    ['src/features/bill/BillView.tsx', '新建账单'],
+    ['src/features/event/EventView.tsx', '新建日程'],
+    ['src/features/contact/ContactView.tsx', '新建联系人'],
+  ] as const) {
+    const src = read(file);
+    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
+    assert.ok(!src.includes('ObjectQuickAdd'), `${file} 不再渲染内联 QuickAdd`);
+    assert.match(src, new RegExp(`createLabel="${label}"`), `${file} 顶栏新建入口保留（打开对象表单弹窗）`);
   }
   // App 只传一个可选回调（最小化改动，不动 dock / 首页）
   assert.match(app, /const quickCreateForType = async \(payload: Record<string, unknown>, tags: string\[\]\) => \{/);

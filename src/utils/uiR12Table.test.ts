@@ -167,6 +167,7 @@ test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展
   assert.equal((dvTable.match(/<table\b/g) ?? []).length, 1, 'DataViewTable 单表实现');
   assert.match(todo, /rows=\{todos\}/, '待办页只渲染排序/筛选后的纯数据行');
   // Item 135：任务 / 灵感 / 笔记接入 DataView（统一表格实现 DataViewTable）
+  // Item 136：账单/日程/联系人接入 DataView；剩余旧 ObjectTable 页面待阶段 3C
   for (const file of [
     'src/features/task/TaskView.tsx',
     'src/features/note/NotesView.tsx',
@@ -179,12 +180,17 @@ test('R12: 既有不变量保留（R10 弹层/容器/空态、截断 title、展
   // 其余对象页（3B/3C 之前）仍复用旧 ObjectTable
   for (const file of [
     'src/features/clip/ClipView.tsx',
-    'src/features/bill/BillView.tsx',
-    'src/features/event/EventView.tsx',
-    'src/features/contact/ContactView.tsx',
     'src/features/custom/GenericObjectView.tsx',
   ]) {
     assert.match(read(file), /<ObjectTable/, `${file} 复用 ObjectTable`);
+  }
+  for (const [file, schemaFile] of [
+    ['src/features/bill/BillView.tsx', 'src/features/bill/billSchema.ts'],
+    ['src/features/event/EventView.tsx', 'src/features/event/eventSchema.ts'],
+    ['src/features/contact/ContactView.tsx', 'src/features/contact/contactSchema.ts'],
+  ] as const) {
+    assert.match(read(file), /<ObjectPage/, `${file} 迁移 v3 DataView 对象页壳`);
+    assert.match(read(schemaFile), /ObjectViewSchema/, `${schemaFile} 提供对象 schema`);
   }
   // 模型模块无 any 逃逸
   assert.ok(!/\bany\b/.test(model), 'objectTableModel 不使用 any');

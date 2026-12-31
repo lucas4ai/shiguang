@@ -144,7 +144,6 @@ test('76-PC-1/2 + Item79: 表格配置面板归位工具条（与筛选同级）
   const pageShell = read('src/components/shared/ObjectPageShell.tsx');
   const todo = read('src/features/todo/TodoView.tsx');
   const todoSchema = read('src/features/todo/todoSchema.ts');
-  const event = read('src/features/event/EventView.tsx');
   const generic = read('src/features/custom/GenericObjectView.tsx');
 
   // 面板：工具条配置弹层/Sheet（紧凑宽、统一 6px padding / 8px 间距、按钮式操作、无侧栏 rail）
@@ -164,19 +163,27 @@ test('76-PC-1/2 + Item79: 表格配置面板归位工具条（与筛选同级）
   // Item 79：表格只呈现字段数据，表内不再有分组标题/状态词等非字段文字
   assert.ok(!objectTable.includes('data-table-group-row'), '不再渲染表内分组行');
   assert.ok(!objectTable.includes('rowGroup'), 'ObjectTable 不再支持 rowGroup 分组行');
-  // Item 134：待办页迁移 DataView（单一表格渲染 `data-dataview-table-grid`；字段由 schema 统一描述）
+  // Item 134/136：待办/账单/日程/联系人迁移 DataView（单一表格渲染 `data-dataview-table-grid`；字段由 schema 统一描述）
   assert.match(todo, /<ObjectPage/);
   assert.match(read('src/components/dataview/DataViewTable.tsx'), /data-dataview-table-grid/);
   assert.ok(!todo.includes('rowGroup'), '待办表不再传 rowGroup');
   assert.match(todo, /rows=\{todos\}/);
   assert.match(todoSchema, /fields: TODO_FIELDS|key: 'status'/);
   assert.ok(!todo.includes('SectionGroup'), '待办桌面端不再按分组拆表');
-  assert.equal((event.match(/<ObjectTable\b/g) ?? []).length, 1, '日程只渲染一张表');
-  assert.ok(!event.includes('rowGroup'), '日程表不再传 rowGroup');
-  assert.ok(!event.includes('SectionGroup'), '日程桌面端不再按分组拆表');
+  for (const [file, rowsExpr] of [
+    ['src/features/bill/BillView.tsx', 'rows={bills}'],
+    ['src/features/event/EventView.tsx', 'rows={events}'],
+    ['src/features/contact/ContactView.tsx', 'rows={contacts}'],
+  ] as const) {
+    const src = read(file);
+    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
+    assert.ok(src.includes(rowsExpr), `${file} 行数据交 DataView 统一渲染`);
+    assert.ok(!src.includes('rowGroup'), `${file} 不再传 rowGroup`);
+    assert.ok(!src.includes('SectionGroup'), `${file} 不再按分组拆表`);
+  }
 
   // 统一作用域：同一对象类型共用一份列/排序配置；自定义配方按 specUrn 各自独立
-  // Item 134 试点：待办迁移 DataView（只渲染一张表）；其余 8 个对象页暂保持旧 ObjectTable（阶段 3 接入）
+  // Item 134/136：待办/账单/日程/联系人迁移 DataView（只渲染一张表）；其余 5 个对象页暂保持旧 ObjectTable（阶段 3C 接入）
   assert.equal((read('src/components/dataview/DataViewTable.tsx').match(/<table\b/g) ?? []).length, 1, 'DataViewTable 单表实现');
   // Item 135：任务 / 灵感 / 笔记接入 DataView（单一表格实现 DataViewTable；旧 ObjectTable 保留给 3B/3C 对象）
   for (const file of [
@@ -190,9 +197,6 @@ test('76-PC-1/2 + Item79: 表格配置面板归位工具条（与筛选同级）
   }
   for (const file of [
     'src/features/clip/ClipView.tsx',
-    'src/features/bill/BillView.tsx',
-    'src/features/event/EventView.tsx',
-    'src/features/contact/ContactView.tsx',
     'src/features/custom/GenericObjectView.tsx',
   ]) {
     const src = read(file);

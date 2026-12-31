@@ -88,6 +88,8 @@ export function DataViewToolbar<T extends ShiguangObject>({
 
   const groupValue = view.groupBy ?? (isBoard ? schema.boardField ?? '' : '');
   const groupDisabled = groupable.length === 0;
+  // 只读看板（无可用可写状态字段）：分组下拉禁用，看板仍按 schema.boardField 只读分列展示。
+  const boardReadOnly = isBoard && groupDisabled;
 
   return (
     <div ref={rootRef} data-dataview-toolbar-wrap className="relative shrink-0">
@@ -291,9 +293,9 @@ export function DataViewToolbar<T extends ShiguangObject>({
         </div>
       ) : null}
 
-      {isBoard && !boardAvailability.available ? (
+      {isBoard && (boardReadOnly || !boardAvailability.available) ? (
         <p className="pt-1 text-meta text-ink-muted" data-dataview-board-hint>
-          {boardAvailability.reason}
+          {boardAvailability.available ? '该对象无可用状态字段 · 只读看板' : boardAvailability.reason}
         </p>
       ) : null}
       {isBoard && boardAvailability.available && boardWritable === false ? (

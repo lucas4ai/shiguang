@@ -473,7 +473,7 @@ DetailPanel（侧栏）:  shiguang_field_order_v1[urn]  （写 localStorage，�
 | 批次 | 对象 | 验收 |
 | --- | --- | --- |
 | 3A | 任务、灵感、笔记（`TaskView`/`IdeaView`/`NotesView` → schema + `<ObjectPage/>`；`TaskBoard` 退役；`IdeaGraphView` 保留为 `graph` 例外；笔记保留阅读态 Markdown §6） | 六视图无 raw 值；笔记 `CardView` 退役（→ gallery）；idea 图谱仍懒加载 |
-| 3B | 账单、日程、联系人（只读看板；`BillView`/`EventView`/`ContactView` → schema） | board 只读提示正确；board 分组字段缺失时不显示拖拽手柄 |
+| 3B ✅ 已完成（Item 136 落库） | 账单、日程、联系人（只读看板；`BillView`/`EventView`/`ContactView` → schema；`billSchema`/`eventSchema`/`contactSchema`） | board 只读提示正确（`[data-dataview-board-hint]`「该对象无可用状态字段」+ 无 `DragHandle`）；分组字段缺失时不显示拖拽手柄；`verify-item136-cdp.mjs` 50/50 + 42 截图（见 design.md §24.13） |
 | 3C | 剪藏、媒体、自定义（`MediaView` 图片墙接入 gallery `renderCover`；`GenericObjectView` 由 `custom_specs` 生成 schema；`ClipView`） | 自定义 spec 增删字段后 schema 跟随；无 `[object Object]` |
 | 收尾 | 删除 `<ObjectQuickAdd>` / `<TodoQuickAdd>` 9+1 接入点 → 删 `QuickAddShell.tsx` / `ObjectQuickAdd.tsx` / `TodoQuickAdd.tsx`；删除 `AppFlowyViewContent.tsx` / `AppFlowyViewControls.tsx` / `useAppFlowyViews.ts`（若已完全被 `DataView` 取代）与 `Board.tsx` / `CardView.tsx` / `ObjectTable.tsx`（在最后一批接入且断言迁移完成后） | `grep ObjectQuickAdd|TodoQuickAdd|QuickAddShell` = 0（测试除外）；9 对象页行数显著下降；`verify-item132-dataview.mjs` 全 9 对象通过（R31 P0-1 全关闭） |
 
