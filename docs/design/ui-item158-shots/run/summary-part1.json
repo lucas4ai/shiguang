@@ -1,0 +1,80 @@
+{
+  "generatedAt": "2026-12-31T22:20:21.347Z",
+  "mode": "strict",
+  "total": 133,
+  "pass": 130,
+  "fail": 3,
+  "scripts": [
+    {
+      "key": "viewset",
+      "script": "node scripts/verify-v3-viewset-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-verify-s2\\docs\\design\\ui-item158-shots\\run\\viewset",
+      "exit": 1,
+      "durationMs": 128663,
+      "summary": {
+        "total": 81,
+        "pass": 79,
+        "fail": 2,
+        "byGroup": {
+          "defaults": {
+            "pass": 55,
+            "fail": 0
+          },
+          "manage": {
+            "pass": 13,
+            "fail": 0
+          },
+          "migration": {
+            "pass": 11,
+            "fail": 2
+          }
+        }
+      }
+    },
+    {
+      "key": "fields",
+      "script": "node scripts/verify-v3-fields-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-verify-s2\\docs\\design\\ui-item158-shots\\run\\fields",
+      "exit": 1,
+      "durationMs": 227511,
+      "summary": {
+        "total": 52,
+        "pass": 51,
+        "fail": 1,
+        "byGroup": {
+          "fields": {
+            "pass": 27,
+            "fail": 0
+          },
+          "search": {
+            "pass": 18,
+            "fail": 0
+          },
+          "aliases": {
+            "pass": 6,
+            "fail": 1
+          }
+        }
+      }
+    },
+    {
+      "key": "group",
+      "script": "node scripts/verify-v3-group-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-verify-s2\\docs\\design\\ui-item158-shots\\run\\group",
+      "exit": 3221225794,
+      "durationMs": 20,
+      "summary": null
+    },
+    {
+      "key": "align",
+      "script": "node scripts/verify-v3-align-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-verify-s2\\docs\\design\\ui-item158-shots\\run\\align",
+      "exit": 3221225794,
+      "durationMs": 29,
+      "summary": null
+    },
+    {
+      "key": "typography",
+      "script": "node scripts/verify-v3-typography-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-verify-s2\\docs\\design\\ui-item158-shots\\run\\typography",
+      "exit": 3221225794,
+      "durationMs": 31,
+      "summary": null
+    }
+  ]
+}
