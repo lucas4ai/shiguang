@@ -1,15 +1,21 @@
 /**
- * DataView 看板视图（design.md §24.3 / §24.7 / §24.8 · Item 134）。
+ * DataView 看板视图（design.md §24.3 / §24.7 / §24.8 / §24.8.1 · Item 134 / Item 153）。
  *
- * - 按 enum/status/priority 字段分列（列宽 280–320，gap 12）；列头 32 + 计数 tabular + 折叠；
- * - 卡片 padding 12、标题 14/500 两行截断、meta 12/400（全部走 fieldDisplay，不重复展示分组字段）；
+ * - 分组字段统一由纯函数 `boardColumnField(schema, view)` 解析（view.groupBy → schema.boardField
+ *   → groupable[0]）；无可用分组字段时渲染只读/不可用空态并给出原因（`boardGroupHint`），
+ *   不渲染任何拖拽手柄，也不误显示空列；
+ * - 可写能力统一由 `boardWritable(schema, view, canMutate)` 判定（`writableFields` 限定 +
+ *   字段 writable + 写入口存在）；不可写（只读对象 / writableFields 为空 / 只读模式）→ 只读分列；
+ * - 列宽 280–320，gap 12；列头 32 + 计数 tabular + 折叠（`view.collapsedColumns` 持久化，
+ *   兼容旧 `shiguang_board_*` 种子）；卡片 padding 12、标题 14/500 两行截断、meta 12/400
+ *   （全部走 fieldDisplay，不重复展示分组字段）；标题前 / 徽标 / 字段 affix 消费 schema hooks；
  * - 跨列拖拽 → 写对象字段（`schema.writeField` / `onMutate`）；列内排序 → `manualOrder`；
- * - 实时落位：目标列高亮（DropIndicator targetBorder → data-drop-target）+ 卡片间插入线（DropIndicator y）；
+ * - 实时落位：目标列高亮（DropIndicator targetBorder → data-drop-target）+ 卡片间插入线；
  * - 键盘：Space/Enter 拿起 → ←/→ 换列、↑/↓ 换位 → Space/Enter 放下 → Esc 取消；aria-live 播报；
- * - 每列分批 60 + 「显示更多（还有 N 张）」；空列虚线「暂无」；无写入口 = 只读看板（无手柄）。
+ * - 每列分批 60 + 「显示更多（还有 N 张）」；空列虚线「暂无」。
  */
 import { useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import type { FieldDisplayContext } from '../../utils/fieldDisplay';
@@ -18,12 +24,15 @@ import { STATUS_TONE_CLASS } from '../../design/designTokens';
 import { DragHandle } from './DragHandle';
 import { DropIndicator } from './DropIndicator';
 import { useDataViewDrag } from './useDataViewDrag';
-import { FieldCell } from './DataViewFieldCells';
+import { FieldCell, alignClassOf } from './DataViewFieldCells';
 import {
+  BOARD_NO_GROUP_FIELD_REASON,
+  boardColumnField,
+  boardGroupHint,
+  boardWritable,
   displayOf,
   findFieldDef,
   groupRowsByField,
-  groupableFieldsOf,
   moveIdToPosition,
   normalizedFieldKeyValue,
   resolveInsertIndex,
@@ -31,7 +40,7 @@ import {
   titleKeyOf,
   updateManualOrderForMove,
 } from './dataViewModel';
-import type { ObjectViewSchema } from './types';
+import type { ObjectViewSchema, ViewFieldDef } from './types';
 import type { ViewConfigPatch } from './useDataViewPrefs';
 import type { ViewConfig } from '../../utils/viewConfig';
 
@@ -57,6 +66,68 @@ interface BoardDragState {
   keyboard: boolean;
 }
 
+/** 字段展示 + schema.renderFieldAffix 消费（affix 非 null 时作为该字段值的展示覆盖）。 */
+function HookedFieldCell<T extends ShiguangObject>({
+  schema,
+  def,
+  obj,
+  ctx,
+  size = 'cell',
+  align = 'field',
+  className = '',
+}: {
+  schema: ObjectViewSchema<T>;
+  def: ViewFieldDef<T>;
+  obj: T;
+  ctx: FieldDisplayContext;
+  size?: 'title' | 'cell' | 'meta';
+  align?: 'inherit' | 'field';
+  className?: string;
+}): ReactNode {
+  const affix = schema.renderFieldAffix?.(def.key, obj, ctx) ?? null;
+  if (affix === null || affix === undefined) {
+    return (
+      <FieldCell
+        schema={schema}
+        def={def}
+        obj={obj}
+        ctx={ctx}
+        size={size}
+        align={align}
+        className={className}
+      />
+    );
+  }
+  const alignClass = align === 'field' ? alignClassOf(def) : '';
+  return (
+    <span
+      data-field-key={def.key}
+      data-field-kind={def.kind}
+      data-field-affix="true"
+      className={`inline-flex min-w-0 max-w-full items-center ${alignClass} ${className}`.trim()}
+    >
+      {affix}
+    </span>
+  );
+}
+
+/** 看板只读提示文案（只读模式 / 无写入口 / writableFields 未含当前分组字段）。 */
+function boardReadOnlyHint<T extends ShiguangObject>(
+  schema: ObjectViewSchema<T>,
+  groupField: string | null,
+  readOnly: boolean,
+  canMutate: boolean
+): string | null {
+  if (!groupField) return null;
+  if (readOnly) return '当前为只读模式 · 看板不可拖拽';
+  if (boardWritable(schema, { groupBy: groupField }, canMutate)) return null;
+  const def = findFieldDef(schema, groupField);
+  const writableSet = schema.writableFields ?? [];
+  if (!canMutate || writableSet.length === 0) return '只读看板（该对象没有可写的状态字段）';
+  if (def?.writable === false) return '只读看板（该字段不可写回）';
+  return '只读看板（当前分组字段不在可写字段内）';
+}
+
 export function DataViewBoard<T extends ShiguangObject>({
   schema,
   rows,
@@ -69,10 +140,12 @@ export function DataViewBoard<T extends ShiguangObject>({
 }: DataViewBoardProps<T>) {
   const boardRef = useRef<HTMLDivElement | null>(null);
   const titleKey = titleKeyOf(schema);
-  const groupable = useMemo(() => groupableFieldsOf(schema), [schema]);
-  const groupField = view.groupBy ?? schema.boardField ?? groupable[0]?.key ?? null;
+  const hint = useMemo(() => boardGroupHint(schema, view), [schema, view]);
+  const groupField = hint.field ?? boardColumnField(schema, view);
   const groupDef = findFieldDef(schema, groupField);
-  const writable = !readOnly && Boolean(groupDef) && groupDef?.writable !== false && Boolean(onMutate ?? schema.writeField);
+  const canMutate = !readOnly && Boolean(onMutate ?? schema.writeField);
+  const writable = boardWritable(schema, view, canMutate);
+  const readonlyHint = boardReadOnlyHint(schema, groupField, readOnly, canMutate);
 
   const columns = useMemo(
     () => groupRowsByField(schema, rows, groupField, { keepEmpty: true }),
@@ -131,7 +204,7 @@ export function DataViewBoard<T extends ShiguangObject>({
   const applyDrop = (state: BoardDragState | null) => {
     if (!state) return;
     const { groupDef: def, groupField: fieldKey, writable: canWrite } = latest.current;
-    if (!def || !fieldKey) return;
+    if (!def || !fieldKey || !canWrite) return;
     const obj = latest.current.rows.find((r) => schema.getId(r) === state.id);
     if (!obj) return;
     const sourceCol = sourceColOf(obj);
@@ -171,6 +244,7 @@ export function DataViewBoard<T extends ShiguangObject>({
       return '已取消拖拽';
     },
     onDragStart: (info) => {
+      if (!latest.current.writable) return;
       const obj = latest.current.rows.find((r) => schema.getId(r) === info.id);
       if (!obj) return;
       const sourceCol = sourceColOf(obj);
@@ -206,7 +280,7 @@ export function DataViewBoard<T extends ShiguangObject>({
     },
     onCancel: () => setDragBoth(null),
     onKeyboardGrab: (id) => {
-      if (!id) return;
+      if (!id || !latest.current.writable) return;
       const obj = latest.current.rows.find((r) => schema.getId(r) === id);
       if (!obj) return;
       const sourceCol = sourceColOf(obj);
@@ -289,8 +363,39 @@ export function DataViewBoard<T extends ShiguangObject>({
     return (rects[boundary - 1]!.bottom + rects[boundary]!.top) / 2 - bodyTop;
   };
 
+  // ── 无可用分组字段：只读 / 置灰空态（不渲染空列 / 拖拽手柄） ──────────────
+  if (!hint.available || !groupField) {
+    return (
+      <div
+        ref={boardRef}
+        data-dataview-board
+        data-dataview-board-unavailable="true"
+        data-dataview-board-empty
+        className="relative min-w-0"
+      >
+        <div
+          data-board-unavailable-state
+          className="flex min-h-[160px] flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line-strong bg-canvas/40 px-4 py-8 text-center"
+        >
+          <p className="text-body font-medium text-ink-secondary">该对象无可用状态字段</p>
+          <p data-board-unavailable-reason className="text-meta text-ink-muted">
+            {hint.reason ?? BOARD_NO_GROUP_FIELD_REASON}
+          </p>
+          <p data-board-unavailable-hint className="text-meta text-ink-muted">
+            看板不可用 · 请在工具栏选择支持分组的视图或为该对象补齐枚举 / 状态字段。
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div ref={boardRef} data-dataview-board className="relative min-w-0">
+      {readonlyHint ? (
+        <p data-dataview-board-readonly-hint className="pb-2 text-meta text-ink-muted">
+          {readonlyHint}
+        </p>
+      ) : null}
       <div className="flex items-start gap-3 overflow-x-auto pb-1 no-scrollbar">
         {columns.map((col) => {
           const isTarget = Boolean(drag) && drag!.targetCol === col.value;
@@ -301,6 +406,8 @@ export function DataViewBoard<T extends ShiguangObject>({
           return (
             <section
               key={col.value || '__none__'}
+              role="group"
+              aria-label={`${col.label}，${col.items.length} 项`}
               data-board-column={col.value}
               data-collapsed={isCollapsed ? 'true' : undefined}
               data-board-target={isTarget ? 'true' : undefined}
@@ -361,17 +468,30 @@ export function DataViewBoard<T extends ShiguangObject>({
                     const title = schema.getTitle(obj);
                     const isSource = drag?.id === id;
                     const displayTitle = titleDef ? displayOf(schema, titleDef, obj, ctx).text : title;
+                    const leading = schema.renderTitleLeading?.(obj, ctx) ?? null;
+                    const badges = schema.renderTitleBadges?.(obj, ctx) ?? null;
+                    const titleAffix = schema.renderFieldAffix?.('title', obj, ctx) ?? null;
+                    const cover = schema.renderCover ? schema.renderCover(obj) : null;
                     return (
                       <article
                         key={id}
                         data-board-card={id}
                         data-object-row={id}
                         data-drag-row
+                        aria-roledescription={writable ? '可拖拽卡片' : undefined}
                         className={`rounded-lg border border-line bg-surface p-3 transition-colors ${
                           isSource ? 'sg-drag-source' : ''
                         }`.trim()}
                         style={{ padding: V3_VIEW.board.cardPadding }}
                       >
+                        {cover ? (
+                          <div
+                            data-board-card-cover
+                            className="mb-2 block aspect-video w-full overflow-hidden rounded-md bg-surface-2"
+                          >
+                            {cover}
+                          </div>
+                        ) : null}
                         <div className="flex items-start gap-1">
                           {writable ? (
                             <DragHandle
@@ -381,6 +501,11 @@ export function DataViewBoard<T extends ShiguangObject>({
                               dragging={isSource || boardDrag.keyboardId === id}
                             />
                           ) : null}
+                          {leading ? (
+                            <span data-board-title-leading className="flex shrink-0 items-center">
+                              {leading}
+                            </span>
+                          ) : null}
                           <button
                             type="button"
                             onClick={() => {
@@ -389,8 +514,18 @@ export function DataViewBoard<T extends ShiguangObject>({
                             }}
                             className="min-w-0 flex-1 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                           >
-                            <span className="line-clamp-2 block text-body font-medium text-ink" title={title}>
-                              {displayTitle}
+                            <span className="flex min-w-0 items-start gap-1">
+                              <span
+                                className="line-clamp-2 block min-w-0 text-body font-medium text-ink"
+                                title={title}
+                              >
+                                {titleAffix ?? displayTitle}
+                              </span>
+                              {badges ? (
+                                <span data-board-title-badges className="flex shrink-0 items-center">
+                                  {badges}
+                                </span>
+                              ) : null}
                             </span>
                           </button>
                         </div>
@@ -403,7 +538,7 @@ export function DataViewBoard<T extends ShiguangObject>({
                           return (
                             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                               {cardMeta.map((entry) => (
-                                <FieldCell
+                                <HookedFieldCell
                                   key={entry.def.key}
                                   schema={schema}
                                   def={entry.def}
