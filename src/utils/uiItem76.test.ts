@@ -183,26 +183,27 @@ test('76-PC-1/2 + Item79: 表格配置面板归位工具条（与筛选同级）
   }
 
   // 统一作用域：同一对象类型共用一份列/排序配置；自定义配方按 specUrn 各自独立
-  // Item 134/136：待办/账单/日程/联系人迁移 DataView（只渲染一张表）；其余 5 个对象页暂保持旧 ObjectTable（阶段 3C 接入）
+  // Item 134/135/136/137：全部对象页（10 页）统一走 ObjectPage + DataView（单一表格实现 DataViewTable，列偏好落 data_views_v2）
   assert.equal((read('src/components/dataview/DataViewTable.tsx').match(/<table\b/g) ?? []).length, 1, 'DataViewTable 单表实现');
-  // Item 135：任务 / 灵感 / 笔记接入 DataView（单一表格实现 DataViewTable；旧 ObjectTable 保留给 3B/3C 对象）
   for (const file of [
+    'src/features/todo/TodoView.tsx',
     'src/features/task/TaskView.tsx',
     'src/features/note/NotesView.tsx',
     'src/features/idea/IdeaView.tsx',
+    'src/features/bill/BillView.tsx',
+    'src/features/event/EventView.tsx',
+    'src/features/contact/ContactView.tsx',
+    'src/features/clip/ClipView.tsx',
+    'src/features/media/MediaView.tsx',
+    'src/features/custom/GenericObjectView.tsx',
   ]) {
     const src = read(file);
     assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
     assert.ok(!src.includes('<ObjectTable'), `${file} 不再直接渲染旧 ObjectTable`);
+    assert.ok(!src.includes('ObjectQuickAdd'), `${file} 不再渲染内联新建输入`);
   }
-  for (const file of [
-    'src/features/clip/ClipView.tsx',
-    'src/features/custom/GenericObjectView.tsx',
-  ]) {
-    const src = read(file);
-    assert.equal((src.match(/<ObjectTable\b/g) ?? []).length, 1, `${file} 同对象类型只有一份统一表格设置`);
-  }
-  assert.match(generic, /configStorageKey=\{`shiguang_columns_custom_\$\{specUrn\.replace\(/);
+  assert.match(generic, /buildCustomSchema\(/, '自定义对象 schema 由配方动态生成');
+  assert.match(read('src/components/dataview/useDataViewPrefs.ts'), /VIEWS_V2_META_KEY/);
 });
 
 test('76-PC-3: 设置页仅保留必要标签/状态，说明性长文案进一步清理（两端）', () => {

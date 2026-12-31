@@ -3,7 +3,7 @@
  *
  * 瘦身为：数据过滤 + 回调装配 + `createTaskSchema` + `<ObjectPage/>`：
  * - 六视图（表格/看板/画廊/列表/动态/时间线）由 `DataView` 提供，默认内置 + 可新增/重命名/复制/删除；
- * - 内联新建输入（ObjectQuickAdd / QuickAddShell）不再渲染——创建统一走底部 AI composer；
+ * - 内联新建输入已下线（统一底部 AI composer + 顶栏表单弹窗）——不渲染内联输入 DOM；
  * - 顶栏「新建任务」打开既有 ObjectFormModal（`onCreate`，§26.1）；
  * - 旧 AppFlowy 六视图入口与 TableConfig / BoardConfig 旧控件不再引用（旧文件保留可回退）；
  * - 快捷状态 chips + 权限下拉（既有能力）经 `toolbarExtras` 注入统一工具栏；

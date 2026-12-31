@@ -19,15 +19,17 @@ const objectTable = read('src/components/shared/ObjectTable.tsx');
 const tableConfig = read('src/components/shared/TableConfigControl.tsx');
 const pageShell = read('src/components/shared/ObjectPageShell.tsx');
 
+// 全部 10 个对象页（待办 / 任务 / 笔记 / 灵感 / 账单 / 日程 / 联系人 / 剪藏 / 视觉 / 自定义配方）实现文件——已全部迁入 ObjectPage + DataView
 const OBJECT_VIEWS = [
-  'src/features/TodoView.tsx',
+  'src/features/todo/TodoView.tsx',
   'src/features/task/TaskView.tsx',
-  'src/features/NotesView.tsx',
+  'src/features/note/NotesView.tsx',
   'src/features/idea/IdeaView.tsx',
   'src/features/clip/ClipView.tsx',
   'src/features/bill/BillView.tsx',
   'src/features/event/EventView.tsx',
   'src/features/contact/ContactView.tsx',
+  'src/features/media/MediaView.tsx',
   'src/features/custom/GenericObjectView.tsx',
 ];
 
@@ -90,9 +92,9 @@ test('79-2: 表格只呈现字段数据 — 移除表内分组行/分组标题/�
   assert.match(read('src/features/todo/todoSchema.ts'), /key: 'status',[\s\S]{0,140}kind: 'status'/);
 });
 
-test('79-3: 全量表格视图排查 — 9 类对象页 + 自定义配方统一走对象页壳 + 工具条 + 统一表格实现，无残留', () => {
-  // Item 134 试点（待办）+ Item 135（任务 / 灵感 / 笔记）+ Item 136（账单 / 日程 / 联系人）：
-  // 改用 v3 统一对象页壳 ObjectPage + DataView
+test('79-3: 全量表格视图排查 — 9 类对象页 + 视觉 + 自定义配方统一走 ObjectPage + DataView + 统一表格实现，无残留', () => {
+  // Item 134/135/136/137：全部对象页（待办 / 任务 / 笔记 / 灵感 / 账单 / 日程 / 联系人 / 剪藏 / 视觉 / 自定义配方）
+  // 已迁至 v3 统一对象页壳 ObjectPage + DataView；旧 AppFlowy 六视图 / 旧配置控件 / 内联新建输入均无对象页引用
   const v3Views = [
     ['src/features/todo/TodoView.tsx', '待办'],
     ['src/features/task/TaskView.tsx', '任务'],
@@ -101,40 +103,48 @@ test('79-3: 全量表格视图排查 — 9 类对象页 + 自定义配方统一�
     ['src/features/bill/BillView.tsx', '账单'],
     ['src/features/event/EventView.tsx', '日程'],
     ['src/features/contact/ContactView.tsx', '联系人'],
+    ['src/features/clip/ClipView.tsx', '剪藏'],
+    ['src/features/media/MediaView.tsx', '视觉'],
+    ['src/features/custom/GenericObjectView.tsx', '自定义配方'],
   ] as const;
   for (const [file, label] of v3Views) {
     const src = read(file);
     assert.match(src, /<ObjectPage/, `${label}使用 v3 通用对象页壳`);
+    assert.match(src, /schema=\{/, `${label}传递 schema 给 ObjectPage`);
     assert.ok(!src.includes('AppFlowyView'), `${label}页不再引用旧 AppFlowy 六视图入口`);
     assert.ok(!src.includes('TableConfigControl'), `${label}页不再引用旧 TableConfigControl`);
+    assert.ok(!src.includes('<ObjectPageShell'), `${label}页不再渲染旧 ObjectPageShell`);
+    assert.ok(!src.includes('ListTools'), `${label}页不再引用旧 ListTools`);
     assert.ok(!src.includes('<ObjectTable'), `${label}页不直接渲染旧 ObjectTable`);
+    assert.ok(!src.includes('ObjectQuickAdd'), `${label}页不再渲染内联新建输入`);
+    assert.ok(!src.includes('TableSidePanel'), `${label}页不再使用右侧配置侧栏`);
+    assert.ok(!src.includes('data-table-side-toggle'), `${label}页不再有右缘配置入口`);
+    assert.ok(!src.includes('rowGroup'), `${label}页不再传表内分组行`);
   }
-  for (const file of [
-    'src/features/bill/BillView.tsx',
-    'src/features/event/EventView.tsx',
-    'src/features/contact/ContactView.tsx',
-  ]) {
-    assert.ok(!read(file).includes('ObjectQuickAdd'), `${file} 不再渲染内联 QuickAdd`);
-  }
+  // 列表与 OBJECT_VIEWS（10 个对象页实现文件）一一对应
+  assert.deepEqual([...new Set(v3Views.map(([file]) => file))].sort(), [...OBJECT_VIEWS].sort());
   assert.match(read('src/features/ObjectPage.tsx'), /<DataView/);
-  const v3LegacyFiles = new Set([
-    'src/features/TodoView.tsx',
-    'src/features/task/TaskView.tsx',
-    'src/features/NotesView.tsx',
-    'src/features/idea/IdeaView.tsx',
-    'src/features/bill/BillView.tsx',
-    'src/features/event/EventView.tsx',
-    'src/features/contact/ContactView.tsx',
-  ]);
-  for (const file of OBJECT_VIEWS.filter((f) => !v3LegacyFiles.has(f))) {
-    const src = read(file);
-    assert.match(src, /<ObjectPageShell/, `${file} 使用统一对象页骨架`);
-    assert.match(src, /<ListTools/, `${file} 筛选控件在工具条`);
-    assert.match(src, /<ObjectTable/, `${file} 复用统一 ObjectTable`);
-    assert.ok(!src.includes('rowGroup'), `${file} 不再传表内分组行`);
-    assert.ok(!src.includes('TableSidePanel'), `${file} 不再使用右侧配置侧栏`);
-    assert.ok(!src.includes('data-table-side-toggle'), `${file} 不再有右缘配置入口`);
-    assert.equal((src.match(/<ObjectTable\b/g) ?? []).length, 1, `${file} 同一对象类型只渲染一张表`);
+  // 统一表格实现：DataViewTable 单表（对象页不再各自拼表）
+  const dvTable = read('src/components/dataview/DataViewTable.tsx');
+  assert.equal((dvTable.match(/<table\b/g) ?? []).length, 1, 'DataViewTable 单一表格实现');
+  assert.match(dvTable, /data-dataview-row/);
+  // 兼容导出 shim（旧路径仅再导出新实现）
+  for (const shim of ['src/features/TodoView.tsx', 'src/features/NotesView.tsx']) {
+    const src = read(shim);
+    assert.ok(!src.includes('<ObjectTable') && !src.includes('ObjectPageShell'), `${shim} 仅兼容再导出`);
+  }
+  // 旧共享文件保留（留给收尾 item 物理清理），但无对象页引用
+  for (const legacy of [
+    'src/components/shared/ObjectTable.tsx',
+    'src/components/shared/ObjectPageShell.tsx',
+    'src/components/shared/Board.tsx',
+    'src/components/shared/CardView.tsx',
+    'src/components/shared/ObjectQuickAdd.tsx',
+    'src/components/shared/QuickAddShell.tsx',
+    'src/features/views/AppFlowyViewContent.tsx',
+    'src/features/views/AppFlowyViewControls.tsx',
+  ]) {
+    assert.ok(fs.existsSync(path.join(root, legacy)), `${legacy} 旧文件保留（留给收尾 item）`);
   }
   // 其余原生 <table>（历史日志 / Markdown 正文）均属于数据展示，不挂表格配置控件、无表内分组行
   const history = read('src/features/HistoryView.tsx');

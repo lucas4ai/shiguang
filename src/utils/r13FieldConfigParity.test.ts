@@ -67,9 +67,13 @@ test('R13: CardView 读取数据级字段配置（specUrn → applyFieldConfigTo
   assert.match(cardView, /useObjectFieldConfig\(specUrn\)/, 'CardView 通过 specUrn 读同一份配置');
   assert.match(cardView, /applyFieldConfigToFields\(fieldConfig,/);
   assert.match(cardView, /specUrn\?: string/);
+  // Item 137：自定义对象页迁移 DataView（字段标签取配方 property title；视图字段顺序走 view.fields.order）
   const generic = read('src/features/custom/GenericObjectView.tsx');
-  assert.match(generic, /applyFieldConfigToFields<SchemaField>\(filterFieldConfig, model\.fields\)/);
-  assert.match(generic, /specUrn=\{specUrn\}/, '通用对象卡片刻传 specUrn 给 CardView');
+  assert.match(generic, /buildCustomSchema\(/);
+  assert.match(generic, /<ObjectPage/);
+  const customSchema = read('src/features/custom/customSchema.ts');
+  assert.match(customSchema, /prop\.title/);
+  assert.match(customSchema, /customSpecSignature/);
 });
 
 test('R13: 日历视图消费字段配置（隐藏字段不落格 + 标签跟随改名）', () => {

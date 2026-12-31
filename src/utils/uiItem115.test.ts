@@ -202,8 +202,8 @@ test('115-6 (P1-2): 表格列界提升到可读对比 + hover 加强；日期别
   assert.equal(columnAlignOf(col('tags', '标签')), 'left');
   assert.equal(columnAlignOf(col('recurrence', '循环')), 'left');
   assert.match(tableModel, /扣款日\|收藏于/);
-  // 9 对象页共用同一 ObjectTable；自定义对象页日期字段同样右对齐
-  assert.match(read('src/features/custom/GenericObjectView.tsx'), /field\.kind === 'date'/);
+  // 9 对象页共用同一 ObjectTable；自定义对象页日期字段同样右对齐（Item 137：自定义 schema 工厂）
+  assert.match(read('src/features/custom/customSchema.ts'), /kind: 'date'/);
   assert.match(objectTable, /align === 'right'\s*\?\s*'text-right tabular-nums'/);
 });
 
@@ -222,43 +222,37 @@ test('115-7 (P1-3): 新建统一一行式复合输入（共享 QuickAddShell）�
   assert.match(objectQuickAdd, /data-object-quick-add-options/);
   assert.match(objectQuickAdd, /getDefaultPayload\(specUrn\)/);
 
-  // Item 134 试点（待办）+ Item 135（任务 / 灵感 / 笔记）：内联 QuickAdd 已移除 → ObjectPage + DataView
-  for (const file of [
-    'src/features/todo/TodoView.tsx',
-    'src/features/task/TaskView.tsx',
-    'src/features/idea/IdeaView.tsx',
-    'src/features/note/NotesView.tsx',
-  ]) {
-    const src = read(file);
-    assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
-    assert.ok(!src.includes('<ObjectQuickAdd'), `${file} 不再渲染 ObjectQuickAdd`);
-    assert.ok(!src.includes('handleCreateClick'), `${file} 不再聚焦内联输入`);
-    assert.ok(!/\{quickAdd\}/.test(src), `${file} 无内联 quickAdd 挂载`);
-    assert.match(src, /onCreate/, `${file} 顶栏新建仍打开对象表单弹窗`);
-  }
-  // 其余对象页（阶段 3C 之前仍走旧实现）：接收 onQuickCreate、渲染 ObjectQuickAdd
+  // Item 134/135/136/137：全部对象页（待办 / 任务 / 灵感 / 笔记 / 账单 / 日程 / 联系人 / 剪藏 / 视觉 / 自定义）
+  // 已迁至 ObjectPage + DataView，内联 QuickAdd 下线（共享原语文件保留但不再被对象页引用，§26.1）
   const views = [
-    ['src/features/media/MediaView.tsx', 'SPEC_URNS.MEDIA'],
-    ['src/features/clip/ClipView.tsx', 'SPEC_URNS.CLIP'],
-    ['src/features/custom/GenericObjectView.tsx', 'specUrn'],
-  ] as const;
-  for (const [file, urn] of views) {
-    const src = read(file);
-    assert.match(src, /onCreate\??: .*\r?\n[\s\S]{0,160}onQuickCreate\?:/, `${file} 声明 onQuickCreate`);
-    assert.match(src, new RegExp(`<ObjectQuickAdd\\s+specUrn=\\{${urn.replace(/[.]/g, '\\.')}\\}`), `${file} 渲染 ObjectQuickAdd`);
-    assert.match(src, /\{quickAdd\}\s*\n\s*<\/ObjectPageShell>/, `${file} quickAdd 常驻内容区底部`);
-    assert.match(src, /onClick=\{handleCreateClick\}/, `${file} 新建按钮聚焦一行输入`);
-  }
-  // Item 136：账单 / 日程 / 联系人迁移 DataView（ObjectPage 薄壳）——内联 QuickAdd 下线（§26.1）
-  for (const [file, label] of [
+    ['src/features/todo/TodoView.tsx', '新建待办'],
+    ['src/features/task/TaskView.tsx', '新建任务'],
+    ['src/features/idea/IdeaView.tsx', '新建灵感'],
+    ['src/features/note/NotesView.tsx', '新建笔记'],
     ['src/features/bill/BillView.tsx', '新建账单'],
     ['src/features/event/EventView.tsx', '新建日程'],
     ['src/features/contact/ContactView.tsx', '新建联系人'],
-  ] as const) {
+    ['src/features/clip/ClipView.tsx', '新建剪藏'],
+    ['src/features/media/MediaView.tsx', '新建视觉'],
+    ['src/features/custom/GenericObjectView.tsx', ''],
+  ] as const;
+  for (const [file, label] of views) {
     const src = read(file);
     assert.match(src, /<ObjectPage/, `${file} 使用 v3 通用对象页壳`);
-    assert.ok(!src.includes('ObjectQuickAdd'), `${file} 不再渲染内联 QuickAdd`);
-    assert.match(src, new RegExp(`createLabel="${label}"`), `${file} 顶栏新建入口保留（打开对象表单弹窗）`);
+    assert.ok(!src.includes('ObjectQuickAdd'), `${file} 不再渲染 ObjectQuickAdd`);
+    assert.ok(!src.includes('QuickAddShell'), `${file} 不再引用 QuickAddShell`);
+    assert.ok(!src.includes('data-object-quick-add'), `${file} 不再有内联输入 DOM 锚点`);
+    assert.ok(!src.includes('handleCreateClick'), `${file} 不再聚焦内联输入`);
+    assert.ok(!/\{quickAdd\}/.test(src), `${file} 无内联 quickAdd 挂载`);
+    assert.match(src, /onCreate/, `${file} 顶栏新建仍打开对象表单弹窗`);
+    assert.match(src, /onQuickCreate\?: /, `${file} 保留可选 onQuickCreate 入参（App 兼容，不渲染）`);
+    if (label) {
+      assert.ok(src.includes(`createLabel="${label}"`), `${file} 顶栏新建文案为 ${label}`);
+    }
+  }
+  // 旧共享原语文件保留（收尾 item 再清理），不经对象页引用
+  for (const file of ['src/features/todo/TodoView.tsx', 'src/features/task/TaskView.tsx', 'src/App.tsx']) {
+    assert.ok(!read(file).includes('ObjectQuickAdd'), `${file} 不引用内联 QuickAdd`);
   }
   // App 只传一个可选回调（最小化改动，不动 dock / 首页）
   assert.match(app, /const quickCreateForType = async \(payload: Record<string, unknown>, tags: string\[\]\) => \{/);

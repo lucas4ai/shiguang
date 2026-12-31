@@ -776,7 +776,7 @@ export function defaultBuiltinViews<T>(
     id: 'gallery',
     name: VIEW_TYPE_LABELS.gallery,
     type: 'gallery',
-    cardSize: 'm',
+    cardSize: schema.defaultCardSize ?? 'm',
   });
   const list = createViewConfig({
     ...base,
