@@ -1,0 +1,2684 @@
+{
+  "script": "verify-v3-typography-cdp.mjs",
+  "generatedAt": "2026-12-31T19:56:45.847Z",
+  "baseUrl": "http://127.0.0.1:4332",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-acc147-data-O68DNC",
+  "summary": {
+    "total": 53,
+    "pass": 45,
+    "fail": 8,
+    "byGroup": {
+      "surfaces": {
+        "pass": 38,
+        "fail": 0
+      },
+      "typography": {
+        "pass": 2,
+        "fail": 5
+      },
+      "roles": {
+        "pass": 4,
+        "fail": 1
+      },
+      "composer": {
+        "pass": 1,
+        "fail": 2
+      }
+    }
+  },
+  "checks": [
+    {
+      "group": "surfaces",
+      "name": "home:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=43 items=20"
+    },
+    {
+      "group": "surfaces",
+      "name": "overview:desktop：对象总览页可达",
+      "ok": true,
+      "detail": "reached=true"
+    },
+    {
+      "group": "surfaces",
+      "name": "overview:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=203 items=10"
+    },
+    {
+      "group": "surfaces",
+      "name": "object:todo:default：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=73 items=21"
+    },
+    {
+      "group": "surfaces",
+      "name": "object:task:default：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=65 items=21"
+    },
+    {
+      "group": "surfaces",
+      "name": "object:idea:default：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=50 items=18"
+    },
+    {
+      "group": "surfaces",
+      "name": "object:note:default：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=55 items=18"
+    },
+    {
+      "group": "surfaces",
+      "name": "object:media:default：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=59 items=19"
+    },
+    {
+      "group": "surfaces",
+      "name": "object:bill:default：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=74 items=21"
+    },
+    {
+      "group": "surfaces",
+      "name": "object:event:default：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=56 items=18"
+    },
+    {
+      "group": "surfaces",
+      "name": "object:contact:default：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=67 items=21"
+    },
+    {
+      "group": "surfaces",
+      "name": "object:clip:default：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=64 items=23"
+    },
+    {
+      "group": "surfaces",
+      "name": "object:custom:default：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=50 items=19"
+    },
+    {
+      "group": "surfaces",
+      "name": "todo:table:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=73 items=21"
+    },
+    {
+      "group": "surfaces",
+      "name": "todo:board:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=64 items=20"
+    },
+    {
+      "group": "surfaces",
+      "name": "todo:gallery:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=70 items=24"
+    },
+    {
+      "group": "surfaces",
+      "name": "todo:list:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=57 items=18"
+    },
+    {
+      "group": "surfaces",
+      "name": "todo:feed:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=55 items=20"
+    },
+    {
+      "group": "surfaces",
+      "name": "todo:timeline:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=55 items=18"
+    },
+    {
+      "group": "surfaces",
+      "name": "overlays:field-config:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=85 items=25"
+    },
+    {
+      "group": "surfaces",
+      "name": "overlays:tab-menu:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=76 items=23"
+    },
+    {
+      "group": "surfaces",
+      "name": "drawer:todo:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=100 items=40"
+    },
+    {
+      "group": "surfaces",
+      "name": "drawer:todo:desktop：详情抽屉打开",
+      "ok": true,
+      "detail": "open=true"
+    },
+    {
+      "group": "surfaces",
+      "name": "note-content:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=63 items=37"
+    },
+    {
+      "group": "surfaces",
+      "name": "note-content:desktop：笔记内容页可达",
+      "ok": true,
+      "detail": "clicked=true katex=[{\"fontSize\":14.84,\"lineHeight\":17.81,\"cls\":\"katex\"},{\"fontSize\":14.84,\"lineHeight\":17.81,\"cls\":\"katex\"}]"
+    },
+    {
+      "group": "surfaces",
+      "name": "calendar:month:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=87 items=12"
+    },
+    {
+      "group": "surfaces",
+      "name": "calendar:week:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=48 items=11"
+    },
+    {
+      "group": "surfaces",
+      "name": "calendar:panel:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=96 items=21"
+    },
+    {
+      "group": "surfaces",
+      "name": "calendar:panel:desktop：日历右栏打开",
+      "ok": true,
+      "detail": "weekClicked=true panelClicked=today panel=true"
+    },
+    {
+      "group": "surfaces",
+      "name": "settings:desktop：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=256 items=65"
+    },
+    {
+      "group": "surfaces",
+      "name": "home:mobile：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=45 items=22"
+    },
+    {
+      "group": "surfaces",
+      "name": "todo:mobile：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=51 items=14"
+    },
+    {
+      "group": "surfaces",
+      "name": "composer-sheet:mobile：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=60 items=19"
+    },
+    {
+      "group": "surfaces",
+      "name": "sheet:todo:mobile：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=78 items=33"
+    },
+    {
+      "group": "surfaces",
+      "name": "note:mobile：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=34 items=16"
+    },
+    {
+      "group": "surfaces",
+      "name": "settings:mobile：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=260 items=67"
+    },
+    {
+      "group": "surfaces",
+      "name": "search:mobile：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=35 items=14"
+    },
+    {
+      "group": "surfaces",
+      "name": "calendar:mobile：表面可达且采集到文本元素",
+      "ok": true,
+      "detail": "elements=113 items=19"
+    },
+    {
+      "group": "typography",
+      "name": "字号集合 ⊆ {11,12,14,16,18,20}",
+      "ok": false,
+      "detail": "note-content:desktop｜E（mi｜14.84/null/400/0｜src/index.css(.katex)） ; note-content:desktop｜=（mo｜14.84/null/400/0｜src/index.css(.katex)） ; note-content:desktop｜E（mord mathnormal｜14.84/17.81/400/0｜src/index.css(.katex)） ; note-content:desktop｜=（mrel｜14.84/17.81/400/0｜src/index.css(.katex)） ; note-content:desktop｜2（mord mtight｜10.39/12.47/400/0｜src/index.css(.katex)）"
+    },
+    {
+      "group": "typography",
+      "name": "字重集合 ⊆ {400,500,600}（品牌 700 白名单）",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "typography",
+      "name": "字距仅大写微标签 0.02em（其余 0）",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "typography",
+      "name": "行高 ⊆ 规范登记表（含日历/Markdown/tag mark 登记例外）",
+      "ok": false,
+      "detail": "home:desktop｜一句话，AI 替你记下、分流、归档…（span｜14/22.75/400/0｜src/features/CaptureComposer.tsx） ; overview:desktop｜验收排版样本笔记（truncate text-body font-medium leading-5 text-ink｜14/20/500/0｜src/components/ObjectOverviewCard.tsx） ; overview:desktop｜Markdown 标题 / 代码 / katex（truncate text-body leading-5 text-ink-secondary｜14/20/400/0｜src/components/ObjectOverviewCard.tsx） ; object:idea:default｜# 验收（truncate｜11/16.8/500/0｜src/components/dataview/DataViewFieldCells.tsx） ; object:note:default｜# 验收（truncate｜11/16.8/500/0｜src/components/dataview/DataViewFieldCells.tsx） ; object:media:default｜# 验收（truncate｜11/16.8/500/0｜src/components/dataview/DataViewGallery.tsx） ; object:bill:default｜# 验收（truncate｜11/16.8/500/0｜src/components/dataview/DataViewFieldCells.tsx） ; object:event:default｜# 验收（truncate｜11/16.8/500/0｜src/components/dataview/DataViewFieldCells.tsx） ; object:contact:default｜近期生日 / 纪念日（font-medium text-accent｜12/20/500/0｜src/(unknown)） ; object:contact:default｜·（min-w-0 leading-5｜12/20/400/0｜src/(unknown)） … 共 42 组"
+    },
+    {
+      "group": "typography",
+      "name": "tag 11/14（桌面）",
+      "ok": false,
+      "detail": "object:idea:default｜# 验收（truncate｜11/16.8/undefined/undefined｜src/components/dataview/DataViewFieldCells.tsx） ; object:note:default｜# 验收（truncate｜11/16.8/undefined/undefined｜src/components/dataview/DataViewFieldCells.tsx） ; object:media:default｜# 验收（truncate｜11/16.8/undefined/undefined｜src/components/dataview/DataViewGallery.tsx） ; object:bill:default｜# 验收（truncate｜11/16.8/undefined/undefined｜src/components/dataview/DataViewFieldCells.tsx） ; object:event:default｜# 验收（truncate｜11/16.8/undefined/undefined｜src/components/dataview/DataViewFieldCells.tsx） ; object:contact:default｜# 验收（truncate｜11/16.8/undefined/undefined｜src/components/dataview/DataViewFieldCells.tsx） … 共 12 组"
+    },
+    {
+      "group": "typography",
+      "name": "tag 11/14（手机不被断点覆盖行高）",
+      "ok": false,
+      "detail": "sheet:todo:mobile｜# 验收（truncate｜11/15.2/undefined/undefined｜src/index.css(.sg-tag)） ; note:mobile｜# 验收（truncate｜11/15.2/undefined/undefined｜src/components/dataview/DataViewFieldCells.tsx） ; note:mobile｜# 验收（truncate｜11/15.2/undefined/undefined｜src/components/dataview/DataViewFieldCells.tsx）"
+    },
+    {
+      "group": "roles",
+      "name": "卡片/列表/看板标题 14/500",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "roles",
+      "name": "表格主列标题 14/500",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "roles",
+      "name": "对象总览卡标题 14/500（卡内不出现 16）",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "roles",
+      "name": "按钮档位：28 高 = 12/17/500；32/34 高 = 14/24/500",
+      "ok": false,
+      "detail": "home:desktop｜（text-ink-secondary｜12/17/400/undefined｜src/features/CaptureComposer.tsx） ; home:desktop｜（text-ink-muted｜12/17/400/undefined｜src/features/CaptureComposer.tsx） ; object:todo:default｜（min-w-0 truncate｜14/24/400/undefined｜src/components/dataview/DataViewToolbar.tsx） ; object:todo:default｜（text-ink-secondary｜12/17/400/undefined｜src/features/CaptureComposer.tsx） ; object:todo:default｜（text-ink-muted｜12/17/400/undefined｜src/features/CaptureComposer.tsx） ; object:task:default｜（min-w-0 truncate｜14/24/400/undefined｜src/components/dataview/DataViewToolbar.tsx） ; object:task:default｜（text-ink-secondary｜12/17/400/undefined｜src/features/CaptureComposer.tsx） ; object:task:default｜（text-ink-muted｜12/17/400/undefined｜src/features/CaptureComposer.tsx） … 共 60 组"
+    },
+    {
+      "group": "composer",
+      "name": "AI 输入框：桌面 14/24（记录页 full + 对象页 bottom）",
+      "ok": false,
+      "detail": "{\"home\":{\"found\":true,\"fontSize\":14,\"lineHeight\":22.75,\"fontWeight\":400,\"placeholderFontSize\":14,\"variant\":\"full\",\"width\":622},\"todo\":{\"found\":true,\"fontSize\":14,\"lineHeight\":22.75,\"fontWeight\":400,\"placeholderFontSize\":14,\"variant\":\"full\",\"width\":1270}}"
+    },
+    {
+      "group": "composer",
+      "name": "AI 输入框：手机 16/24（记录页 full + 对象页 bottom）",
+      "ok": false,
+      "detail": "{\"home\":{\"found\":true,\"fontSize\":16,\"lineHeight\":26,\"fontWeight\":400,\"placeholderFontSize\":16,\"variant\":\"full\",\"width\":340},\"todo\":{\"found\":true,\"fontSize\":16,\"lineHeight\":26,\"fontWeight\":400,\"placeholderFontSize\":16,\"variant\":\"full\",\"width\":348}}"
+    },
+    {
+      "group": "composer",
+      "name": "AI 输入框 placeholder 字号 == 实值字号",
+      "ok": true,
+      "detail": "{\"desktop\":{\"found\":true,\"fontSize\":14,\"lineHeight\":22.75,\"fontWeight\":400,\"placeholderFontSize\":14,\"variant\":\"full\",\"width\":622},\"mobile\":{\"found\":true,\"fontSize\":16,\"lineHeight\":26,\"fontWeight\":400,\"placeholderFontSize\":16,\"variant\":\"full\",\"width\":340}}"
+    },
+    {
+      "group": "roles",
+      "name": "占位符「—」字号/行高 == 同列实值（待办/账单/日程）",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "group": "typography",
+      "name": "katex 绝对档 ∈ 六档（无 em 相对字号）",
+      "ok": false,
+      "detail": "{\"found\":true,\"items\":[{\"fontSize\":14.84,\"lineHeight\":17.81,\"cls\":\"katex\"},{\"fontSize\":14.84,\"lineHeight\":17.81,\"cls\":\"katex\"},{\"fontSize\":14.84,\"lineHeight\":17.81,\"cls\":\"katex\"}],\"bad\":[{\"fontSize\":14.84,\"lineHeight\":17.81,\"cls\":\"katex\"},{\"fontSize\":14.84,\"lineHeight\":17.81,\"cls\":\"katex\"},{\"fontSize\":14.84,\"lineHeight\":17.81,\"cls\":\"katex\"}]}"
+    }
+  ],
+  "shots": [
+    {
+      "name": "typo-home-desktop",
+      "note": "记录页桌面"
+    },
+    {
+      "name": "typo-home-desktop",
+      "note": "记录页桌面"
+    },
+    {
+      "name": "typo-overview-desktop",
+      "note": "对象总览桌面（卡标题 14/500）"
+    },
+    {
+      "name": "typo-overview-desktop",
+      "note": "对象总览桌面（卡标题 14/500）"
+    },
+    {
+      "name": "typo-todo-table-desktop",
+      "note": "待办表格桌面"
+    },
+    {
+      "name": "typo-todo-table-desktop",
+      "note": "待办表格桌面"
+    },
+    {
+      "name": "typo-todo-gallery-desktop",
+      "note": "待办画廊桌面"
+    },
+    {
+      "name": "typo-todo-gallery-desktop",
+      "note": "待办画廊桌面"
+    },
+    {
+      "name": "typo-overlays-field-config",
+      "note": "字段配置 popover"
+    },
+    {
+      "name": "typo-overlays-field-config",
+      "note": "字段配置 popover"
+    },
+    {
+      "name": "typo-overlays-tab-menu",
+      "note": "视图标签菜单"
+    },
+    {
+      "name": "typo-overlays-tab-menu",
+      "note": "视图标签菜单"
+    },
+    {
+      "name": "typo-drawer-todo",
+      "note": "待办详情右栏抽屉"
+    },
+    {
+      "name": "typo-drawer-todo",
+      "note": "待办详情右栏抽屉"
+    },
+    {
+      "name": "typo-note-content-desktop",
+      "note": "笔记内容页 Markdown + katex"
+    },
+    {
+      "name": "typo-note-content-desktop",
+      "note": "笔记内容页 Markdown + katex"
+    },
+    {
+      "name": "typo-calendar-month-desktop",
+      "note": "日历月视图"
+    },
+    {
+      "name": "typo-calendar-month-desktop",
+      "note": "日历月视图"
+    },
+    {
+      "name": "typo-calendar-week-desktop",
+      "note": "日历周视图"
+    },
+    {
+      "name": "typo-calendar-week-desktop",
+      "note": "日历周视图"
+    },
+    {
+      "name": "typo-calendar-panel-desktop",
+      "note": "日历右栏当日详情"
+    },
+    {
+      "name": "typo-calendar-panel-desktop",
+      "note": "日历右栏当日详情"
+    },
+    {
+      "name": "typo-settings-desktop",
+      "note": "设置页桌面"
+    },
+    {
+      "name": "typo-settings-desktop",
+      "note": "设置页桌面"
+    },
+    {
+      "name": "typo-home-mobile",
+      "note": "记录页移动 390"
+    },
+    {
+      "name": "typo-home-mobile",
+      "note": "记录页移动 390"
+    },
+    {
+      "name": "typo-todo-mobile",
+      "note": "待办移动 390（卡片）"
+    },
+    {
+      "name": "typo-todo-mobile",
+      "note": "待办移动 390（卡片）"
+    },
+    {
+      "name": "typo-mobile-composer-sheet",
+      "note": "移动 AI 输入 Sheet"
+    },
+    {
+      "name": "typo-mobile-composer-sheet",
+      "note": "移动 AI 输入 Sheet"
+    },
+    {
+      "name": "typo-mobile-sheet",
+      "note": "移动详情 Sheet"
+    },
+    {
+      "name": "typo-mobile-sheet",
+      "note": "移动详情 Sheet"
+    },
+    {
+      "name": "typo-settings-mobile",
+      "note": "设置页移动 390"
+    },
+    {
+      "name": "typo-settings-mobile",
+      "note": "设置页移动 390"
+    },
+    {
+      "name": "typo-final",
+      "note": "字体扫描收尾"
+    },
+    {
+      "name": "typo-final",
+      "note": "字体扫描收尾"
+    }
+  ],
+  "seed": {
+    "created": 33,
+    "customSpec": "urn:shiguang:object:custom:booklist:1",
+    "noteMarkdown": "# 验收排版样本\n\n正文段落 14/24：AI 与本地优先笔记的排版统一验证，包含行内 `code` 与公式 $E = mc^2$。\n\n## 二级标题\n\n- 列表项一：code 12/18\n- 列表项二：公式块 $$\\int_0^1 x^2 dx = \\frac{1}{3}$$\n\n```js\nconst sum = (a, b) => a + b;\nconsole.log(sum(1, 2));\n```\n\n> 引用段落用于检查 Markdown 行高登记。\n\n| 列 | 值 |\n| --- | --- |\n| A | 1 |\n\n![示意图](https://example.invalid/demo.png)\n\n图注：图片说明 12/18。",
+    "keyPoints": [
+      "第一条要点：剪藏摘录主句",
+      "第二条要点：alpha-keypoint-02 可搜",
+      "第三条要点：beta-keypoint-03 可搜",
+      "第四条要点：gamma-keypoint-04 可搜",
+      "第五条要点：delta-keypoint-05 可搜",
+      "第六条要点：epsilon-keypoint-06 可搜",
+      "第七条要点：zeta-keypoint-07 可搜",
+      "第八条要点：eta-keypoint-08 可搜",
+      "第九条要点：theta-keypoint-09 可搜",
+      "第十条要点：iota-keypoint-10 可搜"
+    ]
+  },
+  "scansSummary": {
+    "home:desktop": {
+      "elementCount": 43,
+      "items": 20,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "记录页桌面（含 AI composer）"
+    },
+    "overview:desktop": {
+      "elementCount": 203,
+      "items": 10,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "对象总览桌面"
+    },
+    "object:todo:default": {
+      "elementCount": 73,
+      "items": 21,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "待办 默认视图 + 页头"
+    },
+    "object:task:default": {
+      "elementCount": 65,
+      "items": 21,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "任务 默认视图 + 页头"
+    },
+    "object:idea:default": {
+      "elementCount": 50,
+      "items": 18,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "灵感 默认视图 + 页头"
+    },
+    "object:note:default": {
+      "elementCount": 55,
+      "items": 18,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "笔记 默认视图 + 页头"
+    },
+    "object:media:default": {
+      "elementCount": 59,
+      "items": 19,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "视觉 默认视图 + 页头"
+    },
+    "object:bill:default": {
+      "elementCount": 74,
+      "items": 21,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "账单 默认视图 + 页头"
+    },
+    "object:event:default": {
+      "elementCount": 56,
+      "items": 18,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "日程 默认视图 + 页头"
+    },
+    "object:contact:default": {
+      "elementCount": 67,
+      "items": 21,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "联系人 默认视图 + 页头"
+    },
+    "object:clip:default": {
+      "elementCount": 64,
+      "items": 23,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "剪藏 默认视图 + 页头"
+    },
+    "object:custom:default": {
+      "elementCount": 50,
+      "items": 19,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "书单 默认视图 + 页头"
+    },
+    "todo:table:desktop": {
+      "elementCount": 73,
+      "items": 21,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "待办 table 视图"
+    },
+    "todo:board:desktop": {
+      "elementCount": 64,
+      "items": 20,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "待办 board 视图"
+    },
+    "todo:gallery:desktop": {
+      "elementCount": 70,
+      "items": 24,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "待办 gallery 视图"
+    },
+    "todo:list:desktop": {
+      "elementCount": 57,
+      "items": 18,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "待办 list 视图"
+    },
+    "todo:feed:desktop": {
+      "elementCount": 55,
+      "items": 20,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "待办 feed 视图"
+    },
+    "todo:timeline:desktop": {
+      "elementCount": 55,
+      "items": 18,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "待办 timeline 视图"
+    },
+    "overlays:field-config:desktop": {
+      "elementCount": 85,
+      "items": 25,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "字段配置 popover"
+    },
+    "overlays:tab-menu:desktop": {
+      "elementCount": 76,
+      "items": 23,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "视图标签菜单"
+    },
+    "drawer:todo:desktop": {
+      "elementCount": 100,
+      "items": 40,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "待办详情右栏抽屉"
+    },
+    "note-content:desktop": {
+      "elementCount": 63,
+      "items": 37,
+      "fontFamilies": [
+        "Inter",
+        "SFMono-Regular",
+        "math",
+        "KaTeX_Math",
+        "KaTeX_Main"
+      ],
+      "note": "笔记内容页（Markdown 含 code/katex）"
+    },
+    "calendar:month:desktop": {
+      "elementCount": 87,
+      "items": 12,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "日历月视图"
+    },
+    "calendar:week:desktop": {
+      "elementCount": 48,
+      "items": 11,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "日历周视图"
+    },
+    "calendar:panel:desktop": {
+      "elementCount": 96,
+      "items": 21,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "日历右栏当日详情"
+    },
+    "settings:desktop": {
+      "elementCount": 256,
+      "items": 65,
+      "fontFamilies": [
+        "Inter",
+        "SFMono-Regular"
+      ],
+      "note": "设置页桌面"
+    },
+    "home:mobile": {
+      "elementCount": 45,
+      "items": 22,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "记录页移动（含底部 Tab + composer）"
+    },
+    "todo:mobile": {
+      "elementCount": 51,
+      "items": 14,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "待办移动卡片 + 工具条 + 底部 composer"
+    },
+    "composer-sheet:mobile": {
+      "elementCount": 60,
+      "items": 19,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "移动 AI 输入 Sheet（bottom 变体）"
+    },
+    "sheet:todo:mobile": {
+      "elementCount": 78,
+      "items": 33,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "移动详情 Sheet"
+    },
+    "note:mobile": {
+      "elementCount": 34,
+      "items": 16,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "笔记移动列表（tag 行高）"
+    },
+    "settings:mobile": {
+      "elementCount": 260,
+      "items": 67,
+      "fontFamilies": [
+        "Inter",
+        "SFMono-Regular"
+      ],
+      "note": "设置页移动"
+    },
+    "search:mobile": {
+      "elementCount": 35,
+      "items": 14,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "移动检索页 + 搜索框"
+    },
+    "calendar:mobile": {
+      "elementCount": 113,
+      "items": 19,
+      "fontFamilies": [
+        "Inter"
+      ],
+      "note": "移动日历"
+    }
+  },
+  "violations": {
+    "badSize": [
+      {
+        "surface": "note-content:desktop",
+        "text": "E",
+        "samples": [
+          "E",
+          "m",
+          "c"
+        ],
+        "count": 3,
+        "selector": "mi",
+        "cls": "",
+        "sourceGuess": "src/index.css(.katex)",
+        "ctxKey": "md,katex",
+        "fontSize": 14.84,
+        "lineHeight": null,
+        "fontWeight": 400,
+        "letterSpacing": 0
+      },
+      {
+        "surface": "note-content:desktop",
+        "text": "=",
+        "samples": [
+          "="
+        ],
+        "count": 1,
+        "selector": "mo",
+        "cls": "",
+        "sourceGuess": "src/index.css(.katex)",
+        "ctxKey": "md,katex",
+        "fontSize": 14.84,
+        "lineHeight": null,
+        "fontWeight": 400,
+        "letterSpacing": 0
+      },
+      {
+        "surface": "note-content:desktop",
+        "text": "E",
+        "samples": [
+          "E",
+          "m",
+          "c"
+        ],
+        "count": 3,
+        "selector": "span.mord.mathnormal",
+        "cls": "mord mathnormal",
+        "sourceGuess": "src/index.css(.katex)",
+        "ctxKey": "md,katex",
+        "fontSize": 14.84,
+        "lineHeight": 17.81,
+        "fontWeight": 400,
+        "letterSpacing": 0
+      },
+      {
+        "surface": "note-content:desktop",
+        "text": "=",
+        "samples": [
+          "="
+        ],
+        "count": 1,
+        "selector": "span.mrel",
+        "cls": "mrel",
+        "sourceGuess": "src/index.css(.katex)",
+        "ctxKey": "md,katex",
+        "fontSize": 14.84,
+        "lineHeight": 17.81,
+        "fontWeight": 400,
+        "letterSpacing": 0
+      },
+      {
+        "surface": "note-content:desktop",
+        "text": "2",
+        "samples": [
+          "2"
+        ],
+        "count": 1,
+        "selector": "span.mord.mtight",
+        "cls": "mord mtight",
+        "sourceGuess": "src/index.css(.katex)",
+        "ctxKey": "md,katex",
+        "fontSize": 10.39,
+        "lineHeight": 12.47,
+        "fontWeight": 400,
+        "letterSpacing": 0
+      }
+    ],
+    "badWeight": [],
+    "badSpacing": [],
+    "badLineHeight": [
+      {
+        "surface": "home:desktop",
+        "text": "一句话，AI 替你记下、分流、归档…",
+        "samples": [
+          "一句话，AI 替你记下、分流、归档…"
+        ],
+        "count": 1,
+        "selector": "span",
+        "cls": "",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "ctxKey": "composer",
+        "fontSize": 14,
+        "lineHeight": 22.75,
+        "fontWeight": 400,
+        "letterSpacing": 0,
+        "allowed": [
+          24,
+          23.8,
+          21,
+          21.7
+        ],
+        "issue": "lineHeight 22.75 not in [24, 23.8, 21, 21.7]"
+      },
+      {
+        "surface": "overview:desktop",
+        "text": "验收排版样本笔记",
+        "samples": [
+          "验收排版样本笔记",
+          "排队中的任务",
+          "验收基线：整理默认视图集合"
+        ],
+        "count": 33,
+        "selector": "h3[data-overview-title].truncate.text-body.font-medium",
+        "cls": "truncate text-body font-medium leading-5 text-ink",
+        "sourceGuess": "src/components/ObjectOverviewCard.tsx",
+        "ctxKey": "ov",
+        "fontSize": 14,
+        "lineHeight": 20,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          24,
+          23.8,
+          21,
+          21.7
+        ],
+        "issue": "lineHeight 20 not in [24, 23.8, 21, 21.7]"
+      },
+      {
+        "surface": "overview:desktop",
+        "text": "Markdown 标题 / 代码 / katex",
+        "samples": [
+          "Markdown 标题 / 代码 / katex",
+          "运行中。",
+          "待办备注：逾期红 + 标签默认可见。"
+        ],
+        "count": 28,
+        "selector": "p[data-overview-summary].truncate.text-body.leading-5",
+        "cls": "truncate text-body leading-5 text-ink-secondary",
+        "sourceGuess": "src/components/ObjectOverviewCard.tsx",
+        "ctxKey": "ov",
+        "fontSize": 14,
+        "lineHeight": 20,
+        "fontWeight": 400,
+        "letterSpacing": 0,
+        "allowed": [
+          24,
+          23.8,
+          21,
+          21.7
+        ],
+        "issue": "lineHeight 20 not in [24, 23.8, 21, 21.7]"
+      },
+      {
+        "surface": "object:idea:default",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# 灵感"
+        ],
+        "count": 4,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewFieldCells.tsx",
+        "ctxKey": "tag",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "object:note:default",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# 排版"
+        ],
+        "count": 4,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewFieldCells.tsx",
+        "ctxKey": "tag",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "object:media:default",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# 视觉"
+        ],
+        "count": 5,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewGallery.tsx",
+        "ctxKey": "tag,btn218",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "object:bill:default",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# 账单"
+        ],
+        "count": 8,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewFieldCells.tsx",
+        "ctxKey": "tag",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "object:event:default",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# 日程"
+        ],
+        "count": 5,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewFieldCells.tsx",
+        "ctxKey": "tag",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "object:contact:default",
+        "text": "近期生日 / 纪念日",
+        "samples": [
+          "近期生日 / 纪念日"
+        ],
+        "count": 1,
+        "selector": "span.font-medium.text-accent",
+        "cls": "font-medium text-accent",
+        "sourceGuess": "src/(unknown)",
+        "ctxKey": "",
+        "fontSize": 12,
+        "lineHeight": 20,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 20 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "object:contact:default",
+        "text": "·",
+        "samples": [
+          "·"
+        ],
+        "count": 1,
+        "selector": "span.min-w-0.leading-5",
+        "cls": "min-w-0 leading-5",
+        "sourceGuess": "src/(unknown)",
+        "ctxKey": "",
+        "fontSize": 12,
+        "lineHeight": 20,
+        "fontWeight": 400,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 20 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "object:contact:default",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# 我",
+          "# 同事"
+        ],
+        "count": 6,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewFieldCells.tsx",
+        "ctxKey": "tag",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "object:clip:default",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# 剪藏"
+        ],
+        "count": 4,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewFieldCells.tsx",
+        "ctxKey": "tag",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "object:custom:default",
+        "text": "# 认知",
+        "samples": [
+          "# 认知",
+          "# 设计",
+          "# 文学"
+        ],
+        "count": 3,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewFieldCells.tsx",
+        "ctxKey": "tag",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "todo:gallery:desktop",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# viewset",
+          "# group"
+        ],
+        "count": 4,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewGallery.tsx",
+        "ctxKey": "tag,btn256",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "todo:gallery:desktop",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# done",
+          "# open"
+        ],
+        "count": 6,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewGallery.tsx",
+        "ctxKey": "tag,btn224",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "drawer:todo:desktop",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# viewset"
+        ],
+        "count": 2,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/index.css(.sg-tag)",
+        "ctxKey": "tag",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "note-content:desktop",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# 排版"
+        ],
+        "count": 2,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/index.css(.sg-tag)",
+        "ctxKey": "tag",
+        "fontSize": 11,
+        "lineHeight": 16.8,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 16.8 not in [14, 11]"
+      },
+      {
+        "surface": "note-content:desktop",
+        "text": "E",
+        "samples": [
+          "E",
+          "m",
+          "c"
+        ],
+        "count": 3,
+        "selector": "mi",
+        "cls": "",
+        "sourceGuess": "src/index.css(.katex)",
+        "ctxKey": "md,katex",
+        "fontSize": 14.84,
+        "lineHeight": null,
+        "fontWeight": 400,
+        "letterSpacing": 0,
+        "allowed": [],
+        "issue": "line-height: normal"
+      },
+      {
+        "surface": "note-content:desktop",
+        "text": "=",
+        "samples": [
+          "="
+        ],
+        "count": 1,
+        "selector": "mo",
+        "cls": "",
+        "sourceGuess": "src/index.css(.katex)",
+        "ctxKey": "md,katex",
+        "fontSize": 14.84,
+        "lineHeight": null,
+        "fontWeight": 400,
+        "letterSpacing": 0,
+        "allowed": [],
+        "issue": "line-height: normal"
+      },
+      {
+        "surface": "note-content:desktop",
+        "text": "2",
+        "samples": [
+          "2"
+        ],
+        "count": 1,
+        "selector": "mn",
+        "cls": "",
+        "sourceGuess": "src/index.css(.katex)",
+        "ctxKey": "md,katex",
+        "fontSize": 10.83,
+        "lineHeight": null,
+        "fontWeight": 400,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "line-height: normal"
+      },
+      {
+        "surface": "calendar:week:desktop",
+        "text": "今天的设计评审",
+        "samples": [
+          "今天的设计评审"
+        ],
+        "count": 1,
+        "selector": "span.sg-week-block__title.min-w-0.flex-1",
+        "cls": "sg-week-block__title min-w-0 flex-1 line-clamp-2 break-words",
+        "sourceGuess": "src/index.css(.sg-calendar)/src/features/calendar/Calendar.tsx",
+        "ctxKey": "btn72,cal",
+        "fontSize": 14,
+        "lineHeight": 18.2,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          24,
+          23.8,
+          21,
+          21.7
+        ],
+        "issue": "lineHeight 18.2 not in [24, 23.8, 21, 21.7]"
+      },
+      {
+        "surface": "home:mobile",
+        "text": "一句话，AI 替你记下、分流、归档…",
+        "samples": [
+          "一句话，AI 替你记下、分流、归档…"
+        ],
+        "count": 1,
+        "selector": "span",
+        "cls": "",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "ctxKey": "composer",
+        "fontSize": 16,
+        "lineHeight": 26,
+        "fontWeight": 400,
+        "letterSpacing": 0,
+        "allowed": [
+          24,
+          22.4,
+          23.2,
+          21.6
+        ],
+        "issue": "lineHeight 26 not in [24, 22.4, 23.2, 21.6]"
+      },
+      {
+        "surface": "home:mobile",
+        "text": "记录",
+        "samples": [
+          "记录"
+        ],
+        "count": 1,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 600,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "home:mobile",
+        "text": "检索",
+        "samples": [
+          "检索",
+          "日历",
+          "对象"
+        ],
+        "count": 3,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "todo:mobile",
+        "text": "记录",
+        "samples": [
+          "记录",
+          "检索",
+          "日历"
+        ],
+        "count": 3,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "todo:mobile",
+        "text": "待办",
+        "samples": [
+          "待办"
+        ],
+        "count": 1,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 600,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "composer-sheet:mobile",
+        "text": "记录",
+        "samples": [
+          "记录",
+          "检索",
+          "日历"
+        ],
+        "count": 3,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "composer-sheet:mobile",
+        "text": "待办",
+        "samples": [
+          "待办"
+        ],
+        "count": 1,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 600,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "sheet:todo:mobile",
+        "text": "记录",
+        "samples": [
+          "记录",
+          "检索",
+          "日历"
+        ],
+        "count": 3,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "sheet:todo:mobile",
+        "text": "待办",
+        "samples": [
+          "待办"
+        ],
+        "count": 1,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 600,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "sheet:todo:mobile",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# viewset"
+        ],
+        "count": 2,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/index.css(.sg-tag)",
+        "ctxKey": "tag",
+        "fontSize": 11,
+        "lineHeight": 15.2,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 15.2 not in [14, 11]"
+      },
+      {
+        "surface": "note:mobile",
+        "text": "# 验收",
+        "samples": [
+          "# 验收",
+          "# 排版"
+        ],
+        "count": 2,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewFieldCells.tsx",
+        "ctxKey": "tag,btn103",
+        "fontSize": 11,
+        "lineHeight": 15.2,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 15.2 not in [14, 11]"
+      },
+      {
+        "surface": "note:mobile",
+        "text": "# 验收",
+        "samples": [
+          "# 验收"
+        ],
+        "count": 2,
+        "selector": "span.truncate",
+        "cls": "truncate",
+        "sourceGuess": "src/components/dataview/DataViewFieldCells.tsx",
+        "ctxKey": "tag,btn61",
+        "fontSize": 11,
+        "lineHeight": 15.2,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          14,
+          11
+        ],
+        "issue": "lineHeight 15.2 not in [14, 11]"
+      },
+      {
+        "surface": "note:mobile",
+        "text": "记录",
+        "samples": [
+          "记录",
+          "检索",
+          "日历"
+        ],
+        "count": 3,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "note:mobile",
+        "text": "笔记",
+        "samples": [
+          "笔记"
+        ],
+        "count": 1,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 600,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "settings:mobile",
+        "text": "按账单（bill）处理，不要拆成待办：补充 du",
+        "samples": [
+          "按账单（bill）处理，不要拆成待办：补充 du",
+          "按待办（todo）处理：title 用动词短语（",
+          "金额相关内容按账单（bill）处理：抽取 amo"
+        ],
+        "count": 10,
+        "selector": "textarea.w-full.resize-y.rounded-md",
+        "cls": "w-full resize-y rounded-md border border-line bg-surface px-2.5 py-1.5 text-label text-ink focus",
+        "sourceGuess": "src/features/settings/SettingsView.tsx",
+        "ctxKey": "",
+        "fontSize": 16,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "letterSpacing": 0,
+        "allowed": [
+          24,
+          22.4,
+          23.2,
+          21.6
+        ],
+        "issue": "lineHeight 17 not in [24, 22.4, 23.2, 21.6]"
+      },
+      {
+        "surface": "settings:mobile",
+        "text": "记录",
+        "samples": [
+          "记录",
+          "检索",
+          "日历"
+        ],
+        "count": 3,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "settings:mobile",
+        "text": "对象",
+        "samples": [
+          "对象"
+        ],
+        "count": 1,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 600,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "search:mobile",
+        "text": "记录",
+        "samples": [
+          "记录",
+          "日历",
+          "对象"
+        ],
+        "count": 3,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "search:mobile",
+        "text": "检索",
+        "samples": [
+          "检索"
+        ],
+        "count": 1,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 600,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "calendar:mobile",
+        "text": "记录",
+        "samples": [
+          "记录",
+          "检索",
+          "对象"
+        ],
+        "count": 3,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 500,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      },
+      {
+        "surface": "calendar:mobile",
+        "text": "日历",
+        "samples": [
+          "日历"
+        ],
+        "count": 1,
+        "selector": "span.max-w-full.truncate.leading-none",
+        "cls": "max-w-full truncate leading-none",
+        "sourceGuess": "src/components/MobileTabBar.tsx",
+        "ctxKey": "btn40,tabItem",
+        "fontSize": 12,
+        "lineHeight": 14,
+        "fontWeight": 600,
+        "letterSpacing": 0,
+        "allowed": [
+          17,
+          16.8,
+          16.2,
+          13.2,
+          18,
+          19.2
+        ],
+        "issue": "lineHeight 14 not in [17, 16.8, 16.2, 13.2, 18, 19.2]"
+      }
+    ],
+    "cardTitle": [],
+    "tableTitle": [],
+    "overviewBad": [],
+    "buttonBad": [
+      {
+        "surface": "home:desktop",
+        "buttonH": 28,
+        "text": "记一笔账单：",
+        "count": 4,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "home:desktop",
+        "buttonH": 28,
+        "text": "把这笔支出记下来",
+        "count": 4,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:todo:default",
+        "buttonH": 32,
+        "text": "全部优先级",
+        "count": 1,
+        "cls": "min-w-0 truncate",
+        "sourceGuess": "src/components/dataview/DataViewToolbar.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "32/34 高按钮 = 14/24/500"
+      },
+      {
+        "surface": "object:todo:default",
+        "buttonH": 28,
+        "text": "新建待办：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:todo:default",
+        "buttonH": 28,
+        "text": "整理本周要完成的事项",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:task:default",
+        "buttonH": 32,
+        "text": "全部权限",
+        "count": 1,
+        "cls": "min-w-0 truncate",
+        "sourceGuess": "src/components/dataview/DataViewToolbar.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "32/34 高按钮 = 14/24/500"
+      },
+      {
+        "surface": "object:task:default",
+        "buttonH": 28,
+        "text": "新建任务：",
+        "count": 2,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:task:default",
+        "buttonH": 28,
+        "text": "把这件事交给助理执行",
+        "count": 2,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:idea:default",
+        "buttonH": 28,
+        "text": "记录灵感：",
+        "count": 2,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:idea:default",
+        "buttonH": 28,
+        "text": "抓住一闪而过的念头",
+        "count": 2,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:note:default",
+        "buttonH": 28,
+        "text": "新建笔记：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:note:default",
+        "buttonH": 28,
+        "text": "记录一段完整的想法",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:media:default",
+        "buttonH": 28,
+        "text": "新建视觉：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:media:default",
+        "buttonH": 28,
+        "text": "记下照片或白板里的内容",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:bill:default",
+        "buttonH": 28,
+        "text": "新建账单：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:bill:default",
+        "buttonH": 28,
+        "text": "记录一笔固定订阅支出",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:event:default",
+        "buttonH": 28,
+        "text": "新建日程：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:event:default",
+        "buttonH": 28,
+        "text": "明天下午 3 点开会",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:contact:default",
+        "buttonH": 28,
+        "text": "新建联系人：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:contact:default",
+        "buttonH": 28,
+        "text": "记下姓名、电话与关系",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:clip:default",
+        "buttonH": 28,
+        "text": "剪藏链接：",
+        "count": 2,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:clip:default",
+        "buttonH": 28,
+        "text": "把这篇好文章收藏起来",
+        "count": 2,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:custom:default",
+        "buttonH": 28,
+        "text": "新增记录：",
+        "count": 1,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "object:custom:default",
+        "buttonH": 28,
+        "text": "给这个对象添加一条内容",
+        "count": 1,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:table:desktop",
+        "buttonH": 32,
+        "text": "全部优先级",
+        "count": 1,
+        "cls": "min-w-0 truncate",
+        "sourceGuess": "src/components/dataview/DataViewToolbar.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "32/34 高按钮 = 14/24/500"
+      },
+      {
+        "surface": "todo:table:desktop",
+        "buttonH": 28,
+        "text": "新建待办：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:table:desktop",
+        "buttonH": 28,
+        "text": "整理本周要完成的事项",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:board:desktop",
+        "buttonH": 32,
+        "text": "全部优先级",
+        "count": 1,
+        "cls": "min-w-0 truncate",
+        "sourceGuess": "src/components/dataview/DataViewToolbar.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "32/34 高按钮 = 14/24/500"
+      },
+      {
+        "surface": "todo:board:desktop",
+        "buttonH": 28,
+        "text": "新建待办：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:board:desktop",
+        "buttonH": 28,
+        "text": "整理本周要完成的事项",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:gallery:desktop",
+        "buttonH": 32,
+        "text": "全部优先级",
+        "count": 1,
+        "cls": "min-w-0 truncate",
+        "sourceGuess": "src/components/dataview/DataViewToolbar.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "32/34 高按钮 = 14/24/500"
+      },
+      {
+        "surface": "todo:gallery:desktop",
+        "buttonH": 28,
+        "text": "新建待办：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:gallery:desktop",
+        "buttonH": 28,
+        "text": "整理本周要完成的事项",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:list:desktop",
+        "buttonH": 32,
+        "text": "全部优先级",
+        "count": 1,
+        "cls": "min-w-0 truncate",
+        "sourceGuess": "src/components/dataview/DataViewToolbar.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "32/34 高按钮 = 14/24/500"
+      },
+      {
+        "surface": "todo:list:desktop",
+        "buttonH": 28,
+        "text": "新建待办：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:list:desktop",
+        "buttonH": 28,
+        "text": "整理本周要完成的事项",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:feed:desktop",
+        "buttonH": 32,
+        "text": "全部优先级",
+        "count": 1,
+        "cls": "min-w-0 truncate",
+        "sourceGuess": "src/components/dataview/DataViewToolbar.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "32/34 高按钮 = 14/24/500"
+      },
+      {
+        "surface": "todo:feed:desktop",
+        "buttonH": 28,
+        "text": "新建待办：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:feed:desktop",
+        "buttonH": 28,
+        "text": "整理本周要完成的事项",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:timeline:desktop",
+        "buttonH": 32,
+        "text": "全部优先级",
+        "count": 1,
+        "cls": "min-w-0 truncate",
+        "sourceGuess": "src/components/dataview/DataViewToolbar.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "32/34 高按钮 = 14/24/500"
+      },
+      {
+        "surface": "todo:timeline:desktop",
+        "buttonH": 28,
+        "text": "新建待办：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "todo:timeline:desktop",
+        "buttonH": 28,
+        "text": "整理本周要完成的事项",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "overlays:field-config:desktop",
+        "buttonH": 32,
+        "text": "全部优先级",
+        "count": 1,
+        "cls": "min-w-0 truncate",
+        "sourceGuess": "src/components/dataview/DataViewToolbar.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "32/34 高按钮 = 14/24/500"
+      },
+      {
+        "surface": "overlays:field-config:desktop",
+        "buttonH": 28,
+        "text": "新建待办：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "overlays:field-config:desktop",
+        "buttonH": 28,
+        "text": "整理本周要完成的事项",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "overlays:tab-menu:desktop",
+        "buttonH": 32,
+        "text": "全部优先级",
+        "count": 1,
+        "cls": "min-w-0 truncate",
+        "sourceGuess": "src/components/dataview/DataViewToolbar.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "32/34 高按钮 = 14/24/500"
+      },
+      {
+        "surface": "overlays:tab-menu:desktop",
+        "buttonH": 28,
+        "text": "新建待办：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "overlays:tab-menu:desktop",
+        "buttonH": 28,
+        "text": "整理本周要完成的事项",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "drawer:todo:desktop",
+        "buttonH": 32,
+        "text": "全部优先级",
+        "count": 1,
+        "cls": "min-w-0 truncate",
+        "sourceGuess": "src/components/dataview/DataViewToolbar.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "32/34 高按钮 = 14/24/500"
+      },
+      {
+        "surface": "drawer:todo:desktop",
+        "buttonH": 28,
+        "text": "新建待办：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "drawer:todo:desktop",
+        "buttonH": 28,
+        "text": "整理本周要完成的事项",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "drawer:todo:desktop",
+        "buttonH": 27,
+        "text": "改规则",
+        "count": 1,
+        "cls": "inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-label text-ink-secon",
+        "sourceGuess": "src/(unknown)",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "note-content:desktop",
+        "buttonH": 28,
+        "text": "追加备注：",
+        "count": 3,
+        "cls": "text-ink-secondary",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "note-content:desktop",
+        "buttonH": 28,
+        "text": "补充一条说明或进展",
+        "count": 3,
+        "cls": "text-ink-muted",
+        "sourceGuess": "src/features/CaptureComposer.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "settings:desktop",
+        "buttonH": 28,
+        "text": "重置示例数据",
+        "count": 1,
+        "cls": "sg-settings-btn inline-flex items-center gap-1.5 rounded text-label text-ink-muted transition-co",
+        "sourceGuess": "src/features/settings/SettingsView.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "settings:desktop",
+        "buttonH": 28,
+        "text": "刷新状态",
+        "count": 1,
+        "cls": "inline-flex items-center gap-1 rounded text-label text-ink-muted hover:text-ink transition-color",
+        "sourceGuess": "src/features/settings/SettingsView.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "settings:desktop",
+        "buttonH": 28,
+        "text": "检测",
+        "count": 5,
+        "cls": "inline-flex min-h-6 items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1 text",
+        "sourceGuess": "src/features/settings/SettingsView.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "settings:desktop",
+        "buttonH": 28,
+        "text": "清空全部",
+        "count": 1,
+        "cls": "ml-auto inline-flex min-h-6 items-center gap-1.5 rounded text-label text-ink-muted hover:text-re",
+        "sourceGuess": "src/features/settings/SettingsView.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "settings:desktop",
+        "buttonH": 28,
+        "text": "删除",
+        "count": 10,
+        "cls": "inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-ink-muted hover:text-red-600",
+        "sourceGuess": "src/features/settings/SettingsView.tsx",
+        "fontSize": 12,
+        "lineHeight": 17,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      },
+      {
+        "surface": "settings:desktop",
+        "buttonH": 28,
+        "text": "⨯",
+        "count": 1,
+        "cls": "rounded-md p-1.5 text-ink-muted hover:text-red-600 hover:bg-surface-muted disabled:opacity-30",
+        "sourceGuess": "src/features/settings/SettingsView.tsx",
+        "fontSize": 14,
+        "lineHeight": 24,
+        "fontWeight": 400,
+        "expected": "28 高按钮 = 12/17/500"
+      }
+    ]
+  },
+  "composer": {
+    "homeDesktop": {
+      "found": true,
+      "fontSize": 14,
+      "lineHeight": 22.75,
+      "fontWeight": 400,
+      "placeholderFontSize": 14,
+      "variant": "full",
+      "width": 622
+    },
+    "todoDesktop": {
+      "found": true,
+      "fontSize": 14,
+      "lineHeight": 22.75,
+      "fontWeight": 400,
+      "placeholderFontSize": 14,
+      "variant": "full",
+      "width": 1270
+    },
+    "homeMobile": {
+      "found": true,
+      "fontSize": 16,
+      "lineHeight": 26,
+      "fontWeight": 400,
+      "placeholderFontSize": 16,
+      "variant": "full",
+      "width": 340
+    },
+    "todoMobile": {
+      "found": true,
+      "fontSize": 16,
+      "lineHeight": 26,
+      "fontWeight": 400,
+      "placeholderFontSize": 16,
+      "variant": "full",
+      "width": 348
+    }
+  },
+  "katex": {
+    "found": true,
+    "count": 3,
+    "items": [
+      {
+        "fontSize": 14.84,
+        "lineHeight": 17.81,
+        "cls": "katex"
+      },
+      {
+        "fontSize": 14.84,
+        "lineHeight": 17.81,
+        "cls": "katex"
+      },
+      {
+        "fontSize": 14.84,
+        "lineHeight": 17.81,
+        "cls": "katex"
+      }
+    ]
+  },
+  "placeholder": {
+    "todo": {
+      "mismatch": [],
+      "columnCount": 9
+    },
+    "bill": {
+      "mismatch": [],
+      "columnCount": 21
+    },
+    "event": {
+      "mismatch": [],
+      "columnCount": 34
+    }
+  }
+}

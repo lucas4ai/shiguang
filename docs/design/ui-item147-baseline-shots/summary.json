@@ -1,0 +1,132 @@
+{
+  "generatedAt": "2026-12-31T20:01:42.793Z",
+  "mode": "fail-baseline",
+  "total": 475,
+  "pass": 182,
+  "fail": 293,
+  "scripts": [
+    {
+      "key": "viewset",
+      "script": "node scripts/verify-v3-viewset-cdp.mjs --out docs/design/ui-item147-baseline-shots/viewset --fail-baseline",
+      "summary": {
+        "total": 81,
+        "pass": 36,
+        "fail": 45,
+        "byGroup": {
+          "defaults": {
+            "pass": 21,
+            "fail": 34
+          },
+          "manage": {
+            "pass": 9,
+            "fail": 4
+          },
+          "migration": {
+            "pass": 6,
+            "fail": 7
+          }
+        }
+      }
+    },
+    {
+      "key": "fields",
+      "script": "node scripts/verify-v3-fields-cdp.mjs --out docs/design/ui-item147-baseline-shots/fields --fail-baseline",
+      "summary": {
+        "total": 52,
+        "pass": 22,
+        "fail": 30,
+        "byGroup": {
+          "fields": {
+            "pass": 13,
+            "fail": 14
+          },
+          "search": {
+            "pass": 6,
+            "fail": 12
+          },
+          "aliases": {
+            "pass": 3,
+            "fail": 4
+          }
+        }
+      }
+    },
+    {
+      "key": "group",
+      "script": "node scripts/verify-v3-group-cdp.mjs --out docs/design/ui-item147-baseline-shots/group --fail-baseline",
+      "summary": {
+        "total": 47,
+        "pass": 22,
+        "fail": 25,
+        "byGroup": {
+          "group": {
+            "pass": 22,
+            "fail": 17
+          },
+          "collapse": {
+            "pass": 0,
+            "fail": 4
+          },
+          "mobile": {
+            "pass": 0,
+            "fail": 2
+          },
+          "unsupported": {
+            "pass": 0,
+            "fail": 2
+          }
+        }
+      }
+    },
+    {
+      "key": "align",
+      "script": "node scripts/verify-v3-align-cdp.mjs --out docs/design/ui-item147-baseline-shots/align --fail-baseline",
+      "summary": {
+        "total": 242,
+        "pass": 57,
+        "fail": 185,
+        "byGroup": {
+          "align:1440x900": {
+            "pass": 28,
+            "fail": 82
+          },
+          "align:1024x640": {
+            "pass": 28,
+            "fail": 82
+          },
+          "align:interaction": {
+            "pass": 1,
+            "fail": 21
+          }
+        }
+      }
+    },
+    {
+      "key": "typography",
+      "script": "node scripts/verify-v3-typography-cdp.mjs --out docs/design/ui-item147-baseline-shots/typography --fail-baseline",
+      "summary": {
+        "total": 53,
+        "pass": 45,
+        "fail": 8,
+        "byGroup": {
+          "surfaces": {
+            "pass": 38,
+            "fail": 0
+          },
+          "typography": {
+            "pass": 2,
+            "fail": 5
+          },
+          "roles": {
+            "pass": 4,
+            "fail": 1
+          },
+          "composer": {
+            "pass": 1,
+            "fail": 2
+          }
+        }
+      }
+    }
+  ]
+}
