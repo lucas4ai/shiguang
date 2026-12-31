@@ -597,6 +597,48 @@
     width: var(--sg-calendar-day-panel-w);
     flex: 0 0 var(--sg-calendar-day-panel-w);
   }
+  /* Item 124：点击才展开的右侧面板槽位：默认 0 宽（不占位、无默认面板），展开时平滑让位
+     至 320px + 12px 间距；面板本体保持 320px 不被压缩 → 不遮住被点日期、不出现横向滚动。 */
+  .sg-calendar__panel-slot {
+    display: flex;
+    flex: 0 0 0;
+    width: 0;
+    min-height: 0;
+    margin-left: 0;
+    overflow: hidden;
+    transition: flex-basis 180ms ease, width 180ms ease, margin-left 180ms ease;
+  }
+  .sg-calendar__panel-slot[data-open='true'] {
+    flex-basis: var(--sg-calendar-day-panel-w);
+    width: var(--sg-calendar-day-panel-w);
+    margin-left: var(--sg-space-3);
+  }
+  .sg-calendar__panel-slot > .sg-calendar__panel {
+    animation: sg-calendar-panel-in 180ms ease-out;
+  }
+  @keyframes sg-calendar-panel-in {
+    from {
+      opacity: 0;
+      transform: translateX(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sg-calendar__panel-slot {
+      transition: none;
+    }
+    .sg-calendar__panel-slot > .sg-calendar__panel {
+      animation: none;
+    }
+  }
+  /* Item 124：日期格的 selected / today 圆形标识（28px = h-7 w-7）：
+     focus-visible 时焦点环 2px accent 50% 直接套在日期数字圆上（与 hover 轻圆底同源）。 */
+  .sg-calendar [data-calendar-date]:focus-visible ~ span .sg-calendar__daynum {
+    box-shadow: var(--sg-shadow-focus);
+  }
   .sg-calendar__panel-title {
     font-size: var(--sg-text-strong);
     font-weight: 600;

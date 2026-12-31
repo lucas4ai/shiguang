@@ -92,12 +92,13 @@ test('118-B1: 页面左主右辅双栏 — 顶部工具栏 + 常驻当日详情�
   assert.match(page, /data-calendar-tier/, '月 / 周视图切换');
   assert.match(page, /data-calendar-count/, '统计计数（tabular-nums）');
   assert.match(page, /data-calendar-stage[\s\S]{0,200}md:flex-row/, '主日历区 + 右侧面板双栏');
-  // 常驻面板：桌面无条件渲染（不再由 sidebar 状态 / 点日期触发）
-  assert.match(page, /\{!isMobile && \(\s*<CalendarDayPanel/);
+  // 右侧面板槽位（Item 124：点击才展开）：默认 0 宽，条件渲染 CalendarDayPanel（selectedKey 存在才挂载）
+  assert.match(page, /\{!isMobile && \(\s*<div[\s\S]{0,240}sg-calendar__panel-slot/);
+  assert.match(page, /\{selectedKey && selectedDayInfo && \(\s*<CalendarDayPanel/);
   assert.ok(!page.includes('closeSidebar'), '不再有侧边栏关闭状态');
-  assert.ok(!page.includes('onDocClick'), '不再有点主视图关闭侧栏的判定');
-  // 默认选中今天 + 点击日期立即切换面板内容
-  assert.match(page, /const \[selectedKey, setSelectedKey\] = useState<string>\(todayKey\)/);
+  assert.ok(!page.includes('onDocClick'), '不再有 document 级点击监听（改为主视图 onClick，见 uiItem124）');
+  // Item 124：无可选中的默认值（默认不展开、无默认选中今天）+ 点日期立即切换面板内容
+  assert.match(page, /const \[selectedKey, setSelectedKey\] = useState<string \| null>\(null\)/);
   assert.match(page, /<Calendar[\s\S]{0,400}hideNav/);
   assert.match(page, /selectedKey=\{isMobile \? dayPanel : selectedKey\}/);
   // 月历自带导航 / 周视图自带导航均隐藏，统一由工具栏承接
@@ -138,10 +139,12 @@ test('118-C1: 日期格信息量 — 右上角休/班角标 + 居中日期数字
   assert.ok(!newCell.includes('renderChip'), '新格不渲染对象 chip 文字');
   assert.ok(!newCell.includes('renderDayTop'), '新格不渲染全天条');
   assert.ok(!newCell.includes('+{hidden}'), '新格不渲染 +N 计数文案');
-  // 桌面格：保守/非本月弱化（整格 opacity-45）+ 选中态
+  // 桌面格：选中态 = 日期数字圆形标识（Item 124）+ 非本月弱化（整格 opacity-45）
   assert.match(calendar, /data-calendar-selected=\{isSelected \? 'true' : undefined\}/);
-  assert.match(calendar, /isSelected\s*\?\s*'border-accent bg-accent-soft\/60'/);
-  assert.match(calendar, /isToday \|\| isSelected \? 'text-accent' : 'text-ink'/);
+  assert.match(calendar, /data-calendar-daynum/);
+  assert.match(calendar, /isSelected\s*\?\s*'bg-accent-solid text-white dark:text-slate-950'/);
+  assert.match(calendar, /sg-calendar__daynum inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full/);
+  assert.match(calendar, /isToday\s*\?\s*'bg-accent-soft text-accent'/);
   assert.match(calendar, /inMonth \? '' : 'opacity-45'/);
   // 顶部页面：日期格只接 renderCellContent（图标组），不再注入 renderDayTop 全天条
   assert.match(page, /renderCellContent: \(dayKey\) => \(\s*<CalendarCellGroups/);
@@ -229,7 +232,7 @@ test('118-E1: 一页视图 / 移动端降级 — 月历按 5–6 行自适应占
   // 移动端：紧凑月历仍走底部 MobileSheet（未改为桌面面板），格子内仍只有图标（无计数文案）
   assert.match(calendar, /<MobileSheet/);
   assert.match(calendar, /data-calendar-compact/);
-  assert.match(page, /\{!isMobile && \(\s*<CalendarDayPanel/);
+  assert.match(page, /\{!isMobile && \(\s*<div[\s\S]{0,240}sg-calendar__panel-slot/);
   assert.match(page, /data-calendar-mobile-agenda/);
   // 日期表头单行不换行
   assert.match(calendar, /whitespace-nowrap/);

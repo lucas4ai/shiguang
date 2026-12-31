@@ -328,12 +328,15 @@ export function Calendar({
               : `${items.length + extra} 项`;
             // Item 113：当日休/班角标（同源 calendarDayInfo）——压缩为裸字时改用主题色数字（不挤入实心圆）。
             const badgeNode = source.renderCompactBadge?.(key, cell) ?? null;
-            const dateNumClass = `inline-flex items-center justify-center text-label font-medium tabular-nums ${
-              isToday && !badgeNode
-                ? 'h-5 min-w-5 rounded-full bg-accent-solid px-1 font-semibold text-white dark:text-slate-950'
-                : isToday || isSelected
-                  ? 'font-semibold text-accent'
-                  : 'text-ink'
+            // Item 124：选中 / 今天都用**圆形**标识（选中 = 实心 accent 圆 20px；今天未选中 = accent-soft 柔圆）。
+            const dateNumClass = `inline-flex items-center justify-center text-label font-semibold tabular-nums rounded-full transition-colors ${
+              isSelected
+                ? 'h-5 w-5 bg-accent-solid text-white dark:text-slate-950'
+                : isToday && !badgeNode
+                  ? 'h-5 w-5 bg-accent-soft text-accent'
+                  : isToday
+                    ? 'text-accent'
+                    : 'text-ink'
             }`;
             return (
               <div
@@ -341,14 +344,10 @@ export function Calendar({
                 role="gridcell"
                 aria-label={`${cell.getMonth() + 1}月${cell.getDate()}日，${srSummary}`}
                 data-calendar-cell={key}
+                data-calendar-selected={isSelected ? 'true' : undefined}
+                data-calendar-daynum-state={isSelected ? 'selected' : isToday ? 'today' : 'idle'}
                 className={`relative flex min-h-[44px] flex-col items-center justify-center rounded-lg transition-colors ${
-                  isSelected
-                    ? 'bg-accent-soft/70'
-                    : isToday
-                      ? 'bg-accent-soft/30'
-                      : inMonth
-                        ? ''
-                        : 'opacity-40'
+                  inMonth ? '' : 'opacity-40'
                 }`}
               >
                 {/* 整格日期热区（≥44px）：视觉层 pointer-events-none，类型图标行抬到 z-2 单独响应。 */}
@@ -363,7 +362,13 @@ export function Calendar({
                 />
                 {/* 行 1（h-5）：日期数字 + 农历/节气/节日简短文案（≤2 字）+ 休/班角标。 */}
                 <span className="pointer-events-none relative z-[1] flex h-5 max-w-full items-center justify-center gap-px">
-                  <span className={dateNumClass}>{cell.getDate()}</span>
+                  <span
+                    data-calendar-daynum
+                    data-calendar-daynum-state={isSelected ? 'selected' : isToday ? 'today' : 'idle'}
+                    className={dateNumClass}
+                  >
+                    {cell.getDate()}
+                  </span>
                   {source.renderCompactDateLabel && (
                     <span className="flex min-w-0 items-center">
                       {source.renderCompactDateLabel(key, cell)}
@@ -417,13 +422,10 @@ export function Calendar({
           const srSummary = source.summarizeDay
             ? source.summarizeDay(items, key)
             : `${items.length} 项`;
-          const cellClass = `relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border transition-colors ${
-            isSelected
-              ? 'border-accent bg-accent-soft/60'
-              : isToday
-                ? 'border-accent/40 bg-accent-soft/20'
-                : 'border-transparent hover:border-line hover:bg-surface-muted/50'
-          } ${inMonth ? '' : 'opacity-45'}`;
+          // Item 124：选中态改为**日期数字的圆形标识**（不再整格圆角描边方框）；格子只保留布局与弱化。
+          const cellClass = `group relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border border-transparent transition-colors ${
+            inMonth ? '' : 'opacity-45'
+          }`;
           return (
             <div
               key={key}
@@ -436,7 +438,8 @@ export function Calendar({
             >
               {source.renderDateLabel ? (
                 <>
-                  {/* Item 118：整格点击热区（进入选中态 + 右侧当日面板立即切换） */}
+                  {/* Item 118 / 124：整格点击热区（进入选中态 + 右侧当日面板弹出/切换）；
+                      焦点环由日期数字圆形承接（见 index.css `[data-calendar-date]:focus-visible ~ … .sg-calendar__daynum`）。 */}
                   <button
                     type="button"
                     onClick={() => selectDay(isMobile && isSelected ? null : key, null)}
@@ -444,7 +447,7 @@ export function Calendar({
                     aria-label={`查看 ${cell.getMonth() + 1}月${cell.getDate()}日的清单`}
                     data-calendar-date={key}
                     data-calendar-today={isToday ? 'true' : undefined}
-                    className="absolute inset-0 z-0 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
+                    className="absolute inset-0 z-0 rounded-md transition-colors focus-visible:outline-none"
                   />
                   {/* 右上角绝对定位角标槽位（休 / 班），不挤压日期数字 */}
                   <span
@@ -454,10 +457,18 @@ export function Calendar({
                     {source.renderDateBadge?.(key, cell)}
                     {source.renderCellMarks?.(key, cell)}
                   </span>
-                  {/* 中上：公历日期数字（16/600）→ 紧随其下：农历日期 / 节假日名（11/400） */}
+                  {/* 中上：公历日期数字（16/600，Item 124 圆形选中标识 28px）→ 紧随其下：农历 / 节假日名（11/400） */}
                   <span className="pointer-events-none relative z-[1] flex min-w-0 max-w-full flex-1 flex-col items-center justify-center gap-0.5 px-1">
                     <span
-                      className={`sg-calendar__daynum ${isToday || isSelected ? 'text-accent' : 'text-ink'}`}
+                      data-calendar-daynum
+                      data-calendar-daynum-state={isSelected ? 'selected' : isToday ? 'today' : 'idle'}
+                      className={`sg-calendar__daynum inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
+                        isSelected
+                          ? 'bg-accent-solid text-white dark:text-slate-950'
+                          : isToday
+                            ? 'bg-accent-soft text-accent'
+                            : 'text-ink group-hover:bg-surface-muted'
+                      }`}
                     >
                       {cell.getDate()}
                     </span>
