@@ -1,0 +1,1339 @@
+{
+  "extra": {
+    "homeDesktop": {
+      "state": "facts",
+      "main": {
+        "justify": "center",
+        "align": "center",
+        "overflowY": "hidden",
+        "h": 900
+      },
+      "digest": {
+        "top": 239,
+        "bottom": 661,
+        "h": 422
+      },
+      "composer": {
+        "top": 468,
+        "bottom": 661
+      },
+      "topGap": 239,
+      "bottomGap": 239
+    },
+    "home1440x700": {
+      "main": {
+        "justify": "center",
+        "overflowY": "hidden"
+      },
+      "digest": {
+        "top": 139,
+        "bottom": 561
+      }
+    },
+    "clipOpen": {
+      "drawer": false,
+      "sheet": false,
+      "scaffold": true,
+      "text": "返回剪藏列表\n导出 Markdown\n标记已回看\nSQLite FTS5 Extension 官方参考\nsqlite.org\nhttps://www.sqlite.org/fts5.html\n12-01 08:00\n未回看\n仅链接\n创建于 2026-12-01 08:00 · 更新于 2026-12",
+      "fullPage": false
+    },
+    "mediaViewTabs": [
+      "记录",
+      "日历",
+      "待确认",
+      "对象",
+      "检索",
+      "历史",
+      "回收站",
+      "设置",
+      "网格",
+      "时间线"
+    ],
+    "sidebarHover": {
+      "asideW": 64,
+      "innerW": 216,
+      "bg": "color(srgb 0.960784 0.964706 0.964706 / 0.82)",
+      "backdrop": "none",
+      "mainX": 64,
+      "position": "absolute"
+    },
+    "focusRings": [
+      {
+        "tag": "BUTTON",
+        "label": "回到记录页",
+        "outline": "2px none oklab(0.467232 0.0101588 -0.171611 / 0.503623)",
+        "offset": "1px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0",
+        "w": 39,
+        "h": 40
+      },
+      {
+        "tag": "BUTTON",
+        "label": "记录",
+        "outline": "2px none oklab(0.44884 0.00961102 -0.161422 / 0.515674)",
+        "offset": "1px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0",
+        "w": 47,
+        "h": 44
+      },
+      {
+        "tag": "BUTTON",
+        "label": "日历",
+        "outline": "2px none oklab(0.464634 0.00955938 -0.162113 / 0.515674)",
+        "offset": "1px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0",
+        "w": 47,
+        "h": 44
+      },
+      {
+        "tag": "BUTTON",
+        "label": "待确认",
+        "outline": "2px none oklab(0.466632 0.0100204 -0.169419 / 0.503533)",
+        "offset": "1px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0",
+        "w": 47,
+        "h": 44
+      },
+      {
+        "tag": "BUTTON",
+        "label": "对象",
+        "outline": "2px none oklab(0.464634 0.00955938 -0.162113 / 0.515674)",
+        "offset": "1px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0",
+        "w": 47,
+        "h": 44
+      },
+      {
+        "tag": "BUTTON",
+        "label": "检索",
+        "outline": "2px none oklab(0.464667 0.00956708 -0.162235 / 0.515466)",
+        "offset": "1px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0",
+        "w": 47,
+        "h": 44
+      },
+      {
+        "tag": "BUTTON",
+        "label": "历史",
+        "outline": "2px none oklab(0.466632 0.0100204 -0.169419 / 0.503533)",
+        "offset": "1px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0",
+        "w": 47,
+        "h": 44
+      },
+      {
+        "tag": "BUTTON",
+        "label": "回收站",
+        "outline": "2px none oklab(0.464634 0.00955938 -0.162113 / 0.515674)",
+        "offset": "1px",
+        "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0",
+        "w": 47,
+        "h": 44
+      }
+    ]
+  },
+  "appflowy": {
+    "grid": {
+      "built": {
+        "ok": true
+      },
+      "probe": {
+        "viewTag": "data-object-table",
+        "viewExists": true,
+        "rowCount": 18,
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "scroller": {
+          "sh": 688,
+          "ch": 643,
+          "overflowY": "auto",
+          "sw": 1312,
+          "cw": 1312
+        },
+        "typo": {
+          "sizes": {
+            "12": 32,
+            "14": 188
+          },
+          "bad": []
+        },
+        "viewRect": {
+          "x": 96,
+          "y": 113,
+          "w": 1312,
+          "h": 684
+        },
+        "tabs": [
+          "审计-grid"
+        ],
+        "toolbar": true,
+        "text": "标题 执行状态 优先级 截止时间 补充备注 子任务 重复规则 地点 标签 已逾期 把看板统一到共享 Board 组件 done high 2026-03-02T04:00:00.000Z — [object Object],[object "
+      }
+    },
+    "gallery": {
+      "built": {
+        "ok": true
+      },
+      "probe": {
+        "viewTag": "data-appflowy-gallery",
+        "viewExists": true,
+        "rowCount": 18,
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "scroller": {
+          "sh": 751,
+          "ch": 643,
+          "overflowY": "auto",
+          "sw": 1312,
+          "cw": 1312
+        },
+        "typo": {
+          "sizes": {
+            "11": 13,
+            "12": 76,
+            "14": 9,
+            "16": 18
+          },
+          "bad": []
+        },
+        "viewRect": {
+          "x": 96,
+          "y": 113,
+          "w": 1312,
+          "h": 747
+        },
+        "tabs": [
+          "审计-grid",
+          "审计-gallery"
+        ],
+        "toolbar": true,
+        "text": "执行状态 done 今天 16:13 把看板统一到共享 Board 组件 优先级 high # 看板 # 组件 执行状态 open 今天 08:00 表格规范样张（表头 38 / 左右 13 / 行高 46） 优先级 high # 规范样张"
+      }
+    },
+    "list": {
+      "built": {
+        "ok": true
+      },
+      "probe": {
+        "viewTag": "data-appflowy-list",
+        "viewExists": true,
+        "rowCount": 18,
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "scroller": {
+          "sh": 1157,
+          "ch": 643,
+          "overflowY": "auto",
+          "sw": 1312,
+          "cw": 1312
+        },
+        "typo": {
+          "sizes": {
+            "11": 13,
+            "12": 144,
+            "14": 10,
+            "16": 18
+          },
+          "bad": []
+        },
+        "viewRect": {
+          "x": 96,
+          "y": 113,
+          "w": 1312,
+          "h": 1153
+        },
+        "tabs": [
+          "审计-grid",
+          "审计-gallery",
+          "审计-list"
+        ],
+        "toolbar": true,
+        "text": "把看板统一到共享 Board 组件 执行状态 done 优先级 high 截止时间 2026-03-02T04:00:00.000Z # 看板 # 组件 今天 16:13 表格规范样张（表头 38 / 左右 13 / 行高 46） 执行状态"
+      }
+    },
+    "feed": {
+      "built": {
+        "ok": true
+      },
+      "probe": {
+        "viewTag": "data-appflowy-feed",
+        "viewExists": true,
+        "rowCount": 18,
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "scroller": {
+          "sh": 2181,
+          "ch": 643,
+          "overflowY": "auto",
+          "sw": 1316,
+          "cw": 1312
+        },
+        "typo": {
+          "sizes": {
+            "11": 13,
+            "12": 96,
+            "14": 22,
+            "16": 18
+          },
+          "bad": []
+        },
+        "viewRect": {
+          "x": 96,
+          "y": 113,
+          "w": 1312,
+          "h": 2177
+        },
+        "tabs": [
+          "审计-grid",
+          "审计-gallery",
+          "审计-list",
+          "审计-feed"
+        ],
+        "toolbar": true,
+        "text": "2027-01-01 2 项 01-01 02:00 · 待办 表格规范样张（表头 38 / 左右 13 / 行高 46） # 规范样张 # 表格口径 01-01 09:00 · 待办 元旦假期行程确认 2026-12-31 2 项 今天 "
+      }
+    },
+    "board": {
+      "built": {
+        "ok": true
+      },
+      "probe": {
+        "viewTag": "data-appflowy-board",
+        "viewExists": true,
+        "rowCount": 18,
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "scroller": {
+          "sh": 947,
+          "ch": 643,
+          "overflowY": "auto",
+          "sw": 1312,
+          "cw": 1312
+        },
+        "typo": {
+          "sizes": {
+            "11": 13,
+            "12": 116,
+            "14": 16,
+            "16": 18
+          },
+          "bad": []
+        },
+        "viewRect": {
+          "x": 96,
+          "y": 113,
+          "w": 1312,
+          "h": 943
+        },
+        "tabs": [
+          "审计-grid",
+          "审计-gallery",
+          "审计-list",
+          "审计-feed",
+          "审计-board"
+        ],
+        "toolbar": true,
+        "text": "已完成 2 把看板统一到共享 Board 组件 今天 16:13 执行状态 done 优先级 high # 看板 # 组件 约定每周五复盘的时间盒 02-28 18:00 执行状态 done 优先级 medium # 习惯 已取消 1 清理"
+      }
+    },
+    "timeline": {
+      "built": {
+        "ok": true
+      },
+      "probe": {
+        "viewTag": "data-appflowy-timeline",
+        "viewExists": true,
+        "rowCount": 18,
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "scroller": {
+          "sh": 643,
+          "ch": 643,
+          "overflowY": "auto",
+          "sw": 1312,
+          "cw": 1312
+        },
+        "typo": {
+          "sizes": {
+            "12": 75,
+            "14": 13
+          },
+          "bad": []
+        },
+        "viewRect": {
+          "x": 96,
+          "y": 113,
+          "w": 1312,
+          "h": 245
+        },
+        "tabs": [
+          "审计-grid",
+          "审计-gallery",
+          "审计-list",
+          "审计-feed",
+          "审计-board",
+          "审计-timeline"
+        ],
+        "toolbar": true,
+        "text": "分组 / 日期 2027-01-012 2026-12-312 2026-12-302 2026-12-283 2026-12-251 2026-03-081 2026-03-061 2026-03-031 2026-03-022 2026"
+      }
+    },
+    "settingsPanel": {
+      "text": "视图设置 字段显隐与顺序 标题 执行状态 优先级 截止时间 补充备注 子任务 重复规则 地点 标签 已逾期 分组字段（泳道） 执行状态 优先级 地点 已逾期 日期轴字段 截止时间 恢复默认字段配置"
+    },
+    "persistence": {
+      "tabs": [
+        "审计-grid",
+        "审计-gallery",
+        "审计-list",
+        "审计-feed",
+        "审计-board",
+        "审计-timeline"
+      ],
+      "viewPresent": true,
+      "viewId": "data-appflowy-timeline"
+    }
+  },
+  "markdown": {
+    "reader": {
+      "title": null,
+      "docTitleAny": null,
+      "h1": {
+        "text": "一级标题（16/600/1.4）",
+        "fs": "16px",
+        "fw": "600",
+        "lh": "22.4px",
+        "ff": "Inter",
+        "color": "rgb(14, 14, 16)",
+        "ml": "0px",
+        "mt": "0px",
+        "mb": "10px",
+        "boxW": 636
+      },
+      "h2": {
+        "text": "二级标题（15/600/1.45）",
+        "fs": "16px",
+        "fw": "600",
+        "lh": "23.2px",
+        "ff": "Inter",
+        "color": "rgb(14, 14, 16)",
+        "ml": "0px",
+        "mt": "20px",
+        "mb": "8px",
+        "boxW": 636
+      },
+      "h3": {
+        "text": "三级标题（14/600/1.5）",
+        "fs": "14px",
+        "fw": "600",
+        "lh": "21px",
+        "ff": "Inter",
+        "color": "rgb(14, 14, 16)",
+        "ml": "0px",
+        "mt": "16px",
+        "mb": "6px",
+        "boxW": 636
+      },
+      "h4": {
+        "text": "四级标题（13/600/1.55）",
+        "fs": "14px",
+        "fw": "600",
+        "lh": "21.7px",
+        "ff": "Inter",
+        "color": "rgb(14, 14, 16)",
+        "ml": "0px",
+        "mt": "14px",
+        "mb": "4px",
+        "boxW": 636
+      },
+      "p": {
+        "text": "正文段落 13px / 行高 1.7",
+        "fs": "14px",
+        "fw": "400",
+        "lh": "23.8px",
+        "ff": "Inter",
+        "color": "rgb(75, 78, 87)",
+        "ml": "0px",
+        "mt": "0px",
+        "mb": "10px",
+        "boxW": 636
+      },
+      "li": {
+        "text": "无序列表项一（13/1.7，嵌套不缩",
+        "fs": "14px",
+        "fw": "400",
+        "lh": "23.8px",
+        "ff": "Inter",
+        "color": "rgb(75, 78, 87)",
+        "ml": "0px",
+        "mt": "0px",
+        "mb": "0px",
+        "boxW": 612
+      },
+      "bq": {
+        "text": "引用块：左侧 3px 边框 + 弱化",
+        "fs": "14px",
+        "fw": "400",
+        "lh": "23.8px",
+        "ff": "Inter",
+        "color": "rgb(75, 78, 87)",
+        "ml": "0px",
+        "mt": "12px",
+        "mb": "12px",
+        "boxW": 636
+      },
+      "code": {
+        "text": "inline code",
+        "fs": "12px",
+        "fw": "400",
+        "lh": "18px",
+        "ff": "SFMono-Regular",
+        "color": "rgb(14, 14, 16)",
+        "ml": "0px",
+        "mt": "0px",
+        "mb": "0px",
+        "boxW": 83
+      },
+      "pre": {
+        "text": "const scale = { bo",
+        "fs": "14px",
+        "fw": "400",
+        "lh": "23.8px",
+        "ff": "SFMono-Regular",
+        "color": "rgb(14, 14, 16)",
+        "ml": "0px",
+        "mt": "12px",
+        "mb": "12px",
+        "boxW": 636
+      },
+      "tableTh": {
+        "text": "元素",
+        "fs": "12px",
+        "fw": "600",
+        "lh": "16.8px",
+        "ff": "Inter",
+        "color": "rgb(99, 102, 111)",
+        "ml": "0px",
+        "mt": "0px",
+        "mb": "0px",
+        "boxW": 254
+      },
+      "tableTd": {
+        "text": "表头",
+        "fs": "14px",
+        "fw": "400",
+        "lh": "23.8px",
+        "ff": "Inter",
+        "color": "rgb(75, 78, 87)",
+        "ml": "0px",
+        "mt": "0px",
+        "mb": "0px",
+        "boxW": 254
+      },
+      "body": {
+        "text": "一级标题（16/600/1.4）正文",
+        "fs": "14px",
+        "fw": "400",
+        "lh": "23.8px",
+        "ff": "Inter",
+        "color": "rgb(14, 14, 16)",
+        "ml": "0px",
+        "mt": "0px",
+        "mb": "0px",
+        "boxW": 636
+      },
+      "containerWidth": 636,
+      "scroller": {
+        "sh": 873,
+        "ch": 699,
+        "overflowY": "auto"
+      },
+      "typo": null
+    },
+    "typo": {
+      "sizes": {
+        "11": 3,
+        "12": 40,
+        "14": 21,
+        "16": 2
+      },
+      "weights": {
+        "400": 43,
+        "500": 13,
+        "600": 10
+      },
+      "total": 66,
+      "bad": [],
+      "badCount": 0,
+      "tracking": [],
+      "body": {
+        "fontSize": "14px",
+        "lineHeight": "24px",
+        "weight": "400",
+        "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+      },
+      "doc": {
+        "sw": 1440,
+        "cw": 1440,
+        "sh": 900,
+        "ch": 900
+      },
+      "mainScroll": {
+        "sh": 900,
+        "ch": 900,
+        "overflowY": "hidden",
+        "sw": 1376,
+        "cw": 1376
+      }
+    }
+  },
+  "dark": {
+    "todoContrast": {
+      "theme": "dark",
+      "canvas": "rgb(1, 1, 2)",
+      "samples": [
+        {
+          "label": "main bg",
+          "text": "表格看板审计-grid审计-gall",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(1,1,2)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 19.61
+        },
+        {
+          "label": "composer",
+          "text": "新建待办：整理本周要完成的事项加子任",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(1,1,2)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 19.61
+        },
+        {
+          "label": "page cta",
+          "text": "新建待办",
+          "color": "rgb(255, 255, 255)",
+          "bg": "rgb(94,106,210)",
+          "size": "14px",
+          "weight": "500",
+          "ratio": 4.7
+        }
+      ]
+    },
+    "accentTextColors": [
+      {
+        "tag": "BUTTON",
+        "cls": "sg-page-cta inline-flex h-11 sm:h-[var(--control-h",
+        "text": "新建待办",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "BUTTON",
+        "cls": "sg-composer-icon-btn inline-flex h-11 w-11 sm:h-[v",
+        "text": "",
+        "color": "rgb(255, 255, 255)"
+      }
+    ],
+    "addViewPanel": {
+      "btns": [
+        {
+          "type": "grid",
+          "checked": "true",
+          "color": "rgb(107, 119, 224)",
+          "bg": "color(srgb 0.108392 0.119216 0.187765)"
+        },
+        {
+          "type": "gallery",
+          "checked": "false",
+          "color": "rgb(208, 214, 224)",
+          "bg": "rgb(15, 16, 17)"
+        },
+        {
+          "type": "list",
+          "checked": "false",
+          "color": "rgb(208, 214, 224)",
+          "bg": "rgb(15, 16, 17)"
+        },
+        {
+          "type": "feed",
+          "checked": "false",
+          "color": "rgb(208, 214, 224)",
+          "bg": "rgb(15, 16, 17)"
+        },
+        {
+          "type": "board",
+          "checked": "false",
+          "color": "rgb(208, 214, 224)",
+          "bg": "rgb(15, 16, 17)"
+        },
+        {
+          "type": "timeline",
+          "checked": "false",
+          "color": "rgb(208, 214, 224)",
+          "bg": "rgb(15, 16, 17)"
+        }
+      ],
+      "submit": {
+        "color": "oklch(0.129 0.042 264.695)",
+        "bg": "rgb(94, 106, 210)",
+        "cls": "inline-flex h-11 sm:h-[var(--control-height-md)] shrink-0 items-center justify-center gap-1.5 rounded-md border border-l"
+      }
+    },
+    "homeContrast": {
+      "theme": "dark",
+      "canvas": "rgb(1, 1, 2)",
+      "samples": [
+        {
+          "label": "main bg",
+          "text": "记录今天要处理的3今日已完成 1/1",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(1,1,2)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 19.61
+        },
+        {
+          "label": "composer",
+          "text": "记一笔账单：把这笔支出记下来明天提醒",
+          "color": "rgb(247, 248, 248)",
+          "bg": "rgb(1,1,2)",
+          "size": "14px",
+          "weight": "400",
+          "ratio": 19.61
+        }
+      ]
+    }
+  },
+  "mobile": {
+    "home": {
+      "main": {
+        "sh": 803,
+        "ch": 803,
+        "overflowY": "hidden"
+      },
+      "digest": {
+        "top": 152,
+        "h": 511
+      },
+      "fab": null,
+      "tabbar": {
+        "y": 803,
+        "h": 41,
+        "top": 803
+      },
+      "tabs": [
+        {
+          "id": "capture",
+          "x": 0,
+          "w": 98
+        },
+        {
+          "id": "search",
+          "x": 98,
+          "w": 98
+        },
+        {
+          "id": "calendar",
+          "x": 195,
+          "w": 98
+        },
+        {
+          "id": "objects",
+          "x": 293,
+          "w": 98
+        }
+      ]
+    },
+    "homeAfterTabSwitch": {
+      "sh": 803,
+      "ch": 803,
+      "overflowY": "hidden",
+      "scrollTop": 0,
+      "text": "记录\n今天要处理的\n3\n今日已完成 0/13\n待办\n核对十二月同步协议快照\n已逾期（12-28）\n待办\n续保车险并上传保"
+    },
+    "settings": {
+      "typo": {
+        "sizes": {
+          "12": 299,
+          "14": 2,
+          "16": 32,
+          "20": 1
+        },
+        "weights": {
+          "400": 175,
+          "500": 132,
+          "600": 27
+        },
+        "total": 334,
+        "bad": [],
+        "badCount": 0,
+        "tracking": [],
+        "body": {
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "weight": "400",
+          "family": "Inter, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sa"
+        },
+        "doc": {
+          "sw": 390,
+          "cw": 390,
+          "sh": 844,
+          "ch": 844
+        },
+        "mainScroll": {
+          "sh": 1208,
+          "ch": 803,
+          "overflowY": "auto",
+          "sw": 390,
+          "cw": 390
+        }
+      },
+      "overflow": {
+        "docOverflowX": false,
+        "mainOverflowX": false,
+        "window": {
+          "w": 390,
+          "h": 844
+        },
+        "docH": 844,
+        "offenders": [
+          {
+            "tag": "DIV",
+            "cls": "flex items-start gap-3 shrink-0",
+            "left": 36,
+            "right": 517,
+            "w": 481
+          },
+          {
+            "tag": "DIV",
+            "cls": "text-right space-y-0.5 max-w-[26rem]",
+            "left": 36,
+            "right": 443,
+            "w": 407
+          },
+          {
+            "tag": "P",
+            "cls": "text-label font-medium tabular-nums text-ink-muted",
+            "left": 36,
+            "right": 443,
+            "w": 407
+          },
+          {
+            "tag": "P",
+            "cls": "text-meta text-ink-muted break-words",
+            "left": 36,
+            "right": 443,
+            "w": 407
+          },
+          {
+            "tag": "P",
+            "cls": "text-meta text-ink-muted tabular-nums",
+            "left": 36,
+            "right": 443,
+            "w": 407
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "inline-flex min-h-6 items-center gap-1 rounded-md border bor",
+            "left": 455,
+            "right": 517,
+            "w": 62
+          }
+        ]
+      },
+      "controls": {
+        "buttons": [
+          {
+            "t": "深色",
+            "h": 38,
+            "w": 66,
+            "f": "12px"
+          },
+          {
+            "t": "导出 JSON",
+            "h": 40,
+            "w": 100,
+            "f": "12px"
+          },
+          {
+            "t": "导出 Markdow",
+            "h": 38,
+            "w": 130,
+            "f": "12px"
+          },
+          {
+            "t": "导入 JSON",
+            "h": 38,
+            "w": 102,
+            "f": "12px"
+          },
+          {
+            "t": "回收站0",
+            "h": 38,
+            "w": 104,
+            "f": "12px"
+          },
+          {
+            "t": "重置示例数据",
+            "h": 38,
+            "w": 112,
+            "f": "12px"
+          },
+          {
+            "t": "刷新",
+            "h": 38,
+            "w": 66,
+            "f": "12px"
+          },
+          {
+            "t": "重建检索索引",
+            "h": 38,
+            "w": 114,
+            "f": "12px"
+          },
+          {
+            "t": "复制诊断信息",
+            "h": 38,
+            "w": 114,
+            "f": "12px"
+          },
+          {
+            "t": "立即扫描",
+            "h": 38,
+            "w": 90,
+            "f": "12px"
+          },
+          {
+            "t": "应用并重建",
+            "h": 38,
+            "w": 86,
+            "f": "12px"
+          },
+          {
+            "t": "重建语义索引",
+            "h": 38,
+            "w": 118,
+            "f": "12px"
+          },
+          {
+            "t": "刷新状态",
+            "h": 38,
+            "w": 48,
+            "f": "12px"
+          },
+          {
+            "t": "全部检测",
+            "h": 38,
+            "w": 94,
+            "f": "12px"
+          }
+        ],
+        "inputs": [
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "12px/normal"
+          },
+          {
+            "t": "wemm-embeddi",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "http://local",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "number",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "到期、续费、扣款",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "按账单处理，补充 due",
+            "h": 48,
+            "f": "16px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "到期、续费、扣款",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "按账单处理，补充 due",
+            "h": 48,
+            "f": "16px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "到期、续费、扣款",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "按账单处理，补充 due",
+            "h": 48,
+            "f": "16px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "到期、续费、扣款",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "按账单处理，补充 due",
+            "h": 48,
+            "f": "16px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "到期、续费、扣款",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "按账单处理，补充 due",
+            "h": 48,
+            "f": "16px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "到期、续费、扣款",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "按账单处理，补充 due",
+            "h": 48,
+            "f": "16px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "到期、续费、扣款",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "按账单处理，补充 due",
+            "h": 48,
+            "f": "16px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "到期、续费、扣款",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "按账单处理，补充 due",
+            "h": 48,
+            "f": "16px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "到期、续费、扣款",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "按账单处理，补充 due",
+            "h": 48,
+            "f": "16px/17px"
+          },
+          {
+            "t": "checkbox",
+            "h": 26,
+            "f": "12px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "到期、续费、扣款",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "按账单处理，补充 due",
+            "h": 48,
+            "f": "16px/17px"
+          },
+          {
+            "t": "text",
+            "h": 40,
+            "f": "16px/17px"
+          },
+          {
+            "t": "例如：书单",
+            "h": 40,
+            "f": "16px/24px"
+          },
+          {
+            "t": "留空自动生成，如 boo",
+            "h": 40,
+            "f": "16px/24px"
+          },
+          {
+            "t": "字段名 #1（如 aut",
+            "h": 40,
+            "f": "16px/24px"
+          },
+          {
+            "t": "标签（如 作者）",
+            "h": 40,
+            "f": "16px/24px"
+          },
+          {
+            "t": "select-one",
+            "h": 40,
+            "f": "16px/normal"
+          },
+          {
+            "t": "仅枚举类型需要选项",
+            "h": 40,
+            "f": "16px/24px"
+          }
+        ]
+      }
+    },
+    "sheetFab": null
+  },
+  "consoleErrors": []
+}
