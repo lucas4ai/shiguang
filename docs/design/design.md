@@ -7,6 +7,8 @@
 
 > **v3.0 阅读方式**：§1–§20 是 v2.1 基线全文，**仍现行有效**（与 v3.0 不冲突的数值原样保留；变更已就地改在本体，并在 §32 差异表逐条登记）。**§21–§32 是 v3.0 新增章**：字阶全场景登记 / 组件规范目录 / 右侧栏统一 / 视图体系 DataView / 日历 / 记录页与对象内输入框移除 / 左侧栏 / 移动端 / 可访问性 / token 总表 / R31 验收矩阵 / v2.1→v3.0 差异表。配套架构文档：`docs/design/architecture-v3.md`。
 
+> **Item 146（DataView 阶段 0 契约冻结 · 规范修订）**：依据 `docs/design/dataview-quality-audit-v2.md`（item 144，§8.2 修订清单）就地修订 **§4.1 / §4.2 / §4.3（+§4.3.1）/ §4.4 / §21.1（+§21.1.1）/ §21.3（+§21.3.1）/ §21.5 / §21.6 / §21.7 / §22.2 / §22.4 / §22.7 / §22.9 / §24.3 / §24.4 / §24.5（+§24.5.1）/ §24.6（+§24.6.1）/ §24.7 / §24.8（+§24.8.1）/ §24.10 / §24.11 / §24.15 / §31.4 / §31.5**。主题：默认视图集（不再默认 6 内置 / 全部可删至少留 1）、字段完整性与搜索 / 别名迁移层、分组能力 ≠ 可写能力 + 分组折叠、表头与单元格同起点对齐 + Notion 风格交互采纳范围、**行高唯一映射表 + 例外登记表**、同角色唯一档位、测试与验收纪律（不变量不得由实现方自行放宽）。**凡与本文旧文冲突，以被 Item 146 修订后的文字为准**；修订只改规范，运行时实现归阶段 1–4（stage 表见 `architecture-v3.md` §5）。
+
 ---
 
 ## 0. 来源与优先级（v2.0 合并规则）
@@ -90,7 +92,15 @@ v2.0 由两份来源整合而成：
 | 可访问性（AA / 焦点环 / 键盘 / 拖拽播报） | §9.3 + **§29** |
 | token 总表（CSS + TS 同源清单） | §17（CSS 片段）+ **§30** |
 | R31 审计 P0/P1/P2 整改验收 | **§31** |
-| 规范变更记录 | §19、§20、**§32** |
+| 行高唯一映射 + 例外登记（全站唯一口径） | **§21.1.1** |
+| 同角色唯一档位（卡标题 / 表头 / 徽标 / 标签 / 按钮 / 输入框） | **§21.3.1** |
+| 默认视图集 / 可删除性 / 旧数据收敛迁移 | **§24.3 / §24.4** |
+| 字段完整性口径 / 搜索唯一出口 / 旧键别名表 / `overdue` 三态 | **§24.5.1** |
+| 分组能力 ≠ 可写能力 / 分组折叠 / 移动卡片分组 | **§24.8.1** |
+| 表格 Notion 风格交互采纳范围（行选择 / + 新建行 / 表头菜单 / 右键 / inline 编辑） | **§24.6.1** |
+| 表头与单元格同起点 / 对齐唯一出口 / 占位符 / sticky / 表宽 / 日期列宽 | **§4.1 / §4.3.1** |
+| 测试与验收纪律（不变量断言不得自行放宽、验收脚本先冻结） | **§31.5** |
+| 规范变更记录 | §19、§20、**§32**、**§24.15** |
 
 ### 0.3 Owner 2026-12-31（Item 132）本轮要求 → 落点映射
 
@@ -198,13 +208,18 @@ v2.0 由两份来源整合而成：
 
 | 属性 | 规范值 | token |
 |---|---|---|
-| 字号 / 字重 / 行高 | `12px` / `600` / `1.4`（约 17px） | `TABLE_TEXT.header` = `text-label font-semibold` |
+| 字号 / 字重 / 行高 | `12px` / `600` / **`17px`**（`--text-label` 12/17；Item 146 统一为唯一行高表 §21.1.1，不再写 `1.4` 近似值） | `TABLE_TEXT.header` = `text-label font-semibold` |
 | 颜色 | `--sg-ink-muted`（dark `#8a8f98` 5.86:1 / light `#63666f` 5.30:1，AA） | `text-ink-muted` |
 | 字间距 | `0` | `tracking-normal` |
 | **表头高度** | **`34px`**（原 38 → 36 → 34，Owner 2026-12-31 二次收紧） | `--table-header-height` |
 | **左右内边距** | **`12px`**（原 13，范围 10–12） | `--table-header-px` |
 | 表面 | `surface-muted` 50% 混 `surface`（`bg-surface-muted/50`） | — |
-| 对齐 | 与单元格**同一`columnAlignOf(col)`**（表头与单元格对齐恒一致） | `data-column-align` |
+| 对齐 | 与单元格**同一唯一出口 `getCellAlign(def)`**（§4.3.1）：左 / 右 / 居中三支 **全部实现**（`center` 禁止成为死分支）；`th` 不得硬编码 `text-left`；表头 label 左起点 ≡ 单元格内容左起点（验收差 ≤1px） | `data-column-align`（`th` 与 `td` 同值） |
+| **sticky 表头**（Item 146） | `thead th { position: sticky; top: 0; z-index: 2 }` + 表头表面用**不透明**合成色（`surface` 混 `surface-muted` 50%，不用半透明叠色）；滚动时表头常驻；底边 1px hairline；移动卡片分支（`<md`）不适用 | — |
+| **列线 / 行线**（Item 146） | 列间 1px hairline（`border-line/70` 或 `--sg-hairline`，禁止 `/40`、`/60` 弱化到不可见）；行线 1px `border-line/70` | — |
+| **gutter**（Item 146） | 行首 / 表头统一 **gutter 24px**（桌面；触控 40）；行手柄与表头列手柄**绝对定位在 gutter 内，不占布局流**；无 `canReorderRows` 时 gutter 仍占位（标题 x 不随分组 / 排序跳动） | `--sg-dataview-gutter`（阶段 1 token） |
+
+> **Item 146**：表头/单元格对齐单一出口、同起点、sticky、列线与 gutter 的验收不变量见 §4.3.1；运行时修复归阶段 2 线 D。
 
 ### 4.2 表格行与单元格
 
@@ -219,6 +234,7 @@ v2.0 由两份来源整合而成：
 | 标签胶囊 | 11px | 500 | `.sg-tag`（**11 档唯一允许的内容场景**，§3 例外） |
 | 行内操作 / 操作列 | 12px | 500 | `TABLE_TEXT.action` |
 | 行内降级卡片（手机） | 14px | 500 | 主信息行标题统一 `text-body font-medium text-ink`；元信息 12/17 `text-meta tabular-nums` |
+| 空值占位 `—`（Item 146） | **同所在列实值档** | 同实值 | **占位符与实值同字号同字重同对齐**（主列占位仅用颜色降权，不改字号）；禁止占位分支绕过 `size` / `kind` 继承默认 14/24/400；颜色 `ink-muted/70`（§22.8） |
 
 ### 4.3 对齐规则矩阵（参考 Linear，全对象页统一）`[M]`
 
@@ -233,9 +249,26 @@ v2.0 由两份来源整合而成：
 判定函数（单一来源）：`isNumericOrDateColumn`（key / label 双匹配，含金额·字数·进度·子任务·截止·扣款日·收藏于·到期·生日·产物·日志·`*_at` / `*_ms`）、`isLongContentColumn`（正文 / 摘要 / 描述 / 备注 / 日志）、`isActionColumn`（`actions` / 操作）。
 **列宽**：`table-fixed` + 百分比权重恒和 100（主列默认 30%，最小 18%；数据列最小 8%），任何状态下不横向溢出，长文本 `truncate + title`。
 
+#### 4.3.1 对齐唯一出口与验收不变量（Item 146 契约冻结）`[N]`
+
+> 根因（审计 §4）：表头列拖拽手柄占据布局流 + `th` 写死 `text-left` + 行手柄只在首列且随 `canReorderRows` 出现 → 表头与单元格错位 29px、标题列 12↔40px 跳动；`center` 分支未实现。以下为**硬门槛**（§31.5）：
+
+| 项 | 契约 |
+| --- | --- |
+| **唯一对齐出口** | `getCellAlign(def)` 返回 `{ justify, textAlign, tabular }`：`left → justify-start / text-left`；`right → justify-end / text-right + tabular-nums`；`center → justify-center / text-center`。**`th` 与 `td` 同用此出口**；`th` 删除硬编码 `text-left`；`th`/`td` 同挂 `data-column-align`（缺省由 `defaultAlignOf(kind)`，显式 `def.align` 优先）。 |
+| **同起点** | 表头 label 左起点 ≡ 单元格内容左起点（左列差 ≤1px；右列右缘差 ≤1px）。实现：行首/表头统一 gutter **24px**（桌面；触控 40），行手柄与表头列手柄**绝对定位在 gutter 内、不占流**；`canReorderRows=false`（分组 / 排序中 / 单行）时 gutter **仍占位**，手柄仅隐藏/置灰（标题不跳动）。 |
+| **`center` 分支** | 选择复选框列 / 操作列居中（`justify-center / text-center`）；无 `center` 字段时分支仍须存在且可测。 |
+| **占位符** | 空值 `—` 与同列实值**同字号同字重同对齐**（仅颜色 `ink-muted/70` 降权）；title 主列占位降权也只能用颜色。 |
+| **行手柄可见性** | `tr` 面板上挂 `data-dataview-row`（及 `data-drag-row`）；hover / focus-within 时 `opacity → 1`（120ms）；`@media (hover: none)` 常显 40% → 按压 100%；断言必须验证 `<tr>` 本体（不得只命中表头 `th`）。 |
+| **日期列不截断** | `date` / `datetime` 默认列宽 ≥ **160–168px**（ 16 字符×8 + padding 24 + 余量 8）；禁止 `2026-03…` 截断（§24.5）；确实不可避时必须带 `title` 全文。 |
+| **表宽与超宽** | 表宽 `width: max(100%, totalWidth)`（`min-width: totalWidth`）→ 窄表**铺满容器**（标题/末列吃剩余宽，不再右侧留白）；超过容器时**容器横向滚动 + 两端渐隐提示**（不裁列）；`data-dataview-scroll-hint` 可测。 |
+| **其它表格终值** | sticky 表头、列线 hairline `border-line/70`、行高 36/compact 32、表头 34、padding 12×6（§4.1 / §4.2 / §24.8 不变）。 |
+
+**禁止**：表头与单元格用不同对齐来源；`th` 硬编码 `text-left`；无 `canReorderRows` 时收缩 gutter（标题跳动）；占位符继承默认字号；日期列 ellipsis 截断；表宽写死像素导致窄表右侧空白或宽表裁列；只有 `th` 命中 `data-drag-row` 而 `tr` 不命中。
+
 ### 4.4 表格字体统一约定（单一来源）`[S][M]`
 
-- **表头**：12 / 600 / 1.4 / 字距 0（`TABLE_TEXT.header`）。
+- **表头**：12 / 600 / **17**（`--text-label` 12/17，§21.1.1 唯一行高表）/ 字距 0（`TABLE_TEXT.header`）。
 - **单元格字阶只看列语义**：`columnCellToneOf(col)` → `primary` **14/500**（`text-ink`）· `meta` **14/400 `tabular-nums`**（日期 / 数值 / 计数 / 重复规则 / 参与者 / 产物 / 日志）· `body` **14/400**（其余）。全表只有 14（+ 徽标 12 / 标签 11 / 行内操作 12）三档。
 - **列 render 禁写**：`text-title` / `text-strong` / `text-section` / `leading-*` / 自写 `font-semibold` 等字号字重覆盖；需要强调只用**颜色**（`text-ink` / `text-status-danger` / `text-accent`）；徽标类走共享 `StatusCell` / `PriorityCell` / `CategoryChip`（12/500）/ `TagChips`（11/500）。
 - **数字一律 `tabular-nums`**（日期 / 金额 / 计数 / 字数 / 进度 / 子任务 / 电话号码）；不引入 mono 排数字（§2.1）。
@@ -1160,6 +1193,28 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 
 > **Item 133 已落库（阶段 1）**：`--text-2xs` 从 `@theme` 删除；新增 `--text-tag: 11px/14` 语义档（等价 `--fs-11`；同时规避 Tailwind v4 主题首档缺失导致 `.text-meta` 工具类被裁剪的问题）；`--sg-text-2xs: var(--fs-11)` / `--sg-leading-2xs: 14px`；`--sg-text-tag-mark: 11px`；`.sg-tag__mark` 11；头像首字 / Tab 数字徽标 computed 11。
 
+#### 21.1.1 行高唯一映射表 + 例外登记表（Item 146 强制）`[N]`
+
+> 审计 §5 结论：字号本身未越档，**行高碎裂**（同一 12px 出现 16.8/16.2/13.2/14/18/19.5/20，14px 出现 22.75，11px 出现 16.8/15.2）才是「字体不统一」的主因。本节是**全站行高唯一口径**：未登记的行高值即违规（验收断言见 §21.6）。
+
+| 档 | 字号 / 默认行高（唯一） | 允许例外（**仅本表登记**，逐项写确切值，除此之外一律 fail） |
+| --- | --- | --- |
+| `--fs-11` | **11 / 14** | `.sg-tag__mark` 装饰标记 11 / 11（line-height 1）；**移动端 `.sg-tag` 不得覆盖行高**（删 `line-height:.95rem` 断点规则）；`kbd` 走 12/17（无 11 档 kbd） |
+| `--fs-12` | **12 / 17** | 日历（§10.10 E）：weekday 12/16.8（1.4）、lunar 12/16.2（1.35）、dayoff 12/13.2（1.1）、group-title 12/16.8（1.4）、panel-meta 12/17.4（1.45）、entry-meta 12/18（1.5）；Markdown（§21.4）：行内 `code` 12/18（1.5）、`pre code` 12/19.2（1.6）、figcaption/meta 12/18（1.5）、h5/h6 12/16.8（1.4，待去 uppercase） |
+| `--fs-14` | **14 / 24** | Markdown（§21.4）：`p`/`ul`/`ol`/`blockquote` 14/23.8（1.7，≈24 可归 24）、`h3` 14/21（1.5）、`h4` 14/21.7（1.55）；日历 entry-title 14/21（1.5）。**AI 输入框（ScopeComposer）桌面必须 14/24**（full / bottom 与镜像层同规则，去掉 `leading-relaxed` 的 22.75） |
+| `--fs-16` | **16 / 24** | Markdown `h1` 16/22.4（1.4）、`h2` 16/23.2（1.45）；日历 page-title 16/21.6（1.35）、panel-title 16/22.4（1.4）；**移动 `.sg-large-title--compact` 16/24**（滚动压缩，**唯一标题降档例外**，需在 §21.3 移动行登记）；手机输入控件 16/24（平台例外，full / bottom 同规则） |
+| `--fs-18` | **18 / 24** | 日历日期数字 18/21.6（1.2，**唯一 18 例外**，保留视觉） |
+| `--fs-20` | **20 / 28** | 无例外 |
+
+**硬规则**
+
+1. **行高集合断言**：全站计算行高必须 ∈ 本表「默认 + 已登记例外」；任何未登记值（对象总览 12/19.5/20、移动 chip 12/14、composer 22.75/26 等）**必须消失**。
+2. **禁止断点覆盖行高**（与字号同规则，§21.5 #4）：`@media` 只允许覆盖间距 / 热区 / 列数 / 布局；唯一例外 = 手机输入控件 16/24（字号+行高成一档）。
+3. **禁 em / rem 相对字号**：字符均走 `--fs-*` / 语义档 token；`.sg-md .katex` 删除 `1.06em` → 走**绝对档**（正文基准 **14/24**；若确需放大仅允许块级公式用 16/24 并在实现注释登记基准），`uiV3Tokens` 移除 `1.06em` allowlist。
+4. **`.sg-tag` token 化**：行高改 `--text-tag`（11/14），删除硬编码 `11px` / `1.05rem` 与移动断点行高覆盖。
+5. **占位符与实值同档**：空占位 `—` 不得绕过 `size`/`kind` 继承默认 14/400（§4.2 / §4.3.1）。
+6. **日历 / Markdown 是仅有的两个行高例外家族**（已在 §10.10 E / §21.4 登记）；其余章节不得自定行高。
+
 ### 21.2 行高与垂直居中规则
 
 | 场景 | 行高 | 落地方式 |
@@ -1169,6 +1224,8 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | 表格单元格 | 包装层 `line-height: 1` + `align-middle` | 行高由 `--table-row-height 36` 决定（§4.2） |
 | 标题 16 / 18 / 20 | 24 / 24 / 28 | §21.1 表 |
 | meta 12 | 17（1.4） | `--text-meta` / `--text-label` |
+| tag 11 | **14** | `--text-tag`（`--sg-leading-2xs`）；移动不得覆盖 |
+| 日历 / Markdown / 其它例外 | **以 §21.1.1「行高唯一映射 + 例外登记表」为唯一口径** | 任何章节不得自定行高；未登记值一律违规 |
 
 ### 21.3 全场景字阶登记表（v3.0 强制）
 
@@ -1193,7 +1250,31 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | **左侧栏**（§27） | ✓ 计数徽标 | ✓ 分区标题 | ✓ 项 / 子项 | ✓ 品牌 700 | — | — | 品牌字标 16/700；分区标题 12/600 大写；一级项 14/500；flyout 子项 14/400；计数徽标 11/500 tabular |
 | **对象总览**（§26.3） | ✓ | ✓ | ✓ | — | — | ✓ | 页头 20/600；卡标题 14/500；摘要 14/400（1 行）；meta 12/400 |
 | **搜索 / 历史 / 回收站 / 待确认** | ✓ | ✓ | ✓ | — | — | ✓ | 页头 20/600；结果标题 14/500；摘要 14/400；meta 12/400 tabular |
-| **移动端（全部页面）** | ✓ | ✓ | ✓ | ✓（仅输入控件 + 16 档标题） | — | ✓ | 与桌面**同一套档位**；唯一额外 = 输入控件 16/24 平台例外；底部 Tab Bar 文案 12/400 + 徽标 11/500；移动页头 20/600 |
+| **移动端（全部页面）** | ✓ | ✓ | ✓ | ✓（仅输入控件 + 16 档标题） | — | ✓ | 与桌面**同一套档位**；唯一额外 = 输入控件 16/24 平台例外；底部 Tab Bar 文案 12/400 + 徽标 11/500；移动页头 20/600（滚动压缩 `.sg-large-title--compact` 16/24 为唯一降档例外，§21.1.1） |
+
+#### 21.3.1 同角色唯一档位表（Item 146 强制）`[N]`
+
+> 审计 §5 结论：「看起来不统一」的真因是**同一角色跨档漂移**。下表逐角色定唯一值，验收可直接比对 computed style。
+
+| 角色 | 唯一值（字号 / 字重 / 行高） | 登记与禁止 |
+| --- | --- | --- |
+| 卡片 / 列表 / 看板 / 画廊 / 表格标题（含对象总览卡） | **14 / 500 / 24** | `text-body font-medium text-ink`；对象总览卡标题 16/500 属待修缺陷（§26.3 同步）；禁止 16/600 并存 |
+| 页头 / 页标题 | **20 / 600 / 28** | 内容页文档标题 18/600/24；Markdown `#` 16/600 属文内标题（§21.4） |
+| 区块 / 弹层 / 右侧栏标题 | **16 / 600 / 24** | 分组标题大写微标签 12/600（下述） |
+| 表头 | **12 / 600 / 17** | 唯一；不得写 1.4 近似值（§4.1 / §22.7） |
+| 分组标题（表格 / 列表 / 画廊 / 看板分组行） | **12 / 600 / 17** + 计数 **12 / 400 / 17 tabular** | 行高 32；`aria-expanded`（§24.8.1） |
+| 字段名 / label | **12 / 500 / 17** | `ink-muted` |
+| 字段值 / 正文 | **14 / 400 / 24** | 空占位同档（§4.3.1） |
+| 标签胶囊 `.sg-tag` | **11 / 500 / 14** | 11 档唯一内容场景；超长 12ch truncate + title（§22.4） |
+| 状态 / 枚举 / 优先级 | 表格 `StatusCell` **12 / 500 / 17**；徽标 `StatusBadge`（详情/卡片）**12 / 600 / 17** | **二者各自唯一、不得混用**（表格不套 `StatusBadge` pill）；`StatusBadge` 字重只允许 **600**（400 仅描述型文字、不用于 badge；500 不用于 badge）——本条为「12/500 vs 600 选一」的定稿口径 |
+| 计数 / 元信息 | **12 / 400–500 / 17 tabular** | 禁止 19.5/20/14 |
+| 按钮：25–28 高（工具条 / 行内 / 面板紧凑） | **12 / 500 / 17** | §22.2 small |
+| 按钮：32 / 34 高（页头 CTA / 次按钮 / 弹窗主 CTA） | **14 / 500 / 24** | 按**高度**分档，不按角色自选；34 主操作同为 14/500 |
+| 输入框（搜索 / 设置 / 抽屉 textarea / AI composer） | 桌面 **14 / 400 / 24**；手机 **16 / 400 / 24** | full 与 bottom 变体同规则；镜像层同步；placeholder 同档；手机为唯一断点例外 |
+| 日历 | 按 §10.10 E（**行高例外家族**，§21.1.1 已登记） | 保留视觉，不改档 |
+| Markdown | 按 §21.4（**行高例外家族**，§21.1.1 已登记） | 仅 katex 需改绝对档 |
+
+**禁止**：同一角色两套档位（卡标题 16/500 vs 14/500；工具栏按钮 12 vs 页头 14 按角色而非高度选）；环境变量 / 断点 / `@container` 覆盖字号或行高；徽标/标签互串（标签当徽标用，§22.4）。
 
 ### 21.4 内容页 Markdown 映射（并入 6 档）
 
@@ -1218,6 +1299,8 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 3. **禁止 em / rem 相对字号**：全部走 `--fs-*` / 语义档 token；禁止 `text-[13px]`、`text-[0.85em]` 一类字面量（§30 复核）。
 4. **禁止在断点里覆盖字号**：`@media` 只允许覆盖间距 / 热区 / 列数 / 布局，覆盖字号唯一例外 = 手机输入控件 16/24（§12 / §28.6）。
 5. **字重只 3 档 + 1 例外**：400 正文 / 500 控件与强调 / 600 标题表头 / 700 仅品牌字标。
+6. **禁止断点 / 容器查询覆盖行高**（不只字号）：与 #4 同口径，唯一例外 = 手机输入控件 16/24（字号+行高成档）。
+7. **行高唯一口径**：全站行高以 §21.1.1 为准；任何章节（文档 / 评论区 / 日历 / 设置）不得自定行高；例外必须先登表。
 
 ### 21.6 复核规则（可实测断言，供 §31 / 后续 worker 验收）
 
@@ -1228,7 +1311,12 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | 源码字面量扫描 | `grep -rE "text-\[[0-9]+px\]|text-\[[0-9.]+em\]|font-size:\s*[0-9]+px" src` → 仅允许 token 定义文件（`src/index.css` 的 `:root`/`@theme` 与 `src/design/*`） |
 | 禁用档位 | 源码与运行时不出现 10 / 13 / 15 / 17 / 22 / 28 号字（§16 落地页 CSS 例外，且必须包在落地页作用域内） |
 | 场景登记表 | 逐页对照 §21.3：该场景列出的档为允许集合，超出即违规（如设置页出现 18、视图卡片出现 16） |
-| 行高 | 正文 14/24；meta 12/17；标题 16/24、18/24、20/28；控件由高度居中 |
+| 行高 | 正文 14/24；meta 12/17；标题 16/24、18/24、20/28；tag 11/14；**全站行高集合 ∈ §21.1.1「唯一映射 + 例外登记」**（`FONT_SCAN` 升级为 `STYLE_SCAN`，未登记值 fail）；控件由高度居中 |
+| 同角色映射 | §21.3.1 逐角色断言：卡标题 14/500、表头 12/600/17、字段名 12/500、字段值 14/400、页标题 20/600、文档标题 18/600、tag 11/14/500、`StatusCell` 12/500 vs `StatusBadge` 12/600、按钮按高度（28→12/500，32/34→14/500）、输入框桌面 14/24 / 手机 16/24 |
+| 占位符 | 空值 `—` 与同列实值**同 fontSize / fontWeight / lineHeight / align**（表格、列表、画廊 meta 逐列扫） |
+| 输入框 | AI composer（桌面 full/bottom + 镜像层）computed 14/24；搜索框 14/24；手机 16/24；禁止 `leading-relaxed`（22.75）与 16/26 |
+| katex | `.sg-md .katex` computed fontSize ∈ {14,16} 六档，无 `1.06em`；`uiV3Tokens.test.ts` allowlist 不得包含 `1.06em` |
+| 断点覆盖 | `@media` / `@container` 内不得出现字号或行高覆盖（唯一例外手机输入 16/24） |
 | 字重 | 全站 `font-weight: 700` 仅 1 处（品牌字标）；无 800/900 |
 | 数字 | 所有 `tabular-nums` 声明命中日期 / 金额 / 计数 / 进度 / 徽标数字（§4.4 / §22.8） |
 
@@ -1239,6 +1327,8 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 - 禁止把 11 档用于正文或字段值；禁止把 16/18/20 用于表格单元格或卡片 meta。
 - 禁止手机断点降档（设置分组标题 16、卡片标题 14 等与桌面一致）。
 - 禁止 Markdown 渲染自造字阶（如 h2 15、h1 22、正文 15.5）。
+- 禁止未登记行高（值不在 §21.1.1 表内）；禁止在 `@media` / `@container` 内覆盖行高；禁止 em/rem 行高或字号（含 `.sg-md .katex` `1.06em`）。
+- 禁止给 tag / kbd / 占位符单开字号或行高例外（已有登记除外）。
 
 ---
 
@@ -1288,6 +1378,8 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 
 **禁止**：主 CTA 用 pill 圆角；primary 文字改深色（含 `dark:text-slate-950`，修 R31 P1-1）；hover 用大面积透明度变化；高度低于 28（桌面）/40（手机）；用 emoji 充图标；自写 `font-semibold` 覆盖 14/500。
 
+**按钮字号按高度档（Item 146 · 全站唯一）**：桌面高 **28** → 12/17/500；桌面高 **32 / 34** → 14/24/500；手机按钮（min-h 40）沿用其桌面角色档位（小按钮 12/500、主 CTA 14/500），不得因触控加大高度而跳档；底部 Tab Bar 文案 12/400（§28.4）。**禁止**同一高度两档字号、禁止按角色（页头/工具条/面板）各自选档。
+
 ### 22.3 TextInput / Textarea / SearchInput（输入框）
 
 **Anatomy**：`[可选 leading icon 14] + 输入区 + [可选 trailing icon / clear 按钮]`；外壳负责边框 + 圆角 + 焦点环，内部 `<input>` 保持透明底、无 outline。
@@ -1316,6 +1408,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | 项 | 规范 |
 | --- | --- |
 | 字号 / 字重 | **11 / 500**（11 档唯一内容场景） |
+| 行高 | **14**（`--text-tag` 11/14，§21.1.1；**移动断点不得覆盖行高/字号**） |
 | 高度 / 圆角 | 20 / pill（999） |
 | 内边距 | `2px 8px`（高度由行高 + padding 落到 20） |
 | 背景 / 文字 | 稳定散列色相淡底 12% + 同色相文字（深浅主题各自 AA ≥ 4.5 的 variant）；中性标签走 `surface-3` + `ink-secondary` |
@@ -1365,7 +1458,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 
 | 项 | 规范 | token |
 | --- | --- | --- |
-| 字号 / 字重 / 行高 | **12 / 600 / 1.4（17）** | `TABLE_TEXT.header` |
+| 字号 / 字重 / 行高 | **12 / 600 / 17（`--text-label` 12/17，§21.1.1 唯一行高表）** | `TABLE_TEXT.header` |
 | 颜色 / 字距 | `ink-muted` / 0 | — |
 | 高度 / 左右内边距 | **34** / **12** | `--table-header-height` / `--table-header-px` |
 | 表面 | `surface-muted` 50% 混 `surface` | — |
@@ -1373,6 +1466,10 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | hover（可排序） | 文字 `ink` + 箭头可见（默认 60% 透明） | — |
 | 拖拽（列重排） | 整格可拖（6px 阈值）；拖动中 opacity 60%；落位 2px accent 竖线（§24.7） | `DragHandle` |
 | 最小宽 | 数据列 56px；文字列 88px；禁止单字截断（≤2 字须完整显示或列降级） | — |
+| 对照单一出口（Item 146） | `th` 与 `td` 同用 `getCellAlign(def)`；`th` 不得硬编码 `text-left`；`center` 列居中（§4.3.1） | `data-column-align`（`th`/`td` 同值） |
+| gutter / 手柄不占流（Item 146） | 表头与行同 gutter 24（桌面）/ 40（触控）；列拖拽手柄**绝对定位在 gutter 内**，不挤 label；无 `canReorderRows` 仍占位 | `--sg-dataview-gutter` |
+| sticky 表头（Item 146） | `position: sticky; top: 0; z-index: 2` + 不透明表头表面；滚动常驻 | — |
+| hover 菜单（Item 146） | 表头 hover 显示菜单入口（列排序 ↑/↓、隐藏此列、按此列分组、字段配置…、自适应列宽）；表头右键同类菜单（§24.6.1） | — |
 
 **禁止**：表头用 11/13/14 号；表头居中（唯一居中列 = 操作列）；自写字体覆盖（`TABLE_TEXT` 单一来源）；表头换行到 2 行（超长截断 + `title`）。
 
@@ -1402,6 +1499,8 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | `MetaChip`（分类/周期/站点 chip） | `[12px icon] + 文本` | 可点则三态 | 12 / 500；高 22；圆角 sm 6；`surface-3` 底 + `ink-secondary` | 与 `.sg-tag` 混用（tag = 用户标签 11/500 pill；chip = 系统枚举 12/500 sm） |
 | `PriorityFlag` | 旗标 icon 14 + 文本（详版）或仅旗标（表格 sm） | — | 14 / 500 详版；12 / 500 表格 sm | 自造优先级色（必须走语义色表） |
 | `CountBadge`（计数角标） | 文本数字 | — | 11 / 500 tabular；高 16；`px-1.5`；round-full；`surface-3` + `ink` | 用 12+ 挤占 Tab/导航；把角标做内容 |
+
+> **字重定稿（Item 146 · §21.3.1）**：`StatusBadge` = **12/600**（详情/卡片 pill 徽标，字重只允许 600——400 仅描述型 `MetaChip`、500 不用于 badge）；表格内 `StatusCell` = **12/500**（裸文本 + 色点，无胶囊）。二者各自唯一、不得混用（表格不套 `StatusBadge`）。
 
 ### 22.10 Icon（图标）
 
@@ -1692,16 +1791,59 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 
 | 视图 `type` | Notion 对应 | 组件 | 必需 schema 能力 | 分组维度 | 拖拽能力 | 视图专属配置 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `table`（别名 `grid`） | Table | `DataViewTable` | 任意 | 分组行（可选） | 列重排 · 列宽 · 行重排（手动排序） | 字段顺序/隐显/宽度、密度 compact·default、行数上限 |
-| `board` | Board | `DataViewBoard` | 一个可写 `enum` 字段（无则禁用并提示「先配置状态/分类字段」） | 该 enum | 卡片跨列（写字段值）· 列内排序 · 列重排 · 列折叠 | 分组字段、卡片字段（≤4）、卡片尺寸、隐藏空列 |
-| `gallery` | Gallery | `DataViewGallery` | 任意 | 可选 enum / 无 | 卡片重排（手动排序） | 封面字段（图片/首字）、卡片字段（≤3）、卡片尺寸 S/M/L |
-| `list` | List | `DataViewList` | 任意 | 可选 | 行重排（手动排序） | 显示字段（≤3 行 meta）、行高 40/56 |
-| `feed` | Feed | `DataViewFeed` | 任意（需 `updated_at`/`created_at`） | 无（按时间倒序） | — | 时间字段、条数（默认 50） |
-| `timeline` | Timeline | `DataViewTimeline` | 日期 / 日期时间字段 | 可选（泳道） | 条目横向拖拽改日期（可写时） | 日期字段、刻度（日/周/月）、泳道字段 |
+| `table`（别名 `grid`） | Table | `DataViewTable` | 任意 | `groupBy` 可选（**必须渲染**分组头 + 折叠，§24.8.1） | 列重排 · 列宽 · 行重排（手动排序）· 单元格 inline 编辑 | 字段顺序/隐显/宽度、密度 compact·default、行数上限、选择列（缺省关） |
+| `board` | Board | `DataViewBoard` | 一个可作分组的 enum/status/priority 或 `boardField`（**仅 board 类型必需分组字段**；无则创建时置灰并说明，§24.3.1） | `view.groupBy ?? boardField`（下拉选项必须含 boardField，修复「显示不分组但已分组」） | 卡片跨列（**仅 `writableFields` 内**）· 列内排序 · 列重排 · 列折叠 | 分组字段、卡片字段（≤4）、卡片尺寸、隐藏空列 |
+| `gallery` | Gallery | `DataViewGallery` | 任意 | `groupBy` 可选（**必须渲染**分节分组头 + 折叠） | 卡片重排（手动排序） | 封面字段（图片/首字）、卡片字段（≤3）、卡片尺寸 S/M/L |
+| `list` | List | `DataViewList` | 任意 | `groupBy` 可选（**必须渲染**分组头 + 折叠） | 行重排（手动排序；分组时组内） | 显示字段（≤3 行 meta）、行高 40/56 |
+| `feed` | Feed | `DataViewFeed` | 任意（需 `updated_at`/`created_at`） | **不支持**（工具栏分组控件置灰 + 可见说明「动态不支持分组」，不得可点无效） | — | 时间字段、条数（默认 50） |
+| `timeline` | Timeline | `DataViewTimeline` | 日期 / 日期时间字段 | **暂不支持**（泳道未实现 → 控件置灰 + 可见说明「时间线暂不支持分组」；实现泳道后改为可选并登记） | 条目横向拖拽改日期（可写时） | 日期字段、刻度（日/周/月）、泳道字段 |
 | `graph`（例外） | — | `IdeaGraphView` | idea 专属 | — | 节点拖拽（Cytoscape） | 见 `idea-graph-view.md` |
 
 - 视图创建面板：类型选择用 6 项（table / board / gallery / list / feed / timeline）+ 名称；不可用类型置灰并给出原因（`role="button" aria-disabled` + 说明）。
-- 每个对象**默认视图**仍按对象语义：title-first `table`（待办/账单/日程/联系人/自定义/灵感/任务/剪藏）/ `list`+`gallery`（笔记）/ `gallery`（视觉）。
+- **分组能力 ≠ 可写能力（Item 146）**：只读对象（账单/日程/联系人/自定义）**不得**因字段 `writable:false` 而禁用分组；枚举/状态/优先级（含 `filterOnlyFields` 中的派生枚举如日程 `time_bucket`）与 `boardField`（即使为自由文本如联系人 `category`）均可作分组维度；详见 §24.8.1。
+
+#### 24.3.1 默认视图集（Item 146 定稿 · 修正 §24.3/§24.4 旧矛盾）`[N]`
+
+> 审计 §1 结论：Item 134 把「视图**类型**目录（6 种可创建类型）」偷换成「每对象默认**视图实例**目录」+ 不可删。下列矩阵为**唯一口径**：
+
+| 对象 | 默认视图集（**只 seed 这些**） | 默认激活 | 说明 |
+| --- | --- | --- | --- |
+| 待办 / 任务 / 灵感 / 剪藏 / 账单 / 日程 / 联系人 / 自定义 | `['table']` | `table` | 其余 5 类型**只能通过「+ 新增视图」创建**（不再占标签） |
+| 笔记 | `['list', 'gallery']` | `list` | `list` 主浏览；`gallery` 图文卡片（若旧 `shiguang_view_<note>` 存 `card` → 经 `legacyViewAliases` 映到 `gallery`） |
+| 视觉 | `['gallery']` | `gallery`（`defaultCardSize: 's'`） | 图片墙；时间线/表格等由用户新增（修正旧「可保留 timeline」为**不 seed**） |
+| 灵感 `graph` | **不入默认集**（`extraViews` 例外） | 不默认激活 | 不占默认标签条；入口移入「+ 新增视图」例外项或工具栏「图谱」入口；旧用户已存在的 `graph` 标签保留为可移除例外（不自动 seed） |
+
+**规则**
+
+1. `schema.defaultViews` （`ObjectViewSchema`，Item 146 冻结）决定首次创建；缺省 `['table']`；**首个 = 默认激活**；`defaultViewId` 存在时优先于首项（仅影响激活/回退，不插入额外视图）。
+2. **全部视图可重命名 / 可删除**（含默认视图）；唯一约束 = **至少保留 1 个视图**：`views.length <= 1` 时删除项 `disabled` + `title="至少保留 1 个视图"`；删除当前激活视图 → 回退 `defaultViewId` → `defaultViews[0]` → 首个视图。
+3. `board` 是唯一**必需**分组字段的类型：创建 board 时若无可用 status/enum/priority/`boardField`（或 schema 声明不支持），选项**置灰**并附可见原因（「该对象没有可作看板分组的字段」）；timeline/feed 缺日期字段同理置灰并说明。
+4. 默认视图 id 仍沿用类型名（`table`/`gallery`/`list`…）以便旧 `shiguang_view_<urn>` 稳定命中；**但 id 不再代表不可删除**。
+
+#### 24.3.2 旧数据一次性收敛迁移（Item 146 选型：不新增 v3 键）`[N]`
+
+> **选型**：继续使用服务端 meta **`data_views_v2`**（不新增 `data_views_v3`、不改 version=2、不改 `/api/repo` 路由）；迁移为**读取时幂等纯函数** `migrateViewsV2(schema, existing, seed)`（由 `readViewsV2` / `ensureDefaultViews` 调用），**收敛且不丢用户数据**。
+
+令 `D = schema.defaultViews ?? ['table']`；对旧 `data_views_v2` 中每个视图 `v`：
+
+| 情形 | 处理 |
+| --- | --- |
+| `v.id ∈ D` | **保留原 id + 已保存配置**（字段顺序/隐显/宽度/排序/筛选/密度…全保留）；缺失者按 `defaultHidden` 新建 |
+| `v.id ∉ D` 且**用户改过** | 保留为**可删除的迁移视图**（id 保持稳定，如 `board`/`timeline`，不改写 localStorage）；判改过 = 与 Item 134 原始默认模板 `sameView` 不等，或由旧 `shiguang_columns_*` / `shiguang_board_*` 种子生成，或 `sort/filter/manualOrder/collapsedColumns/fields.order/fields.hidden/fields.widths` 非空 |
+| `v.id ∉ D` 且**未改过** 且**非当前激活** | 从列表移除（用户仍可「+ 新增视图」同类型重建）；存储不写回此条（不删其它数据） |
+| `v.id ∉ D` 且未改过 **但是当前激活** | 保留一次（可删）；下次切走后再次读取即收敛移除 |
+| `v.id = af_*` 自定义 | 保留（可删）；未知/已改名键先做别名映射（§24.5.1）再清洗，不得静默丢配置 |
+
+**旧 `shiguang_view_<urn>` 兼容（Item 146 修订）**：
+
+| 旧值 | 处理 |
+| --- | --- |
+| `note: card → gallery`、`media: grid → gallery` | 保持/新增别名（`legacyViewAliases`） |
+| `todo: list` | 若上述迁移保留了 `list` 视图（用户改过）→ 命中它；否则回退 `defaultViewId`（`table`）并写回 |
+| 旧 `board` / `timeline` / `feed` | 若迁移保留对应视图 → 命中；否则回退 `defaultViewId` 并写回 |
+| 指向已删除自定义视图 | 回退 `defaultViewId` → 首个视图（现状逻辑保留） |
+
+**幂等与回滚**：同一输入二次运行结果相同；`appflowy_views_v1` 与旧 `shiguang_columns_*` / `shiguang_board_*` / `shiguang_sort_*` / `shiguang_filters_*` 均保留读兼容不删；旧版代码降级后仍可读 `data_views_v2`（未改 version）；未改内置视图被移除只影响标签数量，不删任何对象/字段数据。
 
 ### 24.4 视图配置模型（`ViewConfig`）与持久化
 
@@ -1726,6 +1868,8 @@ interface ViewConfig {
   dateField: string | null;      // timeline / feed
   manualOrder?: string[];        // 手动排序（行/卡片 object_id，≤200 项；仅 sort 为空时生效）
   pageSize?: number;             // 默认 60（board 每列）
+  collapsedGroups?: string[];    // Item 146：分组折叠的组值（table/list/gallery 持久化）
+  selection?: boolean;           // Item 146：行选择列开关（缺省 false；可选模块，字段配置/工具栏可开）
 }
 ```
 
@@ -1739,10 +1883,13 @@ interface ViewConfig {
 | 字段顺序（spec 级） | localStorage `shiguang_field_order_v1`（§23.6）；视图未设 `fields.order` 时继承 |
 | 优先级 | 视图级 `fields.order` > spec 级 `shiguang_field_order_v1` > schema 默认顺序；`fields.hidden` 仅视图级 |
 | 派生字段 | `derived: true` 的筛选项（如「已逾期」）**不得**进入 `fields.order` / 字段配置列表 / 数据列 / `view.sort`，仅可作为筛选条件（修 R31 P0-1） |
-| 内置视图 id（Item 134 落库） | 6 个内置视图 `id` = 视图类型（`table` / `board` / `gallery` / `list` / `feed` / `timeline`），**不可删除**（可重命名 / 复制）；自定义视图 `af_` 前缀 |
+| 内置视图 id（Item 134 落库） | **Item 146 修订**：默认视图 id 仍 = 视图类型（`table` / `gallery` / `list` …），用于稳定命中旧 `shiguang_view_<urn>`；**默认视图可重命名 / 可删除**（不再有「内置不可删」）；删除守卫 = `views.length <= 1` 时禁用并提示「至少保留 1 个视图」；自定义视图 `af_` 前缀同样可删；是否可删**只看数量**，不看 id 前缀 |
+| `defaultViews`（Item 146） | 对象 schema `defaultViews?: DataViewType[]`（缺省 `['table']`；笔记 `['list','gallery']`、视觉 `['gallery']`）；**首个 = 默认激活**；只 seed 默认集，其余 6 类型仅由「+ 新增视图」创建（§24.3.1） |
+| `defaultHidden` 作用域（Item 146） | `schema.defaultHidden` 与 `ViewFieldDef.defaultHidden` 取并集，**统一作用于该对象所有默认视图**（不再只写 table）；新增视图继承同一默认隐藏集合（字段配置可恢复）；仅允许真正的次级字段（§24.5.1） |
 | 旧键短名兼容（Item 134 落库） | `shiguang_columns_<urn>` / `shiguang_board_<urn>` 读取时按 `urn` 与短名（如 `shiguang_columns_todo` / `shiguang_board_todo`）双后缀兼容，作为内置 `table` / `board` 视图种子并入 |
 | 排序 / 筛选落库（Item 134 落库） | 全部 v2 视图（含内置）统一写 `view.sort` / `view.filter`（`data_views_v2`）；旧 `shiguang_sort_` / `shiguang_filters_` 不再双写（读兼容保留） |
-| 旧待办视图 id `list` | 旧 `shiguang_view_<urn>` 存 `list` 时命中内置「列表」视图（旧待办表格 id 与内置 `list` 同名；不丢可用性，用户可切回「表格」，`shiguang_columns_todo` 顺序已并入 `table`） |
+| 旧待办视图 id `list`（Item 146 修订） | 若迁移保留了 `list`（用户改过）→ 命中；否则回退 `defaultViewId`（`table`）并写回（修正旧「直接命中原生列表」的取向） |
+| `collapsedGroups`（Item 146） | 视图级持久化（`data_views_v2`）；按组值存，不按组序号；与 `groupBy` 字段解耦（换分组字段时旧值保留但不命中） |
 
 ### 24.5 显示格式化层 `fieldDisplay`（统一数据呈现，修 R31 P0-1）
 
@@ -1798,21 +1945,94 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 
 **字段来源白名单**：`DataView` 只接受 `schema.fields`（`derived !== true`）作为列/字段配置来源；`useObjectFilters` 的派生选项拆出为 `filterOnlyFields`，不得混入 `fields`。
 
+#### 24.5.1 字段完整性与搜索契约（Item 146 冻结）`[N]`
+
+> 审计 §2 结论：Item 135–137 重写 schema 时把「常用列」当全量，导致字段被默认隐藏 / 展示型字段失传出 / 搜索收窄 / 旧偏好键被静默丢弃。以下为**硬门槛**（§31.5）：
+
+**1. 字段完整性口径**
+
+- 每个 spec 字段必须**至少有一个可访问出口**：数据列 / 详情字段 / 筛选字段 / 搜索字段之一；**禁止 schema 静默漏字段**：`specFields ⊆ schema.fields ∪ filterOnlyFields ∪ 明确排除白名单`（白名单仅限二进制引用键 `avatar_ref` / `media_refs` / `cover_ref`，逐对象登记在单测快照）。
+- 常用字段 → `schema.fields`；系统 / 长文 / 派生 → `filterOnlyFields`（可同时进搜索）；不得以「只给详情层」为由把字段从筛选/搜索能力中裁掉。
+- `defaultHidden` **只用于真正次级字段**（备注 / 更新时间 / 提醒时间 / 创建时间 / 摘要等），且**统一作用于所有默认视图**（§24.4）；禁止用 `defaultHidden` 藏 owner 点名可见字段。
+
+**2. owner 点名字段的展示出口（审计 §2.7 A1 清单）**
+
+| 对象 | 恢复默认可见 / 必须有的展示出口（`renderTitleLeading` / `renderTitleBadges` / `renderFieldAffix` / `renderCover` / `searchText`） |
+| --- | --- |
+| 待办 | `tags` 默认可见；标题前完成勾选（`renderTitleLeading`）；子任务展开/重命名；完成态标题删除线 + 弱化（仅颜色/线，不改字号）；`due_at` 逾期 danger / 临近 accent（`renderFieldAffix`）；`recurrence` 图标 + 下次时间 |
+| 任务 | 搜索产物名/日志/权限；完成态标题弱化；`updated_at` 保持可见；`tags` 默认可见或字段配置明示 |
+| 灵感 / 笔记 | 标题 Pin（`renderTitleBadges`）；笔记封面（`renderCover` + `cover_ref`/`media_refs`） |
+| 视觉 | 画廊按 `captured_at` 月分节（月份分组）；`media_kind` 图标/角标 overlay；未回看角标 |
+| 账单 | `money` 在 `status=cancelled` 加删除线；`due_at` 逾期/临近 emphasis（`renderFieldAffix`）；`currency` 进 schema |
+| 日程 | `priority` / `start_at` 默认可见或具明确展示出口；`time_bucket` 可分组（§24.8.1） |
+| 联系人 | 标题前 `ContactAvatar`（`renderTitleLeading`）+ 「我」/已归档徽标（`renderTitleBadges`）；生日 `renderFieldAffix`（🎂 + 今天/还有 N 天 + 7 天内 accent） |
+| 剪藏 | `progress` 默认可见；`key_points` 全量进搜索 |
+| 自定义 | `customFieldFromProperty` 不得丢非 string 数组字段（至少可读 label）；搜索覆盖全部字段显示文本 |
+
+**3. 搜索唯一出口 `searchTextOf(schema, obj)`**
+
+- 统一覆盖：`getTitle(obj)` + `tags` + **所有数据字段的 `fieldDisplay(def, value, ctx).text`**（kind 全集：text/longtext/url/refs + **enum/status/priority 中文 label（同时保留 raw value，以便 `local_write` 这类权限原值可搜）** + date/datetime 短格式 + number/money/percent/progress/subtasks + bool） + `schema.searchText?.(obj)`。
+- 对象自定义补充（`searchText` 实现）：任务 = 产物名 + 日志行（近 20 条）+ 权限；剪藏 = `key_points` 全量（不只第 1 条）；视觉 = `payload.text` 数组 + `ocr_text` + caption；日程 = `content`/notes；自定义 = 全部字段值；笔记 = `aliases` + `summary`。
+- 回归：任务 5 组查询（标题/正文/产物名/日志/权限原值）全命中；剪藏第 2 条 key_point 可搜；自定义数字/枚举可搜；视觉 `payload.text` 可搜。
+
+**4. 旧列 / 筛选键别名映射表（迁移层规范）**
+
+| 对象 | 旧键 → 新键 |
+| --- | --- |
+| 待办 | `due → due_at`、`updated → updated_at`（旧 `shiguang_todo_sort`：`priority/due/updated → priority/due_at/updated_at`） |
+| 任务 | `permission → permission_scope`、`state → status`、`updated → updated_at` |
+| 灵感 | `summary → content`、`trigger → trigger_context`、`updated → updated_at` |
+| 笔记 | 中文列键：`标题 → title`、`状态 → status`、`分类 → category`、`摘要 → summary`、`标签 → tags`、`字数 → word_count`、`更新时间 → updated_at` |
+| 视觉 | `kind → media_kind`、`reviewed → review`、`updated → updated_at` |
+| 账单 | `cycle → billing_cycle`、`due → due_at`、`updated → updated_at` |
+| 日程 | `notes → content`、`updated → updated_at` |
+| 联系人 | `updated → updated_at` |
+| 剪藏 | `site → site_name`、`captured → captured_at`、`updated → updated_at` |
+| 通用 | `updated → updated_at`、`created → created_at` |
+
+- 落地：对象专属别名由 `schema.legacyKeyAliases?` 声明，通用别名归共享 `LEGACY_KEY_ALIASES`，二者合并；统一在 `readLegacyViewSeed` / `sanitizeViewForSchema` / 旧筛选 `normalizeFilter` / `readSavedViewId` **读取时**应用。
+- 别名只在读时映射，**写回恒用新键**；映射后仍未知的键丢弃。单测必须用**真实旧键**构造样例（禁止只造新键理想数据）。
+
+**5. `overdue` 派生筛选口径（定稿：恢复旧三态，不用布尔）**
+
+- `overdue` 作为 `filterOnlyFields` 的 **enum 派生字段**，options = `overdue → 已逾期`（danger）/ `upcoming → 未逾期`（success）/ `none → 无截止`（neutral）；同步旧 `shiguang_filters_todo` 的 `overdue=overdue|upcoming|none` 值映射；不得出现在数据列 / 字段配置 / `view.sort`（`buildFilterFields` 与 `filterValueOf` 同口径）。
+
+**6. 筛选字段对齐**
+
+- 每对象 `buildFilterFields` ⊇ 旧 spec 可见字段（排除白名单 `avatar_ref`/`media_refs`/`cover_ref`）；当前缺失：待办 6、任务 7、灵感 1、笔记 9、视觉 4、账单 1（`currency`）、日程 6、联系人 7、剪藏 2 — 按「常用 → schema 字段；系统/长文 → filterOnlyFields」补齐，单测加反向防缩断言。
+
 **回归测试（目标）**：`fieldDisplay.test.ts` 覆盖每个 `kind` 的中文映射、日期格式、临界值、空值、未知枚举、数组计数；`appFlowyViewModel.test.ts` 补「网格/列表/画廊/看板」快照断言无 raw 值。
 
 ### 24.6 统一工具栏（`DataViewTabs` + `DataViewToolbar`）
 
 | 区 | 元素 | 尺寸 / 字阶 | 状态 / 说明 |
 | --- | --- | --- | --- |
-| 顶行 · 视图标签条 | 视图标签（icon 14 + 名称 14/500）+ `+ 新增视图` | 标签高 36（视觉）/ 40 热区；横向可滚动 + 两端渐隐；标签最大宽 160 截断 + `title`；溢出折「更多」菜单（修 P2-4） | selected = `surface-2` 抬升 + `ink` + 2px 底部 accent 线（或无底线，按 tab token）；hover `surface-3`；重命名双击；右键/溢出菜单：重命名 / 复制 / 删除 |
+| 顶行 · 视图标签条 | 视图标签（icon 14 + 名称 14/500）+ `+ 新增视图` | 标签高 36（视觉）/ 40 热区；横向可滚动 + 两端渐隐；标签最大宽 160 截断 + `title`；溢出折「更多」菜单（修 P2-4）；**默认标签数 = `schema.defaultViews` 长度（1–2 个）**，其余 6 类型仅由「+ 新增视图」创建 | selected = `surface-2` 抬升 + `ink` + 2px 底部 accent 线（或无底线，按 tab token）；hover `surface-3`；重命名双击；右键/溢出菜单：重命名 / 复制 / 删除（**Item 146**：默认与自定义视图均可删/可改名；`views.length <= 1` 时删除项 `disabled` + `title="至少保留 1 个视图"`；删除激活视图 → 回退 `defaultViewId` → `defaultViews[0]`） |
 | 工具行 · 左 | 对象页头（标题 20/600）+ 计数（12/400 tabular）——由 `ObjectPageShell` 提供 | 行高 40 | 与视图标签同列左对齐 |
-| 工具行 · 右 | 搜索框（`SearchInput` 高 32，输入 14）、筛选（按钮 + 生效计数徽标 11/500）、排序（按钮 + 级数）、分组（下拉，14/400）、字段配置（按钮）、密度（segmented 2 项：紧凑 / 标准）、卡片尺寸（gallery/board 专属 3 项 S/M/L） | 工具按钮高 **28**（图标按钮 28×28），文字 12/500 或 14/500（图标 + 文字常用 12/500 紧凑）；gap 4；下拉 14/400 | 按钮 hover/pressed/focus 三态（§22.2）；激活态（面板打开）= `surface-2` + 1px `hairline-strong`；**工具条控件高 28/32，不得用 34**（工具行专用紧凑档） |
+| 工具行 · 右 | 搜索框（`SearchInput` 高 32，输入 14）、筛选（按钮 + 生效计数徽标 11/500）、排序（按钮 + 级数）、分组（下拉，14/400；**Item 146**：table/list/gallery/board **支持且必须渲染**分组；feed 与未实现泳道的 timeline **不支持 → `disabled` + 可见说明**（「动态不支持分组」/「时间线暂不支持分组」）；**只读对象不得因 `writable:false` 禁用分组**；确实无可分组字段时在工具条下方显示可见 `meta` 说明，不只 `title`）、字段配置（按钮）、密度（segmented 2 项：紧凑 / 标准）、卡片尺寸（gallery/board 专属 3 项 S/M/L） | 工具按钮高 **28**（图标按钮 28×28），文字 12/500 或 14/500（图标 + 文字常用 12/500 紧凑）；gap 4；下拉 14/400 | 按钮 hover/pressed/focus 三态（§22.2）；激活态（面板打开）= `surface-2` + 1px `hairline-strong`；**工具条控件高 28/32，不得用 34**（工具行专用紧凑档）；分组下拉 options = `groupableFieldsOf(schema) ∪ { view.groupBy, boardField }`（防 value 不匹配） |
 | 排序面板 | 级列表（最多 3 级）：字段下拉 + 方向切换（↑/↓）+ 删除；`+ 添加排序` | 项高 32；14/400–500；弹层 `menu-panel` 宽 300 | 添加超 3 级禁用并提示；方向切换 aria-label |
 | 筛选面板 | 条件组（全部满足 / 任一满足 segmented）+ 条件行（字段 / 操作 / 值）+ `+ 添加条件` + 关键词搜索 | 同上；条件行字段 label 12/500 | 派生项（已逾期）只在字段下拉出现，不进字段配置 |
 | 字段配置面板 | 字段列表（显隐 checkbox + `DragHandle` 拖拽排序 + label 14/500 + 宽度输入/滑杆（table）+ 分组标记）；派生字段不列；分组标题 12/600 | 项高 32；面板宽 300，高 ≤80vh 内滚（修 P2-4） | 顺序拖拽与右侧栏同语义（`DropIndicator`）；显隐即时生效；至少保留 1 个可见字段（禁用其 checkbox） |
 | 新增视图面板 | 名称输入（34/14）+ 类型 6 选项（icon 16 + 名称 14/500 + 一行说明 12/400）+ 提交主 CTA（34/14/500） | 宽 300；左缘 clamp 到内容区（不压侧栏 rail，修 P2-4） | popover 定位 `Popover` 增加左边界约束 ≥ 侧栏右缘 + 8 |
 
-**禁止**：工具条按钮 34/40 高（挤行）；视图标签被裁成半字（P2-4）；popover 溢出视口或压导航轨；排序面板允许空字段；字段配置面板出现非数据字段；卡片尺寸按钮出现在 table 视图。
+**禁止**：工具条按钮 34/40 高（挤行）；视图标签被裁成半字（P2-4）；popover 溢出视口或压导航轨；排序面板允许空字段；字段配置面板出现非数据字段；卡片尺寸按钮出现在 table 视图；**分组控件「可点但无效」或把只读对象禁用分组**；**默认 seed 6 内置视图 / 内置不可删**。
+
+#### 24.6.1 表格 Notion 风格交互采纳范围（Item 146 冻结 · 本轮必做）`[N]`
+
+> 审计 §4.2 差距清单的**采纳定稿**（避免下轮重复反馈）：下列 6 项为本轮必做；未列项按「不采纳」写明。
+
+| # | 交互 | 契约（唯一实现入口：`DataViewTable` + 共享子组件） | 验收要点 |
+| --- | --- | --- | --- |
+| 1 | **行选择** | 表头全选复选框（`indeterminate` 半选态）+ 行复选框 + `Ctrl/Cmd` 切换 + `Shift` 范围选择 + 工具条「已选 N / 共 M」计数 + 清除；**选择列缺省关闭**（`ViewConfig.selection?: boolean`，缺省 `false`；字段配置 / 工具栏可开，避免「默认给多」）；批量动作本轮只做「计数 + 清除 + 复用现有删除（对象支持时）」，**不做跨对象/批量字段编辑** | `selectionCols` 可测；全选→全行 checkbox 选中→半选态正确；Ctrl/Cmd 多选、Shift 区间；计数准确；清除 0 |
+| 2 | **`+ 新建行`** | 表格末行（分组时每组末行）提供 `+ 新建行`；点击打开 **`ObjectFormModal`**（分组时**预填 `groupBy` 值**）；**不得内联输入**（遵守 §26.1 对象内输入框移除） | 点击弹出 `ObjectFormModal`；分组时新建对象带该组值；无内联 input |
+| 3 | **表头 hover 菜单** | 表头 hover 出现菜单入口（列排序 ↑/↓、隐藏此列、按此列分组、字段配置…、自适应列宽）；全部复用现有回调/状态，不新造状态源；表头右键同类菜单 | 菜单项均可触发且写回 `view.sort / fields.hidden / groupBy / fields.widths` |
+| 4 | **单元格 / 分组行 / 表头右键菜单** | `role="menu"`：单元格 = 打开详情 / 复制值 / 隐藏列 / 按此列分组 / 排序；分组行 = 展开/折叠分组 + 计数；表头 = #3；各自独立菜单（不串菜单）；`Esc` 关、焦点归还 | 右键三类目标均出对应菜单；分组行菜单可折叠/展开 |
+| 5 | **单元格 inline 编辑** | 可写字段（`schema.writableFields` 或 `writeField` 实际支持）：**单击选中、双击 / `Enter` 进编辑**，提交走 `schema.writeField` / `onMutate`；**不可写字段单击仍仅打开详情**；`Esc` 取消（失焦=取消）；日期/枚举/文本最小控件可复用现有控件（`ValueControl` 等）；双击**不得**触发路由/抽屉；编辑不跳字号（沿用单元格档位） | 双击可写 enum/date/text 出现编辑器并写回；不可写字段双击无编辑器；Esc 取消不写；双击不打开抽屉 |
+| 6 | **分组折叠 + 列头排序入口** | 分组头 button + `aria-expanded` + 点击/`Enter`/`Space` 折叠；折叠态持久化 `view.collapsedGroups`；折叠后**分组行不消失**（保留组头 + 计数）；列头保留排序入口 + `aria-sort`（无→asc→desc→无） | `aria-expanded` 同步；折叠后行数隐藏但组头仍在；reload 保留折叠态；`aria-sort` 三态 |
+
+**不采纳 / 延后（本轮写明，不得再报）**：跨对象批量字段编辑；行内多选后批量改状态（除既有删除）；画廊/时间线卡片拖拽与时间线泳道（P2，后续 item）；表格 >100 行虚拟滚动（已有阈值计划，§24.9）。
+
+**键盘与 a11y**：菜单 `role="menu"` / `menuitem`，`↑↓` 逐项、`Enter` 确认、`Esc` 关闭回焦点源；inline 编辑器编辑中 `Esc` 取消、`Enter` 提交（枚举/日期）；行选择复选框 `aria-label="选择 <标题>"`。
 
 ### 24.7 拖拽体系（四类拖拽 + 实时落位指示）
 
@@ -1833,6 +2053,16 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 
 **禁止**：只有看板可拖、表格不可拖；拖拽只在松手后显示落点；拖拽无手柄图标或手柄图标不统一；跨列拖拽写派生字段（逾期/分桶/状态派生）；列宽无上下限；手动排序与排序规则同时生效。
 
+**Item 146 补充（拖拽契约修订）**
+
+| 项 | 契约 |
+| --- | --- |
+| **行手柄可见性** | `tr` 本体带 `data-dataview-row`（及 `data-drag-row`）→ hover / focus-within 时 opacity `0 → 1`（120ms）；`@media (hover:none)` 常显 40% → 按压 100%；禁止只给 `th` 挂 `data-drag-row`。 |
+| **gutter 不占流** | 行首 / 表头统一 gutter **24px**（桌面；触控 40）；手柄**绝对定位在 gutter 内**；`canReorderRows=false`（分组 / 排序中 / 单行）时 gutter 仍占位（手柄仅隐藏/置灰），标题 x 不跳动（§4.3.1）。 |
+| **可写集合限定** | 看板跨列写回 / 行内编辑仅限 `schema.writableFields`（缺省由 `writeField` 实际支持字段推断）→ `boardDragWritable(schema, fieldKey, canMutate)`；todo 仅 `status`、media/clip 仅 `review`、idea/task 仅 `status`、bill 仅 `status→paid` toggle；**未支持字段不渲染手柄 / 不可拖**（修复「可拖但静默 no-op」，如 todo 优先级）。 |
+| **只读对象** | 只读字段**可做分组维度与拖拽目标的只读展示**；只限制**跨列写回**与写手柄，不禁用分组。（分组渲染见 §24.8.1） |
+| **分组下排序** | `view.groupBy` 非空时仅允许**组内**手动排序（`manualOrder` 按组内 id 序列），或禁用行拖拽二选一并写进实现注释；不得「拖了但换组」。 |
+
 ### 24.8 单元格与密度（紧凑档，锁 §4 终值）
 
 | 项 | default（默认） | compact（紧凑） |
@@ -1848,6 +2078,37 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 时间线 | 条目高 44；标题 14/500；日期轴标签 12/600 tabular；日期列宽 96–168 自适应 | — |
 
 **禁止**：单元格自写字号（§4.4 单一来源）；表格行高 >40；表头行换行；卡片标题 16；看板卡片重复显示分组字段（raw 状态，R31 P0-1 证据）；时间线条目 12px（R31 P0-1/P2-4）。
+
+#### 24.8.1 分组能力与渲染（Item 146 冻结）`[N]`
+
+> 审计 §3 结论：分组全链路失效（只读对象被禁用、filterOnly 字段被排除、list/gallery/feed/timeline 不消费 `groupBy`、分组行无折叠、移动卡片平铺）。以下为**硬门槛**（§31.5）：
+
+**A. 两个概念分离（纯函数层）**
+
+| 函数 | 口径 |
+| --- | --- |
+| `groupableFieldsOf(schema)`（**分组能力**） | `[...dataFields, ...filterOnlyFields]` 中 `kind ∈ {enum, status, priority}` 且 `options` 非空的字段（**不看 `writable`**）+ `schema.boardField`（即使自由文本如联系人 `category`，桶动态生成）+ `schema.groupableFields` 声明集；**不依赖写入口** |
+| `boardDragWritable(schema, fieldKey, canMutate)`（**写回能力**） | `field.writable !== false && canMutate` **且** `schema.writableFields` 包含该字段（或 `writeField` 实际支持）；仅决定跨列拖拽 / inline 编辑是否可用 |
+
+**B. 视图 × 分组矩阵（强制）**
+
+| 视图 | 支持 `groupBy` | 渲染要求 |
+| --- | :-: | --- |
+| table | ✓ | 分组行（高 32，`surface-3`）标题 12/600 + 计数 12/400 tabular；**折叠 button + `aria-expanded`**；折叠后组头+计数仍在（行隐藏）；移动 `<md` 卡片分支**同分组**（组头 + 组内卡片，不得静默平铺） |
+| list | ✓ | 按组渲染 `<section>` 分组头（同 table 分组头 token）+ 条目；行拖拽在分组下仅组内（或禁用） |
+| gallery | ✓ | 按组渲染分节网格 + 分组头（同 token）；接收 `onViewChange` |
+| board | ✓（必需） | `groupField = view.groupBy ?? schema.boardField ?? groupable[0]`；下拉 options **必须含 `boardField`**（修复 value 不匹配）；显式 `groupBy:null` 时不静默回退（下拉显式展示实际分组字段）；只读列允许、仅可写字段拖拽 |
+| feed | **✗** | 工具栏分组控件 `disabled` + **可见说明**「动态不支持分组」 |
+| timeline | **✗** | 泳道未实现 → 控件 `disabled` + **可见说明**「时间线暂不支持分组」；实现泳道后再改回可选并登记 |
+
+**C. 折叠与持久化**
+
+- `view.collapsedGroups: string[]`（按**组值**存，不按序号）；点击分组头 / `Enter` / `Space` 切换；`aria-expanded` 同步；折叠态 reload 保留。
+- 分组与 `sort` 互斥口径沿用 §24.7（设 `sort` 清空 `manualOrder`；`groupBy` 与 `manualOrder` 仅组内生效或禁用二选一）。
+- `sanitizeViewForSchema` 校验 `groupBy` 字段仍可选（指向已删字段时清除并回退 `boardField`）。
+- 工具条：`supportsGroupBy`（缺省 `['table','list','gallery','board']`，schema 可声明 `supportsGroupBy?`）未包含时禁用；options = `groupableFieldsOf ∪ {view.groupBy, boardField}`；无可分组字段时可见 `meta` 说明（不只 `title`）。
+
+**禁止**：只读对象禁用分组；`filterOnlyFields` 的 enum/status 派生字段（如 `time_bucket`）不可分组；控件可点但无渲染；分组折叠后组头消失；移动端分组选择后平铺卡片。
 
 ### 24.9 空态 / 加载 / 分批
 
@@ -1870,6 +2131,10 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 排序/筛选/字段配置弹层 | `Popover` 焦点陷阱；`Esc` 关闭回触发按钮；`Tab` 循环 |
 | 表格表头排序 | 表头按钮 `aria-sort="ascending|descending|none"`；排序箭头 `aria-hidden` |
 | 看板列 | 列 `role="group" aria-label="<列名>，N 项"`；卡片 `aria-roledescription="可拖拽卡片"` |
+| 分组头（Item 146） | 分组头为原生 `<button>`：`Enter` / `Space` 折叠/展开，`aria-expanded` 同步；折叠后仍可 Tab 到组头 |
+| 表头 hover 菜单 / 右键菜单（Item 146） | 菜单 `role="menu"` / `menuitem`；`↑/↓` 逐项、`Enter` 确认、`Esc` 关闭并焦点归还触发源；表头 `aria-sort` 三态保留 |
+| 单元格 inline 编辑（Item 146） | 可写字段 `Enter` 进编辑；编辑中 `Enter` 提交、`Esc` 取消（失焦 = 取消）；不可写字段 `Enter` 打开详情；双击不得触发抽屉 |
+| 行选择（Item 146） | 行 checkbox `aria-label="选择 <标题>"`；表头全选 checkbox 支持 `indeterminate`（`aria-checked="mixed"`）；`Ctrl/Cmd` 切换、`Shift` 区间；工具条 `aria-live` 报「已选 N / 共 M」 |
 
 ### 24.11 禁止用法（视图体系专项，§31 逐条验收）
 
@@ -1881,6 +2146,17 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 6. 单元格/卡片/时间线标题自写字号（必须 §21.3 / §24.8）。
 7. 工具条按钮 34 高、视图标签被裁、popover 压导航轨。
 8. 视图偏好只存内存或分叉多套键（必须 `data_views_v2` + 兼容读取旧键）。
+
+**Item 146 追加禁止项（硬门槛）**
+
+9. 每对象默认 seed 6 个内置视图 / 把默认视图标为不可删（默认集 = `schema.defaultViews`，全部可删但至少留 1）。
+10. 分组控件「可点但无效」；只读对象（`writable:false`）禁用分组；`filterOnlyFields` 派生 enum 不可分组；分组不可折叠或折叠后组头消失。
+11. 表头与单元格对齐来源不一致；`th` 硬编码 `text-left`；`center` 分支未实现/死代码；表头 label 与单元格内容左起点差 >1px；无 `canReorderRows` 时 gutter 收缩导致标题跳动。
+12. 空值占位 `—` 继承默认 14/400 而实值 11/12；日期列 ellipsis 截断 `2026-03…`；窄表右侧留白或宽表裁列无滚动提示；表头滚动即走（缺 sticky）。
+13. `schema.fields ∪ filterOnlyFields` 漏 spec 字段（无出口）；用 `defaultHidden` 藏 owner 点名可见字段；搜索丢 enum/date/派生展示或对象补充文本（产物名/日志/权限/key_points/payload.text/notes）；旧列/筛选键无别名直接静默丢弃。
+14. 同一角色两套档位（卡标题 16/500 vs 14/500；初始化徽标 12/600 vs 表格 12/500；按钮按角色而非高度选档）；未登记行高（不在 §21.1.1 表内）；断点/容器查询覆盖行高；em/rem 字号（katex `1.06em`）；占位符自开字号。
+15. 实现 worker 自行「校准」不变量断言使其变弱（§31.5）；验收脚本由实现方改写放宽旧断言；单测只造新键理想数据而跳过真实旧键迁移。
+16. 「+ 新建行」/ 行内编辑变成页内内联输入（违反 §26.1）：新建必须开 `ObjectFormModal`；inline 编辑仅限单元格已有值的就地修改，不新增创建输入行。
 
 ---
 
@@ -1934,6 +2210,23 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 测试校准 | 重写 `uiItem115`（115-7：10 页全部 ObjectPage、内联输入下线、保留可选 `onQuickCreate` 入参）、`uiItem79`（79-3：10 页 ObjectPage + DataViewTable 单表 + 旧文件保留）、`uiItem76`（表格全量 10 页统一）、`uiItem106`（笔记/视觉时间线均由 DataViewTimeline 承载）、`uiR12Table`（10 页 schema + 单表）；新增 `uiItem139.test.ts`（共享层并集行为 + 最终状态 + 验收证据）；保留 135/136 schema 与 CDP 断言不删精神 |
 | 验收 | `pnpm check`（tsc + 全单测 1752+ + vite build）全绿；四份 CDP 脚本在独立端口 + 隔离 `SHIGUANG_DATA_DIR` 全绿：134 44/44、135 52/52、136 50/50、137 49/49（合计 195 checks，125 张截图复用于 `docs/design/ui-item139-shots/run-13x/`）；`verify-item134/135/136/137-cdp.mjs` 均不碰 3000 预览与 `~/.shiguang/data` |
 | 遗留（交收尾 item） | ① 物理删除旧组件与旧视图文件（`ObjectTable`/`Board`/`CardView`/`AppFlowyView*`/`useAppFlowyViews`/`QuickAdd*`/`ObjectPageShell`/`ListTools`/`TableConfigControl`）并同步删除对应旧断言；② `App.tsx` 仍向对象页传可选 `onQuickCreate`（页面不再消费，可随收尾清理）；③ 看板列重排 / 画廊·时间线条目拖拽 / 表格虚拟滚动（沿用 §24.12 遗留）；④ 阶段 4+（右侧栏 / 日历 / 样式 / 移动端）；详见 `docs/design/ui-item139-acceptance.md` |
+---
+
+### 24.15 Item 146 阶段 0 契约冻结落库记录（DataView 规范修订）`[N]`
+
+> 本任务只做**契约与规范冻结**（不改运行时实现 / 不改测试断言）：依据审计 `docs/design/dataview-quality-audit-v2.md`（item 144，§8.2 修订清单）。实现阶段与写域归属见 `docs/design/architecture-v3.md` §5「item 144 修复阶段 0–4」。
+
+| 项 | 落库内容 |
+| --- | --- |
+| 默认视图与可删除性 | §24.3.1（默认集矩阵：todo/task/idea/clip/bill/event/contact/custom=`['table']`、note=`['list','gallery']`、media=`['gallery']`、idea `graph` 不入默认集）+ §24.3.2（读取时幂等收敛迁移 `migrateViewsV2`，不新增 `data_views_v3`，不丢用户排序/筛选/字段配置）+ §24.4（可删至少留 1；旧待办 `list` 映射修订；`defaultHidden` 作用域） |
+| 字段完整性与搜索 | §24.5.1（字段完整性口径 + owner 点名展示出口清单 + `searchTextOf` 单一出口 + 旧键别名表 + `overdue` 恢复三态 + 筛选字段对齐） |
+| 分组 | §24.3（矩阵：feed/timeline 不支持）+ §24.8.1（`groupableFieldsOf` vs `boardDragWritable`；table/list/gallery/board 均渲染分组头 + 折叠；`collapsedGroups` 持久化；移动卡片同分组；只读对象不禁用分组） |
+| 对齐与 Notion 交互 | §4.1 / §4.3.1（`getCellAlign` 唯一出口、同起点、center、占位符、行手柄、日期列宽、表宽、sticky、hairline、gutter）+ §24.6.1（行选择 / `+ 新建行` / 表头 hover 菜单 / 右键菜单 / inline 编辑 / 分组折叠 + 排序入口；不采纳项写明）+ §24.7（手柄/gutter/可写集合/只读分组） |
+| 字体统一 | §21.1.1（行高唯一映射 + 例外登记：11/14、12/17、14/24、16/24、18/24、20/28；tag 11/14/500；kbd 12/17；占位符同档；AI 输入框桌面 14/24 / 手机 16/24；日历/Markdown 为行高例外家族；禁断点覆盖行高；katex 去 `1.06em`）+ §21.3.1（同角色唯一档位：卡标题 14/500；按钮按高度 28→12/500、32/34→14/500；`StatusBadge` 12/600 vs `StatusCell` 12/500 定稿）+ §21.5/§21.6/§21.7 + §22.2/§22.4/§22.7/§22.9 |
+| 测试与验收纪律 | §31.5（不变量断言不得由实现 worker 自行放宽；验收脚本由独立验收方先冻结；默认视图集/字段完整性/分组渲染/逐单元格对齐/字体基线为硬门槛） |
+| 类型冻结（仅类型） | `src/components/dataview/types.ts` `ObjectViewSchema<T>` 可选扩展：`defaultViews?` / `defaultHidden?: string[]` / `renderTitleLeading?` / `renderTitleBadges?` / `renderFieldAffix?` / `searchText?` / `writableFields?` / `groupableFields?` / `supportsGroupBy?` / `legacyKeyAliases?`；`defaultViewId` 语义核定；`DataViewType` 兼容 re-export（`viewConfig.ts` 仍唯一来源）；全部可选、向后兼容，现有 10 个 schema 零修改编译通过 |
+| 不改项 | 运行时实现（`dataViewModel.ts` / `useDataViewPrefs.ts` / `DataView*.tsx` / `index.css` / 各 `*Schema.ts` / 旧 `viewConfig.ts`）与全部测试断言；`ViewConfig` 新增 `collapsedGroups?` / `selection?` 仅作规范先行目标，由阶段 1 线 A 落代码 |
+| 验收（规范层） | `docs/design/design.md` 内部无矛盾（旧「6 内置不可删」「默认视图 = 6」已就地修订）；`docs/design/architecture-v3.md` §5 阶段表已加入 item 144 修复阶段 0–4；`tsc --noEmit` + `pnpm check` + `pnpm build` 全绿（本任务未改运行时/断言） |
 
 ---
 
@@ -2412,8 +2705,10 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 表头高 / 左右 | `--table-header-height` / `--table-header-px` | 34 / 12 |
 | 行高 | `--table-row-height` | 36 |
 | 单元格 padding | `OBJECT_SPACING.tableCellX / Y` | 12 / 6 |
-| 表头字阶 | `TABLE_TEXT.header` | 12 / 600 / 1.4 `ink-muted` |
+| 表头字阶 | `TABLE_TEXT.header` | 12 / 600 / **17** `ink-muted`（§21.1.1） |
 | 单元格字阶 | `TABLE_TEXT`（primary / meta / body / badge / tag / action） | 14·500 / 14·400 tabular / 14·400 / 12·500 / 11·500 / 12·500 |
+| 表头 sticky / gutter（Item 146） | `--sg-dataview-gutter` | sticky `top:0 z-2`；gutter **24**（触控 40） |
+| 列宽 / 日期列最小宽（Item 146） | — | 56–480；`date`/`datetime` 默认 **≥160–168** |
 
 ### 30.4 右侧栏（`DetailPanel`）
 
@@ -2453,7 +2748,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 工具行高 / 工具控件高 | **40** / 28（搜索 32） |
 | 视图标签高 | 36（热区 40）；最小宽 **64** / 最大宽 160；溢出横向滚动 + 左右渐隐 +「更多」菜单（Item 143） |
 | 表格 | 表头 34 / 行 36（compact 32 / 32）；单元格 12×6 |
-| 分组行 | 32；标题 12/600；计数 12/400 tabular |
+| 分组行 | 32；标题 12/600/17；计数 12/400/17 tabular；`surface-3`；折叠 button + `aria-expanded`；`collapsedGroups` 持久化（Item 146） |
 | 看板列 | 宽 280–320；gap 12；列头 32；卡片 padding 12；批次 60 |
 | 画廊 | 2/3/4 列（按视口）；封面 16:9 圆角 8；padding 12 |
 | 列表行 | 40 / 56（compact 32 / 48） |
@@ -2537,6 +2832,19 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 - **整改状态（Item 140）**：P0-2（右侧栏统一，含 9 类抽屉 / label 76 / 行 32 / 两列 520 / 字段拖拽持久化）与 P1-5（<1280 覆盖层，1024×640 表头可读）已关闭；证据见 `docs/design/ui-item140-acceptance.md` 与 `scripts/verify-item140-cdp.mjs`。
 - **整改状态（Item 142 · 阶段 6A）**：**P0-4**（记录页重构 4 块 + 布局铁律，四视口实测）、**P2-1**（侧栏 hover 覆盖层不透明 surface-1 + 垂直位不变 + SidebarFlyout）、**P2-5**（对象总览单卡 ≤88 / 首屏 ≥8 / 3-2-1 列）与 **P2-7 桌面部分**（记录页推荐 chips 换行不裁）已关闭；证据见 `docs/design/ui-item142-acceptance.md`、`docs/design/ui-item142-shots/` 与 `scripts/verify-item142-cdp.mjs`（独立端口 + 隔离 `SHIGUANG_DATA_DIR`）。移动端专属项（设置页 P0-3 / P1-3 / P1-6 / P2-7 手机）留给阶段 7。
 - **整改状态（Item 143 · 阶段 6B）**：P1-1（`dark:text-slate-950` 全站清零 + `uiItem123` 全仓扫描）、P2-2（桌面设置所有按钮 ∈ {28,34} + 输入 14/34 + 聚焦环 + 留白收口）、P2-4（视图标签渐隐横滚 + min-width 64 + 新增/字段面板左边界 clamp `minLeft` + 80vh 内滚）、P2-3（`.sg-kbd` / 旧涟漪光扫死样式删除 + 陈旧注释校准）已关闭；证据见 `docs/design/ui-item143-acceptance.md`、`docs/design/ui-item143-shots/` 与 `scripts/verify-item143-cdp.mjs`。
+- **契约冻结（Item 146 · DataView 阶段 0）**：依据 `docs/design/dataview-quality-audit-v2.md`（item 144）修订 §4 / §21 / §22 / §24 / §31.5 与 `src/components/dataview/types.ts`（仅类型扩展）；**不关闭审计项、不改运行时与断言**；修复拆分与写域见 `docs/design/architecture-v3.md` §5「item 144 修复阶段 0–4」。验收脚本（`verify-item144-{viewset,fields,group,align,typography}-cdp.mjs`）由独立验收方在阶段 4 先冻结再跑。
+
+### 31.5 测试与验收纪律（Item 146 契约冻结 · 硬门槛）`[N]`
+
+| # | 纪律 | 具体要求 |
+| --- | --- | --- |
+| 1 | **不变量断言不得由实现 worker 自行「校准」放宽** | 禁止把断言改成当前实现的形状来使其变绿（例：把「默认视图集 = `['table']`」改成「6 内置齐全」；把「只读对象可分组」改成 `groupableFieldsOf === []`；把 `th`/`td` 同起点改松）。断言更新只能随**规范先行修订**（已落入 `design.md` 并有审计/验收方确认）并引用规范条目；否则视为违规。 |
+| 2 | **验收脚本由独立验收方先冻结** | `verify-item144-*.mjs`（viewset / fields / group / align / typography）及其断言集由**与实现者不同的验收方**在阶段 4 前写好并冻结；实现方不得删弱旧断言（只能新增更强断言）；修正脚本 bug 需附旧版对比说明。 |
+| 3 | **硬门槛（任一不过 = 阶段不通过、不得合并）** | ① **默认视图集**：每对象 `defaultViewsFor(schema)` = §24.3.1 矩阵；标签数 = 视图数；删除守卫（至少留 1）；迁移不丢用户配置。② **字段完整性**：`specFields ⊆ schema.fields ∪ filterOnlyFields ∪ 白名单`；owner 点名字段可见性/展示出口；搜索命中回归；旧键别名迁移。③ **分组渲染**：table/list/gallery/board 选 `groupBy` 真实出分组头 + 折叠 + `aria-expanded` + reload 保留；feed/timeline 禁用 + 可见说明；只读对象可分组；移动卡片同分组。④ **逐单元格对齐**：全对象默认列 `th`/`td` 同 `data-column-align`、同 `contentLeft`（≤1px）；`center` 列居中；占位符同档；日期列不截断；sticky；hairline；表宽铺满/滚动提示。⑤ **字体基线**：全页 computed 行高 ∈ §21.1.1 默认+例外；同角色 = §21.3.1；占位符同 fontSize/fontWeight/lineHeight/align；输入框桌面 14/24、手机 16/24；katex 无 `1.06em`；断点无行高覆盖。 |
+| 4 | **数据形态纪律** | 单测必须用**真实旧键**（`due`/`permission`/`summary`/`trigger`/`cycle`/`site`/`captured`/`kind`/`reviewed`/中文列键）与旧 6 内置 `data_views_v2` 构造迁移样例；禁止只造新键理想数据；CDP 探针必须限定到**可见** `[data-dataview]` 根（避免 keep-alive 隐藏页串场）；断言不得用全文正则误命中他处（例：`data-drag-row` 必须命中 `tr`）。 |
+| 5 | **阶段完成口径** | `pnpm check` 全绿 **且** 对应冻结验收脚本全绿 + 截图/metrics 归档，才算阶段完成；`pnpm check` 通过而硬门槛未过不得宣称完成。 |
+
+**违规处置**：发现实现方放宽不变量断言 → 回退该断言修改 + 重跑冻结验收脚本；发现实现与规范冲突 → 先改规范（登记 §24.15/§32）再改实现，不得「先实现再改规范」。
 
 ---
 
