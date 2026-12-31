@@ -2,7 +2,7 @@
 
 > 仓库：shiguang，分支 `lucas4ai/calendar-panel-toggle`，基线 = 本地 `main` `ad3729a`（含 item 118 / 122）。
 > Owner 反馈（2 条）：「日历右侧弹窗不默认展开，只有当点击后才会弹出」「选中的日期是对数字圆形标识」。
-> 规范先行：**先落库 `docs/design/design.md` §10.8（A/B/C 三节，见 §0 映射表），再对齐代码**；交互口径同步到 `docs/object-ui-contract.md` §12.6。
+> 规范先行：**先落库 `docs/design/design.md` §10.9（A/B/C 三节，见 §0 映射表），再对齐代码**；交互口径同步到 `docs/object-ui-contract.md` §12.6。
 > 范围：`src/features/GlobalCalendarView.tsx`、`src/features/calendar/CalendarDayPanel.tsx`、`src/components/calendar/Calendar.tsx`、`src/index.css`（仅日历专属段 `.sg-calendar*`）、日历回归单测（校准 + 新增）、验收脚本/文档。
 > 未触碰：`App.tsx` 导航骨架、表格 / 配色 / 侧栏通用 token（item 123 的 `--sg-*` 配色改动自动跟随，日历只引用语义 token，不写死色值）。零新依赖。
 > 验收环境：`pnpm build` → 隔离实例 `PORT=3271 HOST=127.0.0.1 NODE_ENV=production SHIGUANG_DATA_DIR=E:\Project\ORCA\workspace\shiguang\.qa-item124-3271`（不碰 3000 预览与 `~/.shiguang/data`）；种子 `scripts/seed-item104-calendar.mjs`（17 条）+ `scripts/verify-item124-cdp.mjs` 追加的「今天」2 条。验收当天 = **2026-12-31（周四）**。
@@ -13,9 +13,9 @@
 
 | 规范（先落库） | 代码 / 资产（对齐实现） |
 | --- | --- |
-| `design.md` §10.8 A「右侧详情面板：默认不展开、点击才弹出」：默认态 / 展开触发 / 面板形态（320px 滑出 + 180ms 让位）/ 关闭方式（关闭按钮 · 点空白 · Esc）/ 关闭结果 / 切换日期 / 跨月处理 / 面板内容 / 移动端 | `GlobalCalendarView.tsx`（`selectedKey` 初始 `null`、`desktopPanelOpen`、`selectDay`/`closePanel`/`handleMainClick`、Esc document keydown、切月 effect、`data-calendar-panel-slot` 槽位）、`CalendarDayPanel.tsx`（`onClose` + `data-calendar-detail-close`）、`index.css`（`.sg-calendar__panel-slot` + `sg-calendar-panel-in` + reduced-motion） |
-| `design.md` §10.8 B「选中日期：圆形标识」：选中 28px 实心 accent 圆 / 今天未选中柔圆 / 未选中正常数字 / hover 轻圆底 / focus 2px accent 50% 环 / 移动端 20px 正圆 / 其余格子结构不变 / 键盘可达 | `Calendar.tsx`（`.sg-calendar__daynum inline-flex h-7 w-7 rounded-full` + `bg-accent-solid` / `bg-accent-soft` / `group-hover:bg-surface-muted` + `data-calendar-daynum-state`；移动端 `h-5 w-5` 同类）、`index.css`（`[data-calendar-date]:focus-visible ~ span .sg-calendar__daynum { box-shadow: var(--sg-shadow-focus) }`） |
-| `design.md` §10.8 C「几何与一屏约束」+ §10.7 日历模块条目 | 面板槽位 0 ↔ 320px（+12px 间距）；`main overflow-hidden`、5/6 行月占满 |
+| `design.md` §10.9 A「右侧详情面板：默认不展开、点击才弹出」：默认态 / 展开触发 / 面板形态（320px 滑出 + 180ms 让位）/ 关闭方式（关闭按钮 · 点空白 · Esc）/ 关闭结果 / 切换日期 / 跨月处理 / 面板内容 / 移动端 | `GlobalCalendarView.tsx`（`selectedKey` 初始 `null`、`desktopPanelOpen`、`selectDay`/`closePanel`/`handleMainClick`、Esc document keydown、切月 effect、`data-calendar-panel-slot` 槽位）、`CalendarDayPanel.tsx`（`onClose` + `data-calendar-detail-close`）、`index.css`（`.sg-calendar__panel-slot` + `sg-calendar-panel-in` + reduced-motion） |
+| `design.md` §10.9 B「选中日期：圆形标识」：选中 28px 实心 accent 圆 / 今天未选中柔圆 / 未选中正常数字 / hover 轻圆底 / focus 2px accent 50% 环 / 移动端 20px 正圆 / 其余格子结构不变 / 键盘可达 | `Calendar.tsx`（`.sg-calendar__daynum inline-flex h-7 w-7 rounded-full` + `bg-accent-solid` / `bg-accent-soft` / `group-hover:bg-surface-muted` + `data-calendar-daynum-state`；移动端 `h-5 w-5` 同类）、`index.css`（`[data-calendar-date]:focus-visible ~ span .sg-calendar__daynum { box-shadow: var(--sg-shadow-focus) }`） |
+| `design.md` §10.9 C「几何与一屏约束」+ §10.7 日历模块条目 | 面板槽位 0 ↔ 320px（+12px 间距）；`main overflow-hidden`、5/6 行月占满 |
 | `object-ui-contract.md` §12.6（Item 118 + Item 124 合并口径）、§12.4 图例条目、§4.4 日历滚动容器行 | 同源实现 + `src/utils/uiItem124.test.ts` / `uiItem118.test.ts` / `uiItem113.test.ts` 校准 |
 | 验收：`docs/design/ui-item124-acceptance.md` + `docs/design/ui-item124-shots/`（18 张截图 + `metrics.json`）+ `scripts/verify-item124-cdp.mjs` | 实测证据见 §2 |
 
@@ -32,7 +32,7 @@
 | `src/utils/uiItem124.test.ts`（新） | 7 条回归：A 默认不展开 / 槽位 0 宽；B 关闭路径（关闭按钮 · 点空白豁免 · Esc · document 无监听）；B2 跨月关闭 · 今天按钮 · 切档位 · 图例/周视图锚定；C 圆形选中标识（28px / 实心 accent / 今天柔圆 / hover 轻圆底 / 取消整格方框）；C2 focus 环走 `--sg-shadow-focus` + 不写死 hex；D 键盘原生 button + `aria-pressed`；E 移动端既有 Sheet + 议程默认今天 + 20px 圆形。 |
 | `src/utils/uiItem118.test.ts` / `uiItem113.test.ts`（校准，不删不变量） | 118-B1/E1 的「`{!isMobile && <CalendarDayPanel`」→「槽位 + `{selectedKey && selectedDayInfo && <CalendarDayPanel`」；`selectedKey` 默认值改 `useState<string \| null>(null)`（无默认今天）；118-C1 选中态断言由「整格 border-accent bg-accent-soft/60」校准为「28px 圆形（`bg-accent-solid` / `today` `bg-accent-soft`）」，保留 `data-calendar-selected` / `opacity-45` / `data-calendar-daynum` 等不变量；113-D1 由「常驻不关」校准为「点击才滑出 + 点主视图空白关闭（`data-calendar-main onClick={handleMainClick}`）+ 无 `onDocClick`」，保留抽屉原口径与移动 Sheet 关闭断言。 |
 | `scripts/verify-item124-cdp.mjs`（新） | 无依赖 CDP 实测脚本（PC 1440×900 + 手机 390×844，18 张截图 + `metrics.json`）。 |
-| `docs/design/design.md` | 新增 **§10.8 日历右侧详情面板与选中日期标识（Item 124）**（A 面板默认不展开/展开触发/形态/关闭方式/关闭结果/切换日期/跨月处理/面板内容/移动端；B 圆形标识表：选中 28px 实心 accent、今天柔圆、hover 轻圆底、focus 2px accent 50% 环、移动端 20px、键盘可达；C 几何与一屏）；§10.7 日历模块条目补 Item 124 摘要并指向 §10.8。 |
+| `docs/design/design.md` | 新增 **§10.9 日历右侧详情面板与选中日期标识（Item 124）**（A 面板默认不展开/展开触发/形态/关闭方式/关闭结果/切换日期/跨月处理/面板内容/移动端；B 圆形标识表：选中 28px 实心 accent、今天柔圆、hover 轻圆底、focus 2px accent 50% 环、移动端 20px、键盘可达；C 几何与一屏）；§10.7 日历模块条目补 Item 124 摘要并指向 §10.9。 |
 | `docs/object-ui-contract.md` | §4.4 日历滚动容器行、§12.4 图例条目、§12.6 全文校准为 Item 118 + Item 124 口径（默认不展开 / 关闭方式 / 圆形选中标识 / 跨月关闭 / 移动端不变）。 |
 | `docs/design/ui-item124-shots/`（新） | 18 张截图 + `metrics.json`。 |
 

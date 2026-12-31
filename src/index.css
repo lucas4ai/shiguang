@@ -80,32 +80,32 @@
   --color-status-danger: var(--sg-status-danger);
   --color-status-muted: var(--sg-status-muted);
 
-  /* Type scale 唯一数值来源（docs/design/design.md v1.1 §3 / §6 · Item 117）：
+  /* Type scale 唯一数值来源（docs/design/design.md v2.1 §3 / §6 · Item 123）：
      @theme 定义字号 + 行高；:root 的 --sg-text-*/--sg-leading-* 全部别名到这里；
      全站（含手机）共用同一套阶梯（唯一例外：手机输入控件 ≥16px 防 iOS 缩放 = --text-strong）。
-     13px 正文基准；11 / 12 / 13 / 14 / 15 / 16 / 18 / 20 八档；
-     旧 10 / 17 / 22 / 28 不再作为内容档（10 仅装饰：头像首字 / Tab 数字徽标）。 */
+     Owner 2026-12-31：**正文基准 14px**，内容档收敛为 12 / 14 / 16 / 18 / 20（+ tag 胶囊 11 / 装饰 10）；
+     已删除 13 / 15 档（--text-title 14→16、--text-brand 15→16、--text-meta 11→12）。 */
   --text-2xs: 10px;
   --text-2xs--line-height: 14px;
-  /* meta 11/16：Tooltip / Helper / Metadata / Count / Badge / 快捷键 / Tag */
-  --text-meta: 11px;
-  --text-meta--line-height: 16px;
+  /* meta 12/17（Item 123：原 11/16 并入 12 档）：Tooltip / Helper / Metadata / Count / Badge / 快捷键 / 表格徽标 */
+  --text-meta: 12px;
+  --text-meta--line-height: 17px;
   /* label 12/17(1.4)：表头 / 次级说明 / Error·Warning / 面包屑 / 筛选标签 / 代码 */
   --text-label: 12px;
   --text-label--line-height: 17px;
-  /* body 13/22(1.7)：全局正文基准（reading 与 body 同号，长文 13/1.7≈22px） */
-  --text-body: 13px;
-  --text-body--line-height: 22px;
-  --text-ui: 13px;
-  --text-ui--line-height: 22px;
-  --text-reading: 13px;
-  --text-reading--line-height: 22px;
-  /* title 14/21：卡片标题 / 重点正文 / Markdown ### / AI 输入区正文 */
-  --text-title: 14px;
-  --text-title--line-height: 21px;
-  /* brand 15/22：品牌名 / Markdown ## */
-  --text-brand: 15px;
-  --text-brand--line-height: 22px;
+  /* body 14/24(1.7)：全局正文基准（reading 与 body 同号，长文 14×1.7≈24px） */
+  --text-body: 14px;
+  --text-body--line-height: 24px;
+  --text-ui: 14px;
+  --text-ui--line-height: 24px;
+  --text-reading: 14px;
+  --text-reading--line-height: 24px;
+  /* title 16/24（Item 123：原 14/21 并入 16 档）：卡片标题 / 区块标题 / 弹窗标题 */
+  --text-title: 16px;
+  --text-title--line-height: 24px;
+  /* brand 16/24（Item 123：原 15/22 并入 16 档）：品牌名 / Markdown ## */
+  --text-brand: 16px;
+  --text-brand--line-height: 24px;
   /* strong 16/24：输入控件（含手机输入 16px 平台例外）/ 强调 */
   --text-strong: 16px;
   --text-strong--line-height: 24px;
@@ -133,33 +133,35 @@
   --text-2xs: 10px;
   --text-2xs--line-height: 14px;
   /* --text-ui 目前无 `text-ui` 工具类引用，同样强制输出以保 `--sg-text-ui` 别名可解析。 */
-  --text-ui: 13px;
-  --text-ui--line-height: 22px;
+  --text-ui: 14px;
+  --text-ui--line-height: 24px;
 }
 
-/* docs/design/design.md v1.1 §8 颜色与主题 token（Item 117 落库）：
-   - 深浅调色板全部映射进既有 `--sg-*` 语义色 + `.dark` 主题开关（Tailwind @theme = var(--sg-*) 同步），
-     原有 accent / success / warning / danger / info 语义不丢（映射表见 docs/design/ui-item117-acceptance.md）；
-   - 浅色（design.md §8 light）：bg #f7f7f5 · surface #ffffff · raised #ffffff · hover #f1f1ef ·
-     border #e6e6e2 · border-strong #d5d5d0 · text #222222 / #666666 / #888888 ·
-     accent #b9812f · success #258a58 · warning #a96b12 · danger #c4454d · info #287fa8；
-   - 深色（design.md §8 dark）：bg #111111 · surface #191919 · raised #222222 · hover #2a2a2a ·
-     border #303030 · border-strong #414141 · text #e8e8e8 / #a0a0a0 / #777777 ·
-     accent #e7b45d · success #55c58a · warning #e8aa4d · danger #e36b72 · info #63b9e8。
-   - WCAG AA 校准（文字对 canvas + surface 均 ≥ 4.5:1；实心 CTA 白字 ≥ 4.5:1）：
-     design.md 有 5 组值作为文字 / 白字底低于 4.5:1，语义 token 取同色相 AA 安全值：
-       light text-tertiary #888888（3.54）→ --sg-ink-muted #6e6e6e（4.75 / 5.10）
-       light accent #b9812f（3.36）→ --sg-accent #96681f（4.89）
-       light success #258a58（4.33）→ #1f7a4d（4.96）· warning #a96b12（4.38）→ #9c620e（4.70）
-       light info #287fa8（4.48）→ #247498（4.86）
-       dark  text-tertiary #777777（3.93）→ --sg-ink-muted #8a8a8a（5.09） */
+/* docs/design/design.md v2.1 §8 颜色与主题 token（Item 123：Linear 调色板落库）：
+   - 深浅调色板全部映射进既有 `--sg-*` 语义色 + `.dark` 主题开关（Tailwind @theme = var(--sg-*) 同步）；
+   - 深色（Linear 原值）：canvas #010102 · surface-1 #0f1011 · surface-2 #141516 · surface-3 #18191a ·
+     surface-4 #191a1b · hairline #23252a · hairline-strong #34343a · hairline-tertiary #3e3e44 ·
+     ink #f7f8f8 · ink-secondary(Linear ink-muted) #d0d6e0 · ink-muted(Linear ink-subtle) #8a8f98 ·
+     ink-tertiary #62666d · accent-solid/primary #5e6ad2（hover #828fff / pressed·focus #5e69d1）·
+     accent（文字 AA 校准）#6b77e0 · on-primary #ffffff · semantic-success #27a644；
+   - 浅色（Linear inverse 体系派生）：canvas #ffffff · surface-1 #f5f6f6 · surface-2 #f6f7f7 ·
+     surface-3 #f0f1f1 · surface-4 #e9eaeb · hairline #e6e6e8 · hairline-strong #d5d6d9 ·
+     ink #0e0e10 · ink-secondary #4b4e57 · ink-muted #63666f · ink-subtle #6b6f7a · ink-tertiary #9a9da6 ·
+     accent（文字/链接）#3f4ab8 · accent-solid（实心 CTA）#5e6ad2；
+   - WCAG AA 校准（正文文字对 canvas/surface-1 均 ≥ 4.5:1；实心 CTA 白字 ≥ 4.5:1）——
+     落库值见 docs/design/design.md §8.1 与 docs/design/ui-item123-acceptance.md：
+       light ink-muted #63666f（white 5.74 / surface-1 5.30）· ink-subtle #6b6f7a（5.02 / 4.64）·
+       accent #3f4ab8（white 7.28 / surface-1 6.73）· accent-solid #5e6ad2（白字 4.70，Linear 原值）
+       light success #147d3a（5.22 / 4.82）· warning #8f6000（5.47 / 5.05）·
+       danger #cf222e（5.36 / 4.95）· info #1a6ac0（5.43 / 5.02）
+       dark  ink-secondary #d0d6e0（17.9 / 13.0）· ink-muted #8a8f98（6.42 / 5.86）·
+       ink-subtle #7a7f88（4.73 on surface-1）· ink-tertiary #62666d（3.30，仅装饰/占位，不作正文）
+       dark  success #27a644（6.01）· warning #f5b944（10.80）· danger #f2555a（5.64）· info #4ea7fc（7.49） */
 :root {
   /* ── design.md v1.1 Primitive token（字号 / 字重 / 间距 / 圆角 / 控件与表格尺寸）── */
   --fs-11: 11px;
   --fs-12: 12px;
-  --fs-13: 13px;
   --fs-14: 14px;
-  --fs-15: 15px;
   --fs-16: 16px;
   --fs-18: 18px;
   --fs-20: 20px;
@@ -186,47 +188,51 @@
   --control-height-md: 32px;
   --control-height-lg: 34px;
 
-  --table-header-height: 38px;
-  --table-header-px: 13px;
-  --table-row-height: 46px;
+  /* design.md §4（Item 123 · Owner 2026-12-31 二次收紧）：表头 34 / 左右 12 / 行高 36（紧凑档 ≤38）。 */
+  --table-header-height: 34px;
+  --table-header-px: 12px;
+  --table-row-height: 36px;
 
-  /* 浅色主题（design.md §8 light）*/ 
-  --sg-canvas: #f7f7f5;
-  --sg-surface: #ffffff;
-  --sg-surface-raised: #ffffff;
-  --sg-surface-muted: #f1f1ef;
-  --sg-surface-inset: color-mix(in srgb, #f1f1ef 55%, #ffffff);
-  --sg-line: #e6e6e2;
-  --sg-line-strong: #d5d5d0;
-  --sg-ink: #222222;
-  --sg-ink-secondary: #666666;
-  --sg-ink-muted: #6e6e6e;
-  --sg-ink-subtle: #717171;
-  --sg-accent: #96681f;
-  --sg-accent-solid: #96681f;
-  --sg-accent-hover: #7e5619;
-  --sg-accent-soft: color-mix(in srgb, #96681f 12%, var(--sg-surface));
-  --sg-status-neutral: #666666;
-  --sg-status-info: #247498;
-  --sg-status-success: #1f7a4d;
-  --sg-status-warning: #9c620e;
-  --sg-status-danger: #c4454d;
-  --sg-status-muted: #666666;
+  /* 浅色主题（design.md §8.1 light · Linear inverse 体系派生，Item 123）*/
+  --sg-canvas: #ffffff;
+  --sg-surface: #f5f6f6;
+  --sg-surface-raised: #f6f7f7;
+  --sg-surface-muted: #f0f1f1;
+  --sg-surface-inset: color-mix(in srgb, #f0f1f1 55%, #f5f6f6);
+  --sg-line: #e6e6e8;
+  --sg-line-strong: #d5d6d9;
+  --sg-ink: #0e0e10;
+  --sg-ink-secondary: #4b4e57;
+  --sg-ink-muted: #63666f;
+  --sg-ink-subtle: #6b6f7a;
+  --sg-ink-tertiary: #9a9da6;
+  /* 浅色强调：文字/链接用可读 variant #3f4ab8（白底 7.28），实心 CTA 用 Linear primary #5e6ad2（白字 4.70）。 */
+  --sg-accent: #3f4ab8;
+  --sg-accent-solid: #5e6ad2;
+  --sg-accent-hover: #4c57c4;
+  --sg-on-primary: #ffffff;
+  --sg-accent-soft: color-mix(in srgb, #5e6ad2 12%, var(--sg-surface));
+  --sg-status-neutral: #63666f;
+  --sg-status-info: #1a6ac0;
+  --sg-status-success: #147d3a;
+  --sg-status-warning: #8f6000;
+  --sg-status-danger: #cf222e;
+  --sg-status-muted: #63666f;
   /* ── design.md v2.0 §9 表面阶梯 / hairline 三级 / 焦点环（Item 122）──
      表面阶梯 canvas → surface-1..4：浅色主题下 surface-1/2 同为白色（抬升靠 hairline-strong + 阴影），
      surface-3/4 走暖灰承担悬停与下沉面；旧名 surface / raised / muted 保留为 1/2/3 级别名。 */
   --sg-surface-1: var(--sg-surface);
   --sg-surface-2: var(--sg-surface-raised);
   --sg-surface-3: var(--sg-surface-muted);
-  --sg-surface-4: #ecece8;
-  --sg-surface-deep: #ecece8;
-  /* 菜单 / popover 面：浅色取白（表面亮度已到顶）+ hairline-strong + 投影；深色取 surface-3。 */
+  --sg-surface-4: #e9eaeb;
+  --sg-surface-deep: #e9eaeb;
+  /* 菜单 / popover 面：浅色取白（高于 surface 阶梯，配 hairline-strong + 投影）；深色取 surface-3。 */
   --sg-surface-menu: #ffffff;
   /* hairline 三级：hairline → 常规线；hairline-strong → 强调线 / 输入聚焦边；hairline-tertiary → 嵌套表面。 */
   --sg-hairline: var(--sg-line);
   --sg-hairline-strong: var(--sg-line-strong);
-  --sg-hairline-tertiary: #c4c4be;
-  --sg-line-tertiary: #c4c4be;
+  --sg-hairline-tertiary: #c4c6cc;
+  --sg-line-tertiary: #c4c6cc;
   /* 焦点环：2px accent 50% 不透明度（输入 / 按钮 / 可聚焦卡片统一）。 */
   --sg-focus-ring: color-mix(in srgb, var(--sg-accent) 50%, transparent);
   --sg-focus-ring-width: 2px;
@@ -235,7 +241,7 @@
   --sg-focus-ring-danger: color-mix(in srgb, var(--sg-status-danger) 50%, transparent);
   /* 抬升面板的可选顶部 1px 高光（仅深色；浅色为 none）。 */
   --sg-elevated-highlight: none;
-  --sg-accent-pressed: #6b4a15;
+  --sg-accent-pressed: #3a44a0;
   /* 三层表面：canvas → surface 卡片（0.5px 内描边 + 轻阴影）→ inset 输入面。 */
   --sg-material: color-mix(in srgb, var(--sg-surface) 82%, transparent);
   --sg-material-strong: color-mix(in srgb, var(--sg-surface) 92%, transparent);
@@ -328,9 +334,9 @@
   --sg-card-pad: 12px;
   --sg-section-gap: 12px;
   --sg-list-row-h: 44px;
-  --sg-table-header-h: 38px;
-  --sg-table-header-px: 13px;
-  --sg-table-row-h: 46px;
+  --sg-table-header-h: 34px;
+  --sg-table-header-px: 12px;
+  --sg-table-row-h: 36px;
 }
 
 /* R17-C 语义工具类（组件优先复用；桌面与手机共用 token，移动端只覆盖 token 值）。 */
@@ -413,36 +419,40 @@
 
 .dark,
 [data-theme='dark'] {
-  /* 深色主题（design.md §8 dark）*/
-  --sg-canvas: #111111;
-  --sg-surface: #191919;
-  --sg-surface-raised: #222222;
-  --sg-surface-muted: #2a2a2a;
-  --sg-surface-inset: color-mix(in srgb, #2a2a2a 55%, #191919);
-  --sg-line: #303030;
-  --sg-line-strong: #414141;
-  --sg-ink: #e8e8e8;
-  --sg-ink-secondary: #a0a0a0;
-  --sg-ink-muted: #8a8a8a;
-  --sg-ink-subtle: #858585;
-  --sg-accent: #e7b45d;
-  --sg-accent-solid: #e7b45d;
-  --sg-accent-hover: #f2c377;
-  --sg-accent-soft: color-mix(in srgb, #e7b45d 16%, var(--sg-surface));
-  --sg-status-neutral: #a0a0a0;
-  --sg-status-info: #63b9e8;
-  --sg-status-success: #55c58a;
-  --sg-status-warning: #e8aa4d;
-  --sg-status-danger: #e36b72;
-  --sg-status-muted: #a0a0a0;
-  /* design.md v2.0 §9：深色表面阶梯第 4 级与 hairline-tertiary（中性灰，无蓝调）。 */
-  --sg-surface-4: #313131;
-  --sg-surface-deep: #313131;
+  /* 深色主题（design.md §8.1 dark · Linear 调色板原值，Item 123）*/
+  --sg-canvas: #010102;
+  --sg-surface: #0f1011;
+  --sg-surface-raised: #141516;
+  --sg-surface-muted: #18191a;
+  --sg-surface-inset: color-mix(in srgb, #18191a 55%, #0f1011);
+  --sg-line: #23252a;
+  --sg-line-strong: #34343a;
+  --sg-ink: #f7f8f8;
+  --sg-ink-secondary: #d0d6e0;
+  --sg-ink-muted: #8a8f98;
+  --sg-ink-subtle: #7a7f88;
+  --sg-ink-tertiary: #62666d;
+  /* 深色强调：文字/链接/焦点环基色取 AA 校准的 lavender #6b77e0（surface-1 4.89:1）；
+     实心 CTA 用 Linear primary #5e6ad2（白字 4.70:1）。 */
+  --sg-accent: #6b77e0;
+  --sg-accent-solid: #5e6ad2;
+  --sg-accent-hover: #828fff;
+  --sg-on-primary: #ffffff;
+  --sg-accent-soft: color-mix(in srgb, #5e6ad2 16%, var(--sg-surface));
+  --sg-status-neutral: #8a8f98;
+  --sg-status-info: #4ea7fc;
+  --sg-status-success: #27a644;
+  --sg-status-warning: #f5b944;
+  --sg-status-danger: #f2555a;
+  --sg-status-muted: #8a8f98;
+  /* design.md §9：深色表面阶梯第 4 级与 hairline-tertiary（Linear 原值）。 */
+  --sg-surface-4: #191a1b;
+  --sg-surface-deep: #191a1b;
   --sg-surface-menu: var(--sg-surface-3);
-  --sg-hairline-tertiary: #4c4c4c;
-  --sg-line-tertiary: #4c4c4c;
+  --sg-hairline-tertiary: #3e3e44;
+  --sg-line-tertiary: #3e3e44;
   --sg-elevated-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --sg-accent-pressed: #c99b4c;
+  --sg-accent-pressed: #5e69d1;
   --sg-material: color-mix(in srgb, var(--sg-surface) 82%, transparent);
   --sg-material-strong: color-mix(in srgb, var(--sg-surface) 94%, transparent);
   --sg-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
@@ -481,6 +491,10 @@
 
   body {
     height: 100%;
+    /* design.md v2.1 §3：全局正文基准 14/24（Owner 2026-12-31；原 13）——也是所有未显式写 text-* 的文本的基档。 */
+    font-size: var(--sg-text-body);
+    line-height: var(--sg-leading-body);
+    letter-spacing: 0;
     /* 文档本身不滚动：滚动只发生在各内容容器（键盘适配也不再靠临时 class）。 */
     overflow: hidden;
     overscroll-behavior: none;
@@ -558,7 +572,7 @@
     --sg-calendar-day-panel-w: 320px;
   }
 
-  /* Item 118 / 125 日历模块排版与尺寸（Owner 日历设计规范 / design.md §10.9）：
+  /* Item 118 / 125 日历模块排版与尺寸（Owner 日历设计规范 / design.md §10.10）：
      - 字号一律走语义 token（Item 123 v2.1 字阶：11 tag / 12 / 14 / 16 / 18 / 20）；
      - 日历要素：公历日期数字 18/600（--sg-text-display）、农历/节日 12/400、星期表头 12/600、
        休/班角标 12/600、面板日期标题 16/600、分组标题 12/600、对象标题 14/500、元数据 12/400、
@@ -831,7 +845,7 @@
     font-weight: 500;
     color: var(--sg-ink-secondary);
   }
-  /* ── design.md §4 表格规范（Item 119）：表头 12/600/1.4 · 高 38 · 左右 13；行高 46 ── */
+  /* ── design.md §4 表格规范（Item 123 终版）：表头 12/600/1.4 · 高 34 · 左右 12；行高 36，单元格垂直 6；表格内数字 14/400 tabular-nums ── */
   .sg-table-head-cell {
     height: var(--table-header-height);
     padding-inline: var(--table-header-px);
@@ -840,10 +854,10 @@
     line-height: 1.4;
     font-weight: var(--weight-semibold);
     letter-spacing: 0;
-    color: var(--sg-ink-secondary);
+    color: var(--sg-ink-muted);
   }
   .sg-table-cell {
-    padding: 10px var(--table-header-px);
+    padding: 6px var(--table-header-px);
     line-height: 1.4;
   }
   .sg-table-row {
@@ -1333,7 +1347,7 @@
 }
 .markdown-body {
   font-family: var(--font-sans);
-  font-size: var(--fs-13);
+  font-size: var(--fs-14);
   line-height: 1.7;
   font-weight: var(--weight-regular);
   letter-spacing: 0;
@@ -1356,7 +1370,7 @@
   margin: 24px 0 10px;
 }
 .markdown-body h2 {
-  font-size: var(--fs-15);
+  font-size: var(--fs-16);
   line-height: 1.45;
   margin: 20px 0 8px;
 }
@@ -1366,7 +1380,7 @@
   margin: 16px 0 6px;
 }
 .markdown-body h4 {
-  font-size: var(--fs-13);
+  font-size: var(--fs-14);
   line-height: 1.55;
   margin: 14px 0 4px;
 }
@@ -1386,7 +1400,7 @@
 .markdown-body ul,
 .markdown-body ol {
   margin: 0 0 10px;
-  font-size: var(--fs-13);
+  font-size: var(--fs-14);
   line-height: 1.7;
   color: var(--sg-ink-secondary);
 }
@@ -1418,7 +1432,7 @@
   padding: 2px 0 2px 12px;
   border-left: 3px solid var(--sg-line-strong);
   color: var(--sg-ink-secondary);
-  font-size: var(--fs-13);
+  font-size: var(--fs-14);
   line-height: 1.7;
 }
 .markdown-body blockquote > :last-child {
@@ -1461,7 +1475,7 @@
 .markdown-body table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--fs-13);
+  font-size: var(--fs-14);
   line-height: 1.7;
 }
 .markdown-body thead th {
@@ -1481,9 +1495,9 @@
   height: var(--table-row-height);
 }
 .markdown-body tbody td {
-  padding: 10px var(--table-header-px);
+  padding: 6px var(--table-header-px);
   vertical-align: top;
-  font-size: var(--fs-13);
+  font-size: var(--fs-14);
   font-weight: var(--weight-regular);
   color: var(--sg-ink-secondary);
   border-top: 1px solid var(--sg-line);
@@ -3787,7 +3801,7 @@ button.sg-mini-btn {
   background: color-mix(in srgb, var(--sg-surface-muted) 62%, transparent);
 }
 .sg-detail-panel__title--read:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sg-accent) 40%, transparent);
+  outline: var(--sg-focus-ring-width) solid var(--sg-focus-ring);
   outline-offset: 2px;
 }
 .sg-detail-panel__meta {
@@ -3850,7 +3864,7 @@ button.sg-mini-btn {
 }
 .sg-detail-prop.sg-detail-prop--stack {
   grid-template-columns: minmax(0, 1fr);
-  row-gap: 2px;
+  row-gap: var(--sg-space-1);
   min-height: 0;
   align-content: start;
 }
@@ -3876,7 +3890,9 @@ button.sg-mini-btn {
   border-bottom: 0;
 }
 .sg-detail-prop__label {
-  padding-top: 2px;
+  /* Item 123：label 12/17 与值列 14/24 同基线（半行距差 (24-17)/2 ≈ 4px）；长标签换行不骨折。 */
+  padding-top: var(--sg-space-1);
+  overflow-wrap: anywhere;
   font-size: var(--sg-detail-meta-size);
   line-height: var(--sg-detail-meta-leading);
   font-weight: var(--sg-weight-medium);
@@ -3884,6 +3900,7 @@ button.sg-mini-btn {
 }
 .sg-detail-prop__value {
   min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--sg-detail-value-size);
   line-height: var(--sg-detail-value-leading);
   color: var(--sg-ink);
@@ -3909,12 +3926,33 @@ button.sg-mini-btn {
 .sg-detail-inline-field:focus {
   border-color: var(--sg-accent);
   background: var(--sg-surface);
+  box-shadow: var(--sg-shadow-focus);
 }
 .sg-detail-inline-field::placeholder {
   color: var(--sg-ink-muted);
 }
 .sg-detail-empty {
   color: var(--sg-ink-muted);
+}
+/* Item 123：详情侧栏内 chip 行（参与者 / 成员 / 关联标签）统一行距 6/6、首行对齐、不挤。 */
+.sg-detail-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sg-space-1-5);
+  min-width: 0;
+}
+.sg-detail-chip-row > * {
+  min-width: 0;
+  max-width: 100%;
+}
+/* Item 123：详情侧栏按钮组统一间距 8（次/幽灵/危险混排时等高对齐）。 */
+.sg-detail-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sg-space-2);
+  min-width: 0;
 }
 .sg-detail-field-box {
   width: 100%;
@@ -3933,7 +3971,7 @@ button.sg-mini-btn {
 .sg-detail-field-box:focus {
   border-color: var(--sg-accent);
   background: var(--sg-surface);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 16%, transparent);
+  box-shadow: var(--sg-shadow-focus);
 }
 .sg-detail-field-box::placeholder {
   color: var(--sg-ink-muted);
@@ -3960,7 +3998,7 @@ button.sg-mini-btn {
 .sg-detail-prose-field:focus {
   border-color: var(--sg-accent);
   background: var(--sg-surface);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sg-accent) 16%, transparent);
+  box-shadow: var(--sg-shadow-focus);
 }
 .sg-detail-prose-field::placeholder {
   color: var(--sg-ink-muted);
@@ -4003,6 +4041,7 @@ button.sg-mini-btn {
 .sg-detail-subtask-row input[type='text']:focus {
   border-color: var(--sg-accent);
   background: var(--sg-surface);
+  box-shadow: var(--sg-shadow-focus);
 }
 .sg-detail-subtask-row__remove {
   opacity: 0;
@@ -4040,16 +4079,16 @@ button.sg-mini-btn {
 .sg-detail-btn--primary {
   border-color: transparent;
   background: var(--sg-accent-solid);
-  color: #fff;
+  color: var(--sg-on-primary);
 }
 .sg-detail-btn--primary:hover {
   background: var(--sg-accent-hover);
-  color: #fff;
+  color: var(--sg-on-primary);
 }
 /* design.md v2.0 §10.1：按钮 pressed 态（主按钮暗一档；次 / 幽灵按钮下沉到 surface-4）。 */
 .sg-detail-btn--primary:active {
   background: var(--sg-accent-pressed);
-  color: #fff;
+  color: var(--sg-on-primary);
 }
 .sg-detail-btn:active,
 .sg-detail-btn--ghost:active {
@@ -4380,13 +4419,23 @@ button.sg-mini-btn {
   }
 }
 
-/* Item 119（design.md §4 表格规范，取代 Item 89 v3 的行高 40 / 首列 ink·500 / 表头 muted）：
-   - 行高 42–48 走 `--table-row-height: 46px`（`.sg-table-row`，不再硬编码 40px）；
-   - 单元格字号 / 字重由 ObjectTable 列语义（主信息 13/500 · 普通 13/400 · 日期/计数/重复规则 12/400
+/* Item 119 / Item 123（design.md §4 表格规范，紧凑档 40/36/12）：
+   - 行高走 `--table-row-height: 40px`（`.sg-table-row`，紧凑档 38–42）；
+   - 单元格字号 / 字重由 ObjectTable 列语义（主信息 13/500 · 普通 13/400 · 日期/计数/数值/重复规则 12/400
      tabular-nums）统一决定，不再对 :first-child 一刀切（选择列 / 日期首列会被错染）；
-   - 表头颜色走 design.md §4.1 `--color-text-secondary`（light #666666 / dark #A0A0A0）。 */
+   - 表头颜色走 §4.1 `--sg-ink-muted`（light #63666f / dark #8a8f98，AA ≥4.5）。 */
 [data-object-table] thead th {
-  color: var(--sg-ink-secondary);
+  color: var(--sg-ink-muted);
+}
+/* Item 123：单元格内单行包装层（`min-w-0 truncate`）不再用 24px 行框参与高度计算 ——
+   行高由 `tr { height: 36px }` + `td align-middle` 决定，徽标 / inline-flex / 长 ASCII 都不把行撑到 39px；
+   实测稳定 37px（36 + 1px 折叠边框），多行与 tag 仍按内容自然涨高不破行。 */
+[data-object-table] tbody td > div {
+  line-height: 1;
+  vertical-align: middle;
+}
+[data-object-table] tbody td > span {
+  vertical-align: middle;
 }
 @media (max-width: 767px) {
   [data-todo-table-cards],

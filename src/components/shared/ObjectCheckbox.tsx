@@ -58,7 +58,7 @@ export function ObjectCheckbox({
         aria-hidden="true"
         className={`inline-flex h-4 w-4 items-center justify-center rounded-[3px] border transition-colors ${
           checked || mixed
-            ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
+            ? 'border-accent bg-accent-solid text-white'
             : 'border-line-strong bg-surface hover:border-accent'
         } ${burst ? 'sg-checkbox-ring' : ''}`}
       >

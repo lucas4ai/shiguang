@@ -74,13 +74,14 @@ test('89v2-4（Item 117 校准）: 手机与桌面同一套字号阶梯（不再
   for (const [, pair] of Object.entries(typ)) {
     assert.deepEqual(pair.mobile, pair.desktop, '手机与桌面同一套语义字号（design.md v1.1）');
   }
-  assert.equal(typ.body.mobile[0], 13, '正文基准 13px 全站一致');
-  assert.equal(typ.title.mobile[0], 14);
+  assert.equal(typ.body.mobile[0], 14, '正文基准 14px 全站一致（Item 123）');
+  assert.equal(typ.title.mobile[0], 16);
   assert.equal(typ.display.mobile[0], 18);
   // 行高保持舒适（不压扁）：正文 1.7、标题 ≥1.4、阅读 1.7。
   const ratio = (tier: 'body' | 'title' | 'reading') => typ[tier].mobile[1] / typ[tier].mobile[0];
   assert.ok(ratio('body') >= 1.6, `正文行高过紧: ${ratio('body')}`);
   assert.ok(ratio('title') >= 1.4, `行标题行高过紧: ${ratio('title')}`);
+  assert.equal(typ.meta.mobile[0], 12, 'meta 并入 12 档（Item 123）');
   assert.ok(ratio('reading') >= 1.6, `阅读行高过紧: ${ratio('reading')}`);
   assert.equal(typ.hero.mobile[0], 20);
   assert.equal(typ.strong.mobile[0], 16, 'composer / 输入档保持 16px（iOS 防缩放平台例外 + §4.5 镜像同档）');

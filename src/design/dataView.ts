@@ -30,7 +30,7 @@ export const DATA_CARD = {
     'rounded-lg border border-accent/50 bg-surface p-3 shadow-[var(--sg-shadow-popover)] ring-1 ring-accent/20 cursor-grabbing',
   /** 被强调（置顶 / 待处理等）时的弱强调底色。 */
   emphasis: 'border-accent/40 bg-accent-soft/30',
-  /** 卡片标题：14px medium（与表格行标题一致），单行截断。 */
+  /** 卡片标题：16/24 medium（title 档，v2.1），单行截断；表格行标题为 14/500（body 档）。 */
   title: 'min-w-0 truncate text-title font-medium text-ink',
   /** 卡片标题弱化态（已关闭 / 已取消：删除线 + 弱化 ink）。 */
   titleMuted: 'min-w-0 truncate text-title font-medium text-ink-muted line-through',

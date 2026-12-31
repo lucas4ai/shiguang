@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /**
- * Item 125（Owner 日历打磨，design.md §10.9）回归锁定：
+ * Item 125（Owner 日历打磨，design.md §10.10）回归锁定：
  * A. 移除工具栏右上角对象图例排（右侧只留统计计数；类型筛选仍在面板内分组 / 格子类型图标）；
  * B. 留白与边界：月历 hairline surface 卡 + 卡内 12px 内边距 + 格内 padding + 格子间距 4px；
  * C. 面板展开不压缩网格：面板槽位绝对定位叠加（right:0，宽 0↔320），舞台 relative + overflow-hidden，

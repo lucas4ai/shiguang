@@ -101,7 +101,9 @@ test('124-C1: 选中日期圆形标识 28px（实心 accent 圆）+ 今天未选
   );
   assert.match(calendar, /data-calendar-daynum\b/);
   assert.match(calendar, /data-calendar-daynum-state=\{isSelected \? 'selected' : isToday \? 'today' : 'idle'\}/);
-  assert.match(calendar, /isSelected\s*\?\s*'bg-accent-solid text-white dark:text-slate-950'/);
+  // Item 123：实心 accent 圆前景 = on-primary 白字（dark:text-slate-950 已清除）
+  assert.match(calendar, /isSelected\s*\?\s*'bg-accent-solid text-white'/);
+  assert.ok(!/dark:text-slate-950/.test(calendar), '选中圆不再保留深色暗字覆盖（Item 123 on-primary）');
   // 今天（未选中）弱化区分：accent-soft 柔圆 + accent 文字（与选中实心圆不冲突）。
   assert.match(calendar, /isToday\s*\?\s*'bg-accent-soft text-accent'/);
   // 悬浮：轻微圆底（hover 落在日期数字圆上，不再整格换底）。
@@ -150,6 +152,6 @@ test('124-E1: 移动端保持既有当日底部 Sheet（不新增常驻面板）
   // 手机当日议程：dayPanel ?? selectedKey ?? todayKey（默认仍跟今天）。
   assert.match(page, /const agendaKey = dayPanel \?\? selectedKey \?\? todayKey;/);
   // 手机紧凑格选中 / 今天同样是圆形标识（20px 正圆；今天带休/班角标时改用 accent 数字以免挤格）。
-  assert.match(calendar, /isSelected\s*\?\s*'h-5 w-5 bg-accent-solid text-white dark:text-slate-950'/);
+  assert.match(calendar, /isSelected\s*\?\s*'h-5 w-5 bg-accent-solid text-white'/);
   assert.match(calendar, /isToday && !badgeNode\s*\?\s*'h-5 w-5 bg-accent-soft text-accent'/);
 });

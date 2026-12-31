@@ -584,7 +584,7 @@ export function useObjectFilters(specUrn: string, fields: readonly ObjectFilterF
                 title={mode === 'and' ? '全部条件同时满足（AND）' : '任一条件满足即可（OR）'}
                 className={`px-1.5 py-1 text-label transition-colors ${
                   state.combinator === mode
-                    ? 'bg-accent-solid text-white dark:text-slate-950'
+                    ? 'bg-accent-solid text-white'
                     : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
                 }`}
               >

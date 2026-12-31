@@ -373,7 +373,7 @@ export function AiDebugLogPanel({
                 onClick={() => setFeedbackFilter(item.id)}
                 className={`rounded-md border px-2 py-1 text-label transition-colors ${
                   feedbackFilter === item.id
-                    ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
+                    ? 'border-accent bg-accent-solid text-white'
                     : 'border-line-strong text-ink-secondary hover:bg-surface-muted hover:text-ink'
                 }`}
               >
@@ -390,7 +390,7 @@ export function AiDebugLogPanel({
                 onClick={() => setTimeFilter(item.id)}
                 className={`rounded-md border px-2 py-1 text-label transition-colors ${
                   timeFilter === item.id
-                    ? 'border-accent bg-accent-solid text-white dark:text-slate-950'
+                    ? 'border-accent bg-accent-solid text-white'
                     : 'border-line-strong text-ink-secondary hover:bg-surface-muted hover:text-ink'
                 }`}
               >

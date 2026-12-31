@@ -269,7 +269,7 @@ export default function IdeaView({
               {content.slice(0, 60)}
             </span>
           ) : (
-            <span className="text-ink-muted/50">—</span>
+            <span className="text-ink-muted/70">—</span>
           );
         },
       },
@@ -280,7 +280,7 @@ export default function IdeaView({
           typeof obj.payload?.trigger_context === 'string' ? obj.payload.trigger_context : '',
         render: (obj) => {
           const ctx = typeof obj.payload?.trigger_context === 'string' ? obj.payload.trigger_context.trim() : '';
-          return ctx ? <CategoryChip title={ctx}>{ctx}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
+          return ctx ? <CategoryChip title={ctx}>{ctx}</CategoryChip> : <span className="text-ink-muted/70">—</span>;
         },
       },
       {
@@ -295,7 +295,7 @@ export default function IdeaView({
         label: '更新时间',
         sortValue: (obj) => obj.updated_at,
         render: (obj) => (
-          <span className="whitespace-nowrap text-ink-muted tabular-nums text-label">
+          <span className="whitespace-nowrap text-ink-muted tabular-nums text-body">
             {formatShortTime(obj.updated_at)}
           </span>
         ),
@@ -332,7 +332,7 @@ export default function IdeaView({
           >
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-title font-medium text-ink">
+                <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
                   {ideaDisplayTitle(obj)}
                 </span>
                 <span className="shrink-0 text-meta tabular-nums text-ink-muted">

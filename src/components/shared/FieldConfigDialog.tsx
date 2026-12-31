@@ -174,7 +174,7 @@ export function FieldConfigDialog({
           <button
             type="button"
             onClick={apply}
-            className="rounded-md bg-accent-solid px-3 py-1.5 text-label font-medium text-white hover:bg-accent-hover dark:text-slate-950"
+            className="rounded-md bg-accent-solid px-3 py-1.5 text-label font-medium text-white hover:bg-accent-hover"
           >
             保存字段配置
           </button>

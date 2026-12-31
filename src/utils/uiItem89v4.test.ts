@@ -35,7 +35,7 @@ test('89v4-1: 移动端页面左右 12px，卡片/列表行内不再叠加 16px 
     assert.ok(!/px-3(?:\.5)? py-2\.?5? text-left/.test(src), `${rel} 移动端卡片行不应再叠加 px-3/3.5`);
     assert.ok(!/gap-2 px-3 py-1\.5/.test(src), `${rel} 移动端双行卡片应 px-2 + gap-1.5`);
   }
-  assert.match(read('src/App.tsx'), /flex min-h-10 w-full items-center gap-2 px-2 py-1 text-left text-title/);
+  assert.match(read('src/App.tsx'), /flex min-h-10 w-full items-center gap-2 px-2 py-1 text-left text-body/);
 });
 
 test('89v4-2: checkbox 紧贴内容 — 可见 16px + 20px 占位，40px 热区 ::after 溢出，行内 gap 收紧', () => {
@@ -51,13 +51,13 @@ test('89v4-2: checkbox 紧贴内容 — 可见 16px + 20px 占位，40px 热区 
 
 test('89v4-3（Item 117 校准）: 手机断点不再覆盖字号阶梯（全站同规范），输入控件 16px 平台例外', () => {
   const typ = UNIFIED_SIZE_TOKENS.typography;
-  assert.deepEqual(typ.meta.mobile, [11, 16]);
+  assert.deepEqual(typ.meta.mobile, [12, 17]);
   assert.deepEqual(typ.label.mobile, [12, 17]);
-  assert.deepEqual(typ.body.mobile, [13, 22]);
-  assert.deepEqual(typ.ui.mobile, [13, 22]);
-  assert.deepEqual(typ.reading.mobile, [13, 22]);
-  assert.deepEqual(typ.title.mobile, [14, 21]);
-  assert.deepEqual(typ.brand.mobile, [15, 22]);
+  assert.deepEqual(typ.body.mobile, [14, 24]);
+  assert.deepEqual(typ.ui.mobile, [14, 24]);
+  assert.deepEqual(typ.reading.mobile, [14, 24]);
+  assert.deepEqual(typ.title.mobile, [16, 24]);
+  assert.deepEqual(typ.brand.mobile, [16, 24]);
   assert.deepEqual(typ.section.mobile, [16, 24]);
   assert.deepEqual(typ.strong.mobile, [16, 24]);
   assert.deepEqual(typ.display.mobile, [18, 24]);
@@ -75,9 +75,9 @@ test('89v4-3（Item 117 校准）: 手机断点不再覆盖字号阶梯（全站
 
 test('89v4-4（Item 117 校准）: 桌面阶梯按 design.md v1.1 落库 / 详情面板与抽屉宽度 token 保持', () => {
   const typ = UNIFIED_SIZE_TOKENS.typography;
-  assert.deepEqual(typ.body.desktop, [13, 22]);
-  assert.deepEqual(typ.title.desktop, [14, 21]);
-  assert.deepEqual(typ.reading.desktop, [13, 22]);
+  assert.deepEqual(typ.body.desktop, [14, 24]);
+  assert.deepEqual(typ.title.desktop, [16, 24]);
+  assert.deepEqual(typ.reading.desktop, [14, 24]);
   assert.deepEqual(typ.section.desktop, [16, 24]);
   assert.deepEqual(typ.display.desktop, [18, 24]);
   assert.deepEqual(typ.hero.desktop, [20, 28]);

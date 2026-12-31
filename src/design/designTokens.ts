@@ -19,6 +19,7 @@ import {
   DESIGN_RADII_EXT,
   DESIGN_SURFACE_LADDER,
   DESIGN_HAIRLINES,
+  DESIGN_LINEAR_PALETTE,
   DESIGN_FOCUS_RING,
   DESIGN_CONTROL_HEIGHTS,
   DESIGN_TABLE_METRICS,
@@ -38,12 +39,13 @@ export const DESIGN_PRIMITIVES = {
   radiiExt: DESIGN_RADII_EXT,
   controlHeights: DESIGN_CONTROL_HEIGHTS,
   table: DESIGN_TABLE_METRICS,
+  palette: DESIGN_LINEAR_PALETTE,
 } as const;
 
 /**
- * design.md v2.0 §9 四层表面阶梯 + hairline 三级（Linear 并入、拾光中性灰重算；不引入蓝调）。
+ * design.md v2.1 §9 四层表面阶梯 + hairline 三级（Item 123：Linear 调色板）。
  * canvas → surface-1（卡片）→ surface-2（抬升 / 悬停卡）→ surface-3（悬停填充 / sub-nav / 深色菜单）→ surface-4（嵌套下沉面）。
- * 浅色下 surface-1/2 同为白（抬升靠 hairline-strong + 阴影），surface-3/4 走暖灰；菜单浅色取白面（--sg-surface-menu）。
+ * 深色 = Linear 原值（#010102 → #0f1011..#191a1b）；浅色 = Linear inverse 体系派生（白画布 + 灰面抬升）。
  */
 export const SURFACE_LADDER = {
   canvas: 'var(--sg-canvas)',
@@ -102,7 +104,7 @@ export const DESIGN_TYPE_SCALE = {
   /** Status dot label: 11/16 medium。 */
   status: 'text-meta font-medium',
   /** AI / 多模态输入区正文（design.md §7）：14/21（手机输入平台例外 16px 由 CSS 兜底）。 */
-  composerInput: 'text-title',
+  composerInput: 'text-body',
   /** Bottom scope composer submit button: 12/17。 */
   composerButton: 'text-label',
   /** Empty state headline: 13/22 medium（design.md §5 Empty State 13/400，标题保留半档字重）。 */
@@ -152,24 +154,28 @@ export const OBJECT_SPACING = {
   /** 弹层 / 右侧折叠面板（ListTools / FilterSelect）：6px padding / 6px gap。 */
   popoverPadding: 'p-1.5',
   popoverGap: 'gap-1.5',
-  /** 表格单元格：左右 13 / 垂直 10（design.md §4：表头高 38 / 左右 13 / 行高 46，Item 119 落地）。 */
+  /** 表格单元格（Item 123 终版）：左右 12 / 垂直 6（design.md §4：表头高 34 / 左右 12 / 行高 36）。 */
   tableCellX: 'px-[var(--table-header-px)]',
-  tableCellY: 'py-[10px]',
+  tableCellY: 'py-[6px]',
   tableHeadY: 'h-[var(--table-header-height)]',
   tableRowY: 'h-[var(--table-row-height)]',
   tableRadius: 'rounded-lg',
 } as const;
 
 /**
- * design.md §4 表格排版语义（Item 119）：
- * 表头 12/600/1.4 左右 13 高 38 · 主信息 13/500 · 普通字段 13/400 · 日期/计数/重复规则 12/400 tabular-nums。
+ * design.md §4 表格排版语义（Item 119 / Item 123）：
+ * 表头 12/600/1.4 左右 12 高 36 · 主信息 13/500 · 普通字段 13/400 · 日期/计数/数值/重复规则 12/400 tabular-nums ·
+ * 标签 11/500 胶囊 · 行内操作 12/500。表格单元格字号/字重/行高只由本表 + `columnCellToneOf` 决定，
+ * 列 render 不再自写 `text-title` / `text-strong` / `leading-*` 覆盖。
  */
 export const TABLE_TEXT = {
-  header: 'text-label font-semibold tracking-normal text-ink-secondary',
+  header: 'text-label font-semibold tracking-normal text-ink-muted',
   primary: 'text-body font-medium text-ink',
   body: 'text-body text-ink-secondary',
-  meta: 'text-label tabular-nums text-ink-secondary',
+  /* Item 123：表格内数字（日期/计数/进度/重复规则）统一 14/400 tabular-nums（原 12） */
+  meta: 'text-body tabular-nums text-ink-secondary',
   tag: 'text-meta font-medium',
+  action: 'text-label font-medium',
   empty: 'text-body text-ink-muted',
 } as const;
 
@@ -230,7 +236,7 @@ export const DENSITY = {
   button: {
     /** 页头主按钮（主操作按钮 13/500 · 桌面 34px `--control-height-lg`；手机 CSS 收敛为 44×44 图标 CTA）。 */
     primary:
-      'sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)] shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3 text-body font-medium text-white dark:text-slate-950 hover:bg-accent-hover active:bg-accent-pressed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
+      'sg-page-cta inline-flex h-11 sm:h-[var(--control-height-lg)] shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent-solid px-3 text-body font-medium text-white hover:bg-accent-hover active:bg-accent-pressed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
     /** 次按钮（描边 · 常规按钮 13/500 · 桌面 32px）：手机 44 / 桌面 32。 */
     secondary:
       'inline-flex h-11 sm:h-[var(--control-height-md)] items-center justify-center gap-1.5 rounded-md border border-line bg-surface px-3 text-body font-medium text-ink-secondary hover:border-line-strong hover:bg-surface-muted hover:text-ink active:border-line-strong active:bg-surface-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50',
@@ -258,17 +264,19 @@ export const UNIFIED_SIZE_TOKENS = {
   radiiExt: { ...DESIGN_RADII_EXT },
   /** design.md §7 控件高度 28 / 32 / 34 + 触控最小 40 */
   controlHeights: { ...DESIGN_CONTROL_HEIGHTS, touchMin: 40 },
-  /** design.md §4 / §9 表格：表头 38 / 左右 13 / 行高 46 */
+  /** design.md §4 表格（Item 123 终版）：表头 34 / 左右 12 / 行高 36 / 单元格垂直 6 */
   table: { ...DESIGN_TABLE_METRICS },
+  /* Item 123（Owner 2026-12-31）：正文 14 基准，内容档收敛 12 / 14 / 16 / 18 / 20
+     （meta 并入 12、title/brand 并入 16；11 仅 tag 胶囊 / 装饰例外，10 装饰档）。 */
   typography: {
     '2xs': { desktop: [10, 14], mobile: [10, 14] },
-    meta: { desktop: [11, 16], mobile: [11, 16] },
+    meta: { desktop: [12, 17], mobile: [12, 17] },
     label: { desktop: [12, 17], mobile: [12, 17] },
-    body: { desktop: [13, 22], mobile: [13, 22] },
-    ui: { desktop: [13, 22], mobile: [13, 22] },
-    reading: { desktop: [13, 22], mobile: [13, 22] },
-    title: { desktop: [14, 21], mobile: [14, 21] },
-    brand: { desktop: [15, 22], mobile: [15, 22] },
+    body: { desktop: [14, 24], mobile: [14, 24] },
+    ui: { desktop: [14, 24], mobile: [14, 24] },
+    reading: { desktop: [14, 24], mobile: [14, 24] },
+    title: { desktop: [16, 24], mobile: [16, 24] },
+    brand: { desktop: [16, 24], mobile: [16, 24] },
     strong: { desktop: [16, 24], mobile: [16, 24] },
     section: { desktop: [16, 24], mobile: [16, 24] },
     display: { desktop: [18, 24], mobile: [18, 24] },

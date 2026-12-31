@@ -58,7 +58,7 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
         <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
         <span className="hidden sm:inline">筛选</span>
         {activeCount > 0 && (
-          <span className="sg-count rounded-full bg-accent-solid px-1.5 text-white dark:text-slate-950">
+          <span className="sg-count rounded-full bg-accent-solid px-1.5 text-white">
             {activeCount}
           </span>
         )}
@@ -78,7 +78,7 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
                 data-list-tools-reset
                 disabled={!onReset || activeCount === 0}
                 onClick={() => onReset?.()}
-                className="inline-flex min-h-11 items-center rounded-lg px-2 text-title font-medium text-accent transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                className="inline-flex min-h-11 items-center rounded-lg px-2 text-body font-medium text-accent transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 重置
               </button>
@@ -86,7 +86,7 @@ export function ListTools({ search, sort, extra, activeCount = 0, onReset, name 
                 type="button"
                 data-list-tools-apply
                 onClick={() => setOpen(false)}
-                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent-solid px-4 text-title font-semibold text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:text-slate-950"
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-accent-solid px-4 text-body font-medium text-white transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 应用
               </button>

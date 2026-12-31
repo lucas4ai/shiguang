@@ -164,8 +164,8 @@ test('C: 关键组件改用统一 token class / 变量（PC 同步收紧），�
   assert.equal(OBJECT_SPACING.cardPadding, 'sg-card-pad');
   assert.equal(OBJECT_SPACING.sectionGap, 'sg-section-stack');
   assert.equal(OBJECT_SPACING.pagePaddingY, 'py-3 sm:py-4');
-  // Item 119（design.md §4）：表格单元格垂直 10px（行高 46 token 生效）
-  assert.equal(OBJECT_SPACING.tableCellY, 'py-[10px]');
+  // Item 123（design.md §4 终版）：表格单元格垂直 6px（行高 36 token 生效）
+  assert.equal(OBJECT_SPACING.tableCellY, 'py-[6px]');
   assert.equal(DENSITY.rowPadding, 'px-3 py-2');
   // 关键组件使用 token
   assert.match(shell, /sg-section-gap/);

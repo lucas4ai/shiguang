@@ -65,8 +65,8 @@ test('89-1（Item 117 校准）: 字号阶梯唯一数值来源 — @theme / :ro
   assert.match(themeBlock, /--tracking-tight:\s*0em;\s*--tracking-normal:\s*0em;\s*--tracking-wide:\s*0\.02em;/);
   assert.match(rootBlock, /--sg-weight-regular:\s*400;[\s\S]*?--sg-weight-bold:\s*700;/);
   assert.match(rootBlock, /--sg-space-1:\s*4px;[\s\S]*?--sg-space-5:\s*24px;/);
-  // design.md v1.1 primitive token 同值落库
-  for (const [name, value] of [['--fs-11', '11px'], ['--fs-13', '13px'], ['--fs-20', '20px'], ['--weight-regular', '400'], ['--weight-medium', '500'], ['--weight-semibold', '600'], ['--space-8', '32px'], ['--radius-pill', '999px'], ['--control-height-sm', '28px'], ['--control-height-md', '32px'], ['--control-height-lg', '34px'], ['--table-header-height', '38px'], ['--table-header-px', '13px'], ['--table-row-height', '46px']] as const) {
+  // design.md v2.1 primitive token 同值落库（Item 123：正文 14 基准，删除 --fs-13 / --fs-15；表格 34/12/36）
+  for (const [name, value] of [['--fs-11', '11px'], ['--fs-14', '14px'], ['--fs-20', '20px'], ['--weight-regular', '400'], ['--weight-medium', '500'], ['--weight-semibold', '600'], ['--space-8', '32px'], ['--radius-pill', '999px'], ['--control-height-sm', '28px'], ['--control-height-md', '32px'], ['--control-height-lg', '34px'], ['--table-header-height', '34px'], ['--table-header-px', '12px'], ['--table-row-height', '36px']] as const) {
     assert.match(rootBlock, new RegExp(`${name}:\\s*${value};`), `缺少 design.md primitive ${name}`);
   }
 });

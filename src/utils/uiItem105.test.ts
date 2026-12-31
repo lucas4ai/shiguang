@@ -250,13 +250,13 @@ test('105-7: 待办 composer 贴底 + 输入字号统一 body 档（桌面 13 / 
   assert.match(dock, /desktopClassName\?: string/);
   assert.match(dock, /return desktop \? <div className="shrink-0 pb-0">\{children\}<\/div> : null/);
   assert.ok(!/pb-28/.test(todoView) && !/sticky/.test(todoView));
-  // bottom 变体输入与镜像层同档：手机 16（CSS 强制 + text-strong）/ 桌面 body 13；
-  // Item 119：full 变体 AI/多模态输入区正文 14/400（text-title，design.md §7；手机仍由 CSS 兜 16）。
+  // bottom 变体输入与镜像层同档：手机 16（CSS 强制 + text-strong）/ 桌面 body 14；
+  // Item 123：正文基准 14px —— full 变体 AI/多模态输入区正文 14/400（text-body；手机仍由 CSS 兜 16）。
   assert.equal(
-    (composer.match(/isBottom \? 'py-0\.5 sm:py-1 text-strong sm:text-body' : 'text-title'/g) ?? [])
+    (composer.match(/isBottom \? 'py-0\.5 sm:py-1 text-strong sm:text-body' : 'text-body'/g) ?? [])
       .length,
     2,
-    'textarea 与镜像层共用 text-strong sm:text-body（bottom）/ text-title（full 14px）'
+    'textarea 与镜像层共用 text-strong sm:text-body（bottom）/ text-body（full 14px）'
   );
   assert.ok(!/: 'text-strong'/g.test(composer), 'full 变体输入区不再固定 16px（桌面 14px / 手机 CSS 16px）');
 });
@@ -330,14 +330,17 @@ test('105-10: 一行式新建（复合输入框）常驻表格底部，Enter 创
   assert.match(app, /options\?: \{ navigate\?: boolean \}/);
 });
 
-test('105-11: 表格列对齐 —— 标题/长文本左、数值/日期右、其余居中，表头与单元格一致', () => {
+test('105-11: 表格列对齐 —— 文本/枚举左对齐、数值/日期右对齐（+tabular-nums）、操作列居中（Item 123 规则矩阵），表头与单元格一致', () => {
   assert.equal(columnAlignOf(col('title', '标题')), 'left');
   assert.equal(columnAlignOf(col('content', '正文')), 'left');
   assert.equal(columnAlignOf(col('summary', '摘要')), 'left');
-  assert.equal(columnAlignOf(col('status', '状态')), 'center');
-  assert.equal(columnAlignOf(col('priority', '优先级')), 'center');
-  assert.equal(columnAlignOf(col('tags', '标签')), 'center');
-  assert.equal(columnAlignOf(col('recurrence', '循环')), 'center');
+  // Item 123（design.md §4.3）：枚举/状态/优先级/标签/重复规则统一左对齐（不再居中）
+  assert.equal(columnAlignOf(col('status', '状态')), 'left');
+  assert.equal(columnAlignOf(col('priority', '优先级')), 'left');
+  assert.equal(columnAlignOf(col('tags', '标签')), 'left');
+  assert.equal(columnAlignOf(col('recurrence', '循环')), 'left');
+  // 操作列是唯一居中列类型
+  assert.equal(columnAlignOf(col('actions', '操作')), 'center');
   assert.equal(columnAlignOf(col('due_at', '截止')), 'right');
   assert.equal(columnAlignOf(col('amount', '金额')), 'right');
   assert.equal(columnAlignOf(col('subtasks', '子任务')), 'right');

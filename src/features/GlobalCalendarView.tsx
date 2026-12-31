@@ -29,7 +29,7 @@
  * - 移动端保持既有当日底部 Sheet（点日期弹出），不新增常驻面板；
  * - 键盘：日期按钮原生 button（Enter/Space 选中、aria-pressed）、Esc 关闭面板。
  *
- * Item 125（Owner 日历打磨，design.md §10.9）：
+ * Item 125（Owner 日历打磨，design.md §10.10）：
  * - 移除工具栏右上角**对象图例排**（类型筛选由面板内分组 / 格子类型图标承接），右侧只留统计计数；
  * - 留白与边界：月历收进 hairline surface 卡（内边距 12px）+ 格内 padding + 格子间距 4px；
  * - 面板**叠加**展开（绝对定位 right:0 320px），不再折压网格 → 网格宽高/单元格尺寸与未展开时一致；

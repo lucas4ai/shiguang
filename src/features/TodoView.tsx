@@ -168,14 +168,14 @@ function buildTodoColumns(
       sortValue: (obj) => (typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : ''),
       render: (obj) => {
         const dueRaw = typeof obj.payload?.due_at === 'string' ? obj.payload.due_at : '';
-        if (!dueRaw) return <span className="text-ink-muted/50">—</span>;
+        if (!dueRaw) return <span className="text-ink-muted/70">—</span>;
         const meta = formatDueMeta(dueRaw, now);
         const closed = isTodoClosed(todoStatusOf(obj));
         const overdue = Boolean(meta?.overdue) && !closed;
         // 终态（完成 / 取消）不再显示「已逾期 N 天」这类催促，只留绝对时间。
         return (
           <span
-            className={`whitespace-nowrap tabular-nums text-label ${
+            className={`whitespace-nowrap tabular-nums text-body ${
               closed
                 ? 'text-ink-muted/65'
                 : overdue
@@ -197,11 +197,11 @@ function buildTodoColumns(
       render: (obj) => {
         const subtasks = subtaskSummaryOf(obj);
         return subtasks.total > 0 ? (
-          <span className="whitespace-nowrap tabular-nums text-label text-ink-secondary">
+          <span className="whitespace-nowrap tabular-nums text-body text-ink-secondary">
             {subtasks.done}/{subtasks.total}
           </span>
         ) : (
-          <span className="text-ink-muted/50">—</span>
+          <span className="text-ink-muted/70">—</span>
         );
       },
     },
@@ -217,11 +217,11 @@ function buildTodoColumns(
       },
       render: (obj) => {
         const info = recurrenceDisplayInfo(obj.payload as Record<string, unknown>, now);
-        if (!info) return <span className="text-ink-muted/50">—</span>;
+        if (!info) return <span className="text-ink-muted/70">—</span>;
         return (
           <span
             data-recurrence-cell
-            className="inline-flex min-w-0 max-w-[260px] items-center gap-1 text-label text-ink-secondary"
+            className="inline-flex min-w-0 max-w-[260px] items-center gap-1 text-body text-ink-secondary"
           >
             <Repeat className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 truncate">{info.nextShort ? info.text.split(' ')[0] : info.text}</span>
@@ -519,7 +519,7 @@ export function TodoView({
             className="min-w-0 flex-1 py-0.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 rounded-md"
           >
             <span
-              className={`relative block truncate text-title font-medium ${
+              className={`relative block truncate text-body font-medium ${
                 closed ? 'text-ink-muted' : 'text-ink'
               }`}
             >

@@ -163,7 +163,7 @@ export interface ScopeComposerExtras {
 | 视图 | 滚动容器 | 说明 |
 | --- | --- | --- |
 | 首页 `capture` | **不滚动** | 一页呈现；`main` 为 `flex flex-col overflow-hidden`。输入列（`max-w-4xl mx-auto`，R12 从 672px 放宽到 896px，用宽度换高度）子项 `shrink-0`，空态时列在视口内垂直居中（`justify-center`），三秒面板有事实时列从顶部排布（`justify-start`），两种状态下 composer 都是**列的最后成员、不 sticky、不被裁**（D1，见 [`frontend/grill-log.md`](frontend/grill-log.md) Q11）；「今天要处理的」桌面双列网格（R1，一行两条） |
-| **全 app 日历 `calendar`（R5 / Item 118 / Item 124 / Item 125）** | **桌面一屏不滚动**（`main overflow-hidden`，仅右侧面板列表内部滚动）；手机 `main` 整页滚动 | 无 composer；整合全部对象（日程 / 待办截止 / 账单到期 / 联系人生日纪念日 / 提醒），每条带所属对象 icon 与对象色；月 / 周两档；**唯一日历入口**（各对象内部不再提供日历视图）。Item 118：单栏舞台 + 月历边界卡（顶部工具栏 + 月历 + 320px 当日详情面板），日期格只放「休/班角标 + 日期数字 + 农历/节日 + 对象图标」；Item 124：右侧面板**默认不展开、点击日期 / 类型图标才滑出**，选中日期用**圆形标识**（日期数字 28px 实心 accent 圆）；Item 125：**移除右上角对象图例排**（右侧只留统计计数）、留白与边界（卡内 12px / 格内 6-4px / 格子间距 4px）、面板**叠加**展开（**不压缩网格**，被选列被挡时网格最小左移、关闭回原位）、矮/窄视口不重叠（图标行布局成员 + 阈值隐藏）、数字档位 18/600 起，详见 §12.6 / `docs/design/design.md` §10.9 |
+| **全 app 日历 `calendar`（R5 / Item 118 / Item 124 / Item 125）** | **桌面一屏不滚动**（`main overflow-hidden`，仅右侧面板列表内部滚动）；手机 `main` 整页滚动 | 无 composer；整合全部对象（日程 / 待办截止 / 账单到期 / 联系人生日纪念日 / 提醒），每条带所属对象 icon 与对象色；月 / 周两档；**唯一日历入口**（各对象内部不再提供日历视图）。Item 118：单栏舞台 + 月历边界卡（顶部工具栏 + 月历 + 320px 当日详情面板），日期格只放「休/班角标 + 日期数字 + 农历/节日 + 对象图标」；Item 124：右侧面板**默认不展开、点击日期 / 类型图标才滑出**，选中日期用**圆形标识**（日期数字 28px 实心 accent 圆）；Item 125：**移除右上角对象图例排**（右侧只留统计计数）、留白与边界（卡内 12px / 格内 6-4px / 格子间距 4px）、面板**叠加**展开（**不压缩网格**，被选列被挡时网格最小左移、关闭回原位）、矮/窄视口不重叠（图标行布局成员 + 阈值隐藏）、数字档位 18/600 起，详见 §12.6 / `docs/design/design.md` §10.10 |
 | 对象类型页（todo / note / media / idea / task / clip / bill / 自定义） | 数据区（`flex-1 min-h-0 overflow-y-auto`） | 页头固定 + 数据区内部滚动 + composer 固定在底部（`shrink-0`）；列表视图统一多列表格（R4/R6/R7/R10，共享 `ObjectTable`，手机降级卡片行） |
 | 对象详情页（ObjectWorkspace，note / bill / 自定义对象） | `DetailScaffold` 内容区 | 返回栏 + 操作条固定 + 内容区内部滚动 + composer 固定在底部（object 作用域） |
 | 详情页（media / idea / task / clip 专属视图内嵌） | `DetailScaffold` 内容区 | 同上；详情仍由专属视图渲染，composer 由 pane 底部提供 |
@@ -578,7 +578,7 @@ Row3  内容区（ObjectTable / 看板 / 卡片网格 / 图片网格）         
 
 ### 12.6 平台日历交互口径（Item 118 + Item 124 + Item 125 · 覆盖 Item 113 的旧交互）
 
-> 权威来源：Owner 日历模块规范（Item 118：右当日详情面板 + 格子只放图标；Item 124：右侧面板默认不展开、点击日期才滑出 + 选中日期圆形标识；Item 125：去图例 + 留白边界 + 面板叠加不压缩网格 + 矮视口不重叠 + 数字档位），排版走 `docs/design/design.md` §10.9（v2.1 字阶）。
+> 权威来源：Owner 日历模块规范（Item 118：右当日详情面板 + 格子只放图标；Item 124：右侧面板默认不展开、点击日期才滑出 + 选中日期圆形标识；Item 125：去图例 + 留白边界 + 面板叠加不压缩网格 + 矮视口不重叠 + 数字档位），排版走 `docs/design/design.md` §10.9（Item 124 日历面板）/ §10.10（Item 125 日历打磨）（v2.1 字阶）。
 > 验收：`docs/design/ui-item118-acceptance.md` + `docs/design/ui-item124-acceptance.md` + `docs/design/ui-item125-acceptance.md`、`docs/design/ui-item125-shots/`、`scripts/verify-item125-cdp.mjs`、`src/utils/uiItem118.test.ts` + `src/utils/uiItem124.test.ts` + `src/utils/uiItem125.test.ts`。
 
 - **页面结构（桌面，Item 125）**：单栏舞台（`data-calendar-stage`：`relative` + `overflow-hidden`）+ 叠加在右侧的当日面板。顶部工具栏（`data-calendar-toolbar`）：左 = 当前年月标题（`data-calendar-title`，16/600/1.35 左对齐单行）+ 上/下一月（上一/下一周）+ 今天 + 月/周切换（`data-calendar-tier`）；右 = **仅统计计数**（`data-calendar-count`，12/400 tabular-nums，图例排已移除；`md` 以上显示）。月历/周视图收进边界卡（`data-calendar-surface`：`rounded-xl` + `hairline` + `bg-surface` + 卡内边距 12px，仅桌面）；格内 padding 6px（`max-width:1023px` 或 `max-height:700px` → 4px）、格子间距 4px、工具栏↔网格 12px。

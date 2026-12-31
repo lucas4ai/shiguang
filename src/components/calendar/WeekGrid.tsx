@@ -287,7 +287,7 @@ export function WeekGrid({
               >
                 <span
                   className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-label font-medium tabular-nums ${
-                    col.isToday ? 'bg-accent-solid text-white dark:text-slate-950' : ''
+                    col.isToday ? 'bg-accent-solid text-white' : ''
                   }`}
                 >
                   {col.date.getDate()}

@@ -36,16 +36,16 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-test('89v3-A1（Item 117 校准）: 13px 正文基准阶梯 — 11/12/13/14/15/16/18/20，旧 10/17/22/28 不再作为内容档', () => {
+test('89v3-A1（Item 123 校准）: 14px 正文基准阶梯 — 内容档 12/14/16/18/20（+ tag 11 / 装饰 10）', () => {
   const typ = UNIFIED_SIZE_TOKENS.typography;
   assert.deepEqual(typ['2xs'].desktop, [10, 14], '2xs 仅装饰（头像首字 / 数字徽标）');
-  assert.deepEqual(typ.meta.desktop, [11, 16]);
+  assert.deepEqual(typ.meta.desktop, [12, 17], 'meta 并入 12 档（Item 123）');
   assert.deepEqual(typ.label.desktop, [12, 17]);
-  assert.deepEqual(typ.body.desktop, [13, 22], '正文基准 13px / 行高 1.7');
-  assert.deepEqual(typ.ui.desktop, [13, 22]);
-  assert.deepEqual(typ.reading.desktop, [13, 22], 'reading 与正文同 13/1.7（长文 22px）');
-  assert.deepEqual(typ.title.desktop, [14, 21]);
-  assert.deepEqual(typ.brand.desktop, [15, 22]);
+  assert.deepEqual(typ.body.desktop, [14, 24], '正文基准 14px / 行高 1.7≈24');
+  assert.deepEqual(typ.ui.desktop, [14, 24]);
+  assert.deepEqual(typ.reading.desktop, [14, 24], 'reading 与正文同 14/1.7（长文 24px）');
+  assert.deepEqual(typ.title.desktop, [16, 24], '标题档 16（原 14 并入）');
+  assert.deepEqual(typ.brand.desktop, [16, 24], '品牌档 16（原 15 并入）');
   assert.deepEqual(typ.section.desktop, [16, 24]);
   assert.deepEqual(typ.strong.desktop, [16, 24]);
   assert.deepEqual(typ.display.desktop, [18, 24]);
@@ -70,14 +70,15 @@ test('89v3-A2（Item 117 校准）: design.md v1.1 深浅调色板 + WCAG AA 对
   const accent = pick('--sg-accent');
   const accentSolid = pick('--sg-accent-solid');
   // design.md §8 light 调色板（AA 安全校准值见 index.css :root 注释）
-  assert.equal(canvas, '#f7f7f5');
-  assert.equal(surface, '#ffffff');
-  assert.equal(ink, '#222222');
-  assert.equal(inkSecondary, '#666666');
-  assert.equal(inkMuted, '#6e6e6e');
-  assert.equal(inkSubtle, '#717171');
-  assert.equal(accent, '#96681f');
-  assert.equal(accentSolid, '#96681f');
+  // Item 123：Linear 调色板（浅色由 inverse 体系派生）
+  assert.equal(canvas, '#ffffff');
+  assert.equal(surface, '#f5f6f6');
+  assert.equal(ink, '#0e0e10');
+  assert.equal(inkSecondary, '#4b4e57');
+  assert.equal(inkMuted, '#63666f');
+  assert.equal(inkSubtle, '#6b6f7a');
+  assert.equal(accent, '#3f4ab8');
+  assert.equal(accentSolid, '#5e6ad2');
   assert.ok(contrast(ink, canvas) >= 12, `正文主色对比度不足: ${contrast(ink, canvas)}`);
   assert.ok(contrast(inkSecondary, canvas) >= 4.5, `ink-secondary 未过 AA: ${contrast(inkSecondary, canvas)}`);
   assert.ok(contrast(inkMuted, canvas) >= 4.5, `ink-muted 未过 AA: ${contrast(inkMuted, canvas)}`);
@@ -91,15 +92,16 @@ test('89v3-A2（Item 117 校准）: design.md v1.1 深浅调色板 + WCAG AA 对
   const rootIdx = css.indexOf(':root {');
   const darkBlock = css.slice(css.indexOf('.dark,', rootIdx));
   const darkPick = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(darkBlock)?.[1]?.toLowerCase() ?? '';
-  assert.equal(darkPick('--sg-canvas'), '#111111');
-  assert.equal(darkPick('--sg-surface'), '#191919');
-  assert.equal(darkPick('--sg-ink'), '#e8e8e8');
-  assert.equal(darkPick('--sg-accent'), '#e7b45d');
+  assert.equal(darkPick('--sg-canvas'), '#010102');
+  assert.equal(darkPick('--sg-surface'), '#0f1011');
+  assert.equal(darkPick('--sg-ink'), '#f7f8f8');
+  assert.equal(darkPick('--sg-accent'), '#6b77e0');
+  assert.equal(darkPick('--sg-accent-solid'), '#5e6ad2');
   assert.ok(contrast(darkPick('--sg-ink-muted'), darkPick('--sg-surface')) >= 4.5, '深色 ink-muted 未过 AA');
   assert.ok(contrast(darkPick('--sg-ink-secondary'), darkPick('--sg-surface')) >= 4.5, '深色 ink-secondary 未过 AA');
-  assert.match(css, /--sg-surface-inset:\s*color-mix\(in srgb, #f1f1ef 55%, #ffffff\)/);
+  assert.match(css, /--sg-surface-inset:\s*color-mix\(in srgb, #f0f1f1 55%, #f5f6f6\)/);
   assert.match(css, /--sg-shadow-card:\s*0 1px 3px rgba\(0, 0, 0, 0\.06\)/);
-  assert.match(css, /--sg-accent-soft:\s*color-mix\(in srgb, #96681f 12%, var\(--sg-surface\)\)/);
+  assert.match(css, /--sg-accent-soft:\s*color-mix\(in srgb, #5e6ad2 12%, var\(--sg-surface\)\)/);
 });
 
 test('89v3-A3: 唯一实心主 CTA — 任务/待办/灵感 主操作用 primary，其余 ghost；删除收进 ⋯ 菜单', () => {
@@ -156,7 +158,7 @@ test('89v3-B: PC 详情侧栏 — 宽度 token（Item 109 默认 400px） / 14% 
   // Item 119 校准（design.md §4 表格规范）：行高不再硬编码 40px（走 --table-row-height 46 的 .sg-table-row），
   // 首列不再一刀切 ink/500（由 ObjectTable 列语义决定：主信息 13/500 · 日期计数 12/400）；表头颜色 secondary。
   assert.match(css, /\.sg-table-row\s*\{[\s\S]*?height:\s*var\(--table-row-height\)/);
-  assert.match(css, /\[data-object-table\] thead th\s*\{[\s\S]*?color:\s*var\(--sg-ink-secondary\)/);
+  assert.match(css, /\[data-object-table\] thead th\s*\{[\s\S]*?color:\s*var\(--sg-ink-muted\)/);
   assert.ok(!/\[data-object-table\] tbody td\s*\{[\s\S]{0,40}height:\s*40px/.test(css), '表格行高不再硬编码 40px');
   assert.ok(!/\[data-object-table\] tbody td:first-child/.test(css), '首列不再一刀切 ink/500');
 });

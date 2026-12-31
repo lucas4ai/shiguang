@@ -26,10 +26,11 @@
 | [docs/schema-inventory.md](docs/schema-inventory.md) | 改七对象字段清单 / `custom_specs` 注册机制 |
 | [docs/api-contract.md](docs/api-contract.md) | 改 HTTP API、错误码、Origin 白名单、E2E 场景；`/api/repo/*` 数据面见 §5 |
 | [docs/adr/008-server-side-persistence.md](docs/adr/008-server-side-persistence.md) | 改仓储 / 持久化 / `SHIGUANG_DATA_DIR` / `/api/repo` / 仓储选择与迁移 |
-| [docs/design/design.md](docs/design/design.md) | **改任何 UI / 字号 / 间距 / 圆角 / 颜色 / 主题 / Markdown 渲染 —— design.md v2.0（整合版 · Item 122）是唯一权威：13px 基准、字阶、字体栈（含 mono ui-monospace/Menlo）、语义 token、浅深调色板与 AA 校准、四层表面阶梯 / hairline 三级 / 2px accent 50% 焦点环、组件 token 目录（button/text-input/status-badge/pill toggle/卡片/导航）、表格 §4 与控件 28/32/34、响应式断点与触控 40/44、§16 落地页可选档；全文 `[S]`/`[L]`/`[M]` 标注来源（§0 来源与优先级）** |
+| [docs/design/design.md](docs/design/design.md) | **改任何 UI / 字号 / 间距 / 圆角 / 颜色 / 主题 / Markdown 渲染 —— design.md v2.1（Item 123：Linear 调色板 + 表格紧凑/对齐/字体统一 + 右侧栏统一）是唯一权威：13px 基准、字阶、字体栈（含 mono ui-monospace/Menlo）、语义 token、浅深调色板与 AA 校准、四层表面阶梯 / hairline 三级 / 2px accent 50% 焦点环、组件 token 目录（button/text-input/status-badge/pill toggle/卡片/导航）、表格 §4（紧凑档：表头 36 / 行高 40 / 左右 12；§4.3 对齐矩阵；§4.4 字体统一）与控件 28/32/34、响应式断点与触控 40/44、§16 落地页可选档；全文 `[S]`/`[L]`/`[M]` 标注来源（§0 来源与优先级）** |
 | [docs/object-ui-contract.md](docs/object-ui-contract.md) | **改任何 UI / 布局 / 共享组件（§4.4 布局铁律是权威；字号 / 颜色数值一律回到 design.md）** |
 
-> `docs/design/typography.md` 与 `docs/design/detail-panel.md` 已被 design.md v2.0 取代，仅保留历史沿革与工程契约补充。
+> `docs/design/typography.md` 与 `docs/design/detail-panel.md` 已被 design.md v2.1 取代，仅保留历史沿革与工程契约补充。
+> v2.1 相对 v2.0 新增的硬约束：**Linear 调色板**（§8；旧棕金 accent 退出、on-primary 白字、ink-tertiary 仅装饰）、**表格紧凑 36/40/12** + 对齐矩阵（文本左/枚举左/数值日期右/操作居中）+ 字阶单一来源（§4.4）、**右侧栏统一**（§10.8 `DetailPanel` token）。
 > v2.0 相对 v1.1 新增的硬约束：**表面层级不跳档**（canvas → surface-1..4）、**hairline 三级 1px**、**焦点环统一 2px accent 50%**、
 > **强调色只用于品牌字标 / 主 CTA / 焦点环 / 链接**（Tab 与 pill toggle 选中态 = surface-2 抬升 + ink 文字）、**主 CTA 不用 pill 圆角**、
 > **不用渐变 / spotlight / 装饰性投影**；Linear 的 80px display / 负字距 / `#010102` 营销画布 / lavender 主色**不进应用内**（见 design.md §16 附录）。

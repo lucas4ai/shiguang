@@ -148,7 +148,9 @@ test('118-C1: 日期格信息量 — 右上角休/班角标 + 居中日期数字
   // 桌面格：选中态 = 日期数字圆形标识（Item 124）+ 非本月弱化（整格 opacity-45）
   assert.match(calendar, /data-calendar-selected=\{isSelected \? 'true' : undefined\}/);
   assert.match(calendar, /data-calendar-daynum/);
-  assert.match(calendar, /isSelected\s*\?\s*'bg-accent-solid text-white dark:text-slate-950'/);
+  // Item 123：实心 accent 圆前景 = on-primary 白字（Linear 深色不再用暗字覆盖，dark:text-slate-950 已清除）
+  assert.match(calendar, /isSelected\s*\?\s*'bg-accent-solid text-white'/);
+  assert.ok(!/dark:text-slate-950/.test(calendar), '日历选中圆不再保留深色暗字覆盖（Item 123 on-primary）');
   assert.match(calendar, /sg-calendar__daynum inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full/);
   assert.match(calendar, /isToday\s*\?\s*'bg-accent-soft text-accent'/);
   assert.match(calendar, /inMonth \? '' : 'opacity-45'/);
@@ -195,7 +197,7 @@ test('118-D1: 排版与尺寸 — 面板 320px（300–360）与日历专属 CSS
   // 页面标题 16/600/1.35；星期表头 12/600/1.4（字距 0，--sg-text-label = Item 117 12/17）
   assert.match(css, /\.sg-calendar__page-title\s*\{[^}]*font-size:\s*var\(--sg-text-strong\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.35/s);
   assert.match(css, /\.sg-calendar__weekday\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.4;[^}]*letter-spacing:\s*0/s);
-  // Item 125（design.md §10.9 / v2.1 字阶）：日期数字 18/600/1.2（--sg-text-display）；农历/节日 12/400/1.35；
+  // Item 125（design.md §10.10 / v2.1 字阶）：日期数字 18/600/1.2（--sg-text-display）；农历/节日 12/400/1.35；
   // 休/班角标 12/600/1.1（nowrap）。
   assert.match(css, /\.sg-calendar__daynum\s*\{[^}]*font-size:\s*var\(--sg-text-display\);[^}]*font-weight:\s*600;[^}]*line-height:\s*1\.2/s);
   assert.match(css, /\.sg-calendar__lunar\s*\{[^}]*font-size:\s*var\(--sg-text-label\);[^}]*font-weight:\s*400;[^}]*line-height:\s*1\.35/s);

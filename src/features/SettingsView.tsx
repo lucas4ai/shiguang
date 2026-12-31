@@ -435,7 +435,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={onExportJSON}
-              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md bg-accent-solid text-label font-medium text-white transition-colors hover:bg-accent-hover dark:text-slate-950"
+              className="sg-settings-btn inline-flex items-center gap-1.5 rounded-md bg-accent-solid text-label font-medium text-white transition-colors hover:bg-accent-hover"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               导出 JSON

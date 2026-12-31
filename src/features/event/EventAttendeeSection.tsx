@@ -181,7 +181,7 @@ export function EventAttendeeSection({
           暂未添加参与者。点「添加参与者」从联系人里选，可多选。
         </p>
       ) : (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="sg-detail-chip-row" data-attendee-chip-row>
           {selectedContacts.map((contact) => {
             const name = contactDisplayName(contact, contact.object_id);
             const self = isSelfContact(contact);
@@ -199,7 +199,7 @@ export function EventAttendeeSection({
                   isSelf={self}
                 />
                 {self && (
-                  <span className="rounded-full bg-accent-solid px-1.5 py-px text-label font-medium text-white dark:text-slate-950">
+                  <span className="rounded-full bg-accent-solid px-1.5 py-px text-meta font-medium text-white">
                     我
                   </span>
                 )}
@@ -294,7 +294,7 @@ export function EventAttendeeSection({
                       <span className="min-w-0 flex-1 truncate">
                         <span className="font-medium">{name}</span>
                         {isSelfContact(contact) && (
-                          <span className="ml-1.5 inline-block align-middle rounded-full bg-accent-solid px-1.5 py-px text-meta text-white dark:text-slate-950">
+                          <span className="ml-1.5 inline-block align-middle rounded-full bg-accent-solid px-1.5 py-px text-meta text-white">
                             我
                           </span>
                         )}

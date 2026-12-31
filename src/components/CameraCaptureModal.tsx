@@ -417,7 +417,7 @@ export function CameraCaptureModal({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleConfirm()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-accent-solid px-4 py-2 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover disabled:opacity-50 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-accent-solid px-4 py-2 text-label font-medium text-white hover:bg-accent-hover disabled:opacity-50 transition-colors"
               >
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{saving ? '添加中…' : `使用${preview.kind === 'image' ? '照片' : '视频'}`}</span>

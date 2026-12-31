@@ -257,7 +257,7 @@ export function OcrPanel({ deviceId = 'browser', onSaved }: OcrPanelProps) {
             onClick={() => void runOcr()}
             disabled={!imageFile || phase === 'running'}
             data-ocr-run
-            className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-1.5 text-label font-medium text-white dark:text-slate-950 hover:bg-accent-hover transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-accent-solid px-3.5 py-1.5 text-label font-medium text-white hover:bg-accent-hover transition-colors disabled:opacity-50"
           >
             {phase === 'running' ? (
               <>

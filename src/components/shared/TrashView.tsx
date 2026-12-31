@@ -119,7 +119,7 @@ export function TrashView({
 
       {rows.length === 0 ? (
         <div className="rounded-lg border border-line bg-surface px-6 py-14 text-center space-y-2">
-          <p className="text-title font-medium text-ink">回收站是空的</p>
+          <p className="text-body font-medium text-ink">回收站是空的</p>
           <p className="text-meta text-ink-muted">
             列表里点删除会立刻把对象移到这里；误删了在 {TRASH_RETENTION_DAYS} 天内回来点「恢复」即可，
             也可以用 <kbd className="rounded border border-line px-1 font-mono text-meta">⌘Z</kbd>

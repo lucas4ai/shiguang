@@ -50,8 +50,8 @@ const mobileBlock = css.slice(css.indexOf('Item 117 手机断点'));
 const pick = (block: string, name: string) =>
   new RegExp(`\\n\\s*${name}:\\s*(#[0-9a-fA-F]{6});`).exec(block)?.[1]?.toLowerCase() ?? '';
 
-test('122-A: 规范落库 — design.md v2.0 来源标注 + 差异表；旧文档与 AGENTS.md 指向 v2.0', () => {
-  assert.match(design, /版本\*\*：v2\.0/);
+test('122-A: 规范落库 — design.md v2.x 来源标注 + 差异表；旧文档与 AGENTS.md 指向 v2.x（Item 123 起为 v2.1）', () => {
+  assert.match(design, /版本\*\*：v2\.[01]/);
   assert.match(design, /## 0\. 来源与优先级/);
   // 合并规则三条 + 三种来源标记
   assert.match(design, /A 没有涉及的 → 采用 B/);
@@ -71,23 +71,24 @@ test('122-A: 规范落库 — design.md v2.0 来源标注 + 差异表；旧文�
     'Known Gaps',
     '与 v1.1 的差异表',
     '落地页 / marketing 可选档',
-    '11 / 600',
+    '12 / 600',
     '2px 8px',
   ]) {
     assert.ok(design.includes(needle), `design.md 缺少合并要点：${needle}`);
   }
   // 应用内禁用 Linear 大 display / 负字距（只在 §16 附录出现）
-  assert.match(design, /Linear 的营销画布风格（`#010102` 深黑、lavender `#5e6ad2`、80px display、负字距、spotlight 卡）\*\*不进入应用内\*\*/);
+  assert.match(design, /80px display、负字距、spotlight 卡）\*\*不进入应用内\*\*/, '应用内仍禁用 Linear 营销语汇');
+  assert.match(design, /调色板.*自 v2\.1 起进入应用内/, '调色板自 v2.1 起进入应用内');
   // 旧两份文档顶部指向 v2.0
   for (const doc of ['docs/design/typography.md', 'docs/design/detail-panel.md']) {
     const head = read(doc).split(/\r?\n/).slice(0, 8).join('\n');
     assert.match(head, /design\.md/, `${doc} 顶部应指向 design.md`);
-    assert.match(head, /v2\.0/, `${doc} 顶部应标注 v2.0`);
+    assert.match(head, /v2\.[01]/, `${doc} 顶部应标注 v2.x`);
   }
   // AGENTS.md 必读表指向 v2.0
   const agents = read('AGENTS.md');
   assert.match(agents, /docs\/design\/design\.md/, 'AGENTS.md 必读表应列 design.md');
-  assert.match(agents, /v2\.0/, 'AGENTS.md 应标注 design.md v2.0');
+  assert.match(agents, /v2\.[01]/, 'AGENTS.md 应标注 design.md v2.x');
   assert.ok(!/Owner v1\.1 设计规范是唯一权威/.test(agents), 'AGENTS.md 不应再写 v1.1');
   // 验收文档存在
   assert.ok(fs.existsSync(path.join(root, 'docs/design/ui-item122-acceptance.md')), '缺少 ui-item122-acceptance.md');
@@ -95,23 +96,23 @@ test('122-A: 规范落库 — design.md v2.0 来源标注 + 差异表；旧文�
 
 test('122-B: CSS token — 四层表面阶梯 / hairline 三级 / 焦点环 / 圆角 xs·xxl·full / 间距 48·96 / accent-pressed', () => {
   // 表面阶梯（浅色）
-  assert.equal(pick(rootBlock, '--sg-surface-4'), '#ecece8', '浅色 surface-4');
+  assert.equal(pick(rootBlock, '--sg-surface-4'), '#e9eaeb', '浅色 surface-4（Item 123 Linear inverse）');
   assert.match(rootBlock, /--sg-surface-1:\s*var\(--sg-surface\);/);
   assert.match(rootBlock, /--sg-surface-2:\s*var\(--sg-surface-raised\);/);
   assert.match(rootBlock, /--sg-surface-3:\s*var\(--sg-surface-muted\);/);
   assert.equal(pick(rootBlock, '--sg-surface-menu'), '#ffffff');
   // 表面阶梯（深色）
-  assert.equal(pick(darkBlock, '--sg-surface-4'), '#313131', '深色 surface-4（中性灰，无蓝调）');
+  assert.equal(pick(darkBlock, '--sg-surface-4'), '#191a1b', '深色 surface-4（Item 123 Linear 原值）');
   // 与 v1.1 现有档位向上兼容
-  assert.equal(pick(rootBlock, '--sg-surface'), '#ffffff');
-  assert.equal(pick(darkBlock, '--sg-surface'), '#191919');
-  assert.equal(pick(darkBlock, '--sg-surface-raised'), '#222222');
-  assert.equal(pick(darkBlock, '--sg-surface-muted'), '#2a2a2a');
+  assert.equal(pick(rootBlock, '--sg-surface'), '#f5f6f6');
+  assert.equal(pick(darkBlock, '--sg-surface'), '#0f1011');
+  assert.equal(pick(darkBlock, '--sg-surface-raised'), '#141516');
+  assert.equal(pick(darkBlock, '--sg-surface-muted'), '#18191a');
   // hairline 三级
-  assert.equal(pick(rootBlock, '--sg-line-tertiary'), '#c4c4be');
-  assert.equal(pick(darkBlock, '--sg-line-tertiary'), '#4c4c4c');
-  assert.match(rootBlock, /--sg-hairline-tertiary:\s*#c4c4be;/);
-  assert.match(darkBlock, /--sg-hairline-tertiary:\s*#4c4c4c;/);
+  assert.equal(pick(rootBlock, '--sg-line-tertiary'), '#c4c6cc');
+  assert.equal(pick(darkBlock, '--sg-line-tertiary'), '#3e3e44');
+  assert.match(rootBlock, /--sg-hairline-tertiary:\s*#c4c6cc;/);
+  assert.match(darkBlock, /--sg-hairline-tertiary:\s*#3e3e44;/);
   assert.match(rootBlock, /--sg-hairline:\s*var\(--sg-line\);/);
   assert.match(rootBlock, /--sg-hairline-strong:\s*var\(--sg-line-strong\);/);
   // 焦点环：2px accent 50%
@@ -120,8 +121,8 @@ test('122-B: CSS token — 四层表面阶梯 / hairline 三级 / 焦点环 / �
   assert.match(rootBlock, /--sg-focus-ring-offset:\s*1px;/);
   assert.match(rootBlock, /--sg-shadow-focus:\s*0 0 0 var\(--sg-focus-ring-width\) var\(--sg-focus-ring\);/);
   // accent-pressed 补档（深/浅同色相）
-  assert.equal(pick(rootBlock, '--sg-accent-pressed'), '#6b4a15');
-  assert.equal(pick(darkBlock, '--sg-accent-pressed'), '#c99b4c');
+  assert.equal(pick(rootBlock, '--sg-accent-pressed'), '#3a44a0');
+  assert.equal(pick(darkBlock, '--sg-accent-pressed'), '#5e69d1');
   // 顶部高光（深色有、浅色 none）
   assert.match(rootBlock, /--sg-elevated-highlight:\s*none;/);
   assert.match(darkBlock, /--sg-elevated-highlight:\s*inset 0 1px 0 rgba\(255, 255, 255, 0\.04\);/);
@@ -152,21 +153,21 @@ test('122-B: CSS token — 四层表面阶梯 / hairline 三级 / 焦点环 / �
 
 test('122-C: TS 镜像同源 — 表面阶梯 / hairline / 焦点环 / 圆角扩展 / 间距布局档', () => {
   assert.deepEqual(DESIGN_SURFACE_LADDER.dark, {
-    canvas: '#111111',
-    surface1: '#191919',
-    surface2: '#222222',
-    surface3: '#2A2A2A',
-    surface4: '#313131',
+    canvas: '#010102',
+    surface1: '#0F1011',
+    surface2: '#141516',
+    surface3: '#18191A',
+    surface4: '#191A1B',
   });
   assert.deepEqual(DESIGN_SURFACE_LADDER.light, {
-    canvas: '#F7F7F5',
-    surface1: '#FFFFFF',
-    surface2: '#FFFFFF',
-    surface3: '#F1F1EF',
-    surface4: '#ECECE8',
+    canvas: '#FFFFFF',
+    surface1: '#F5F6F6',
+    surface2: '#F6F7F7',
+    surface3: '#F0F1F1',
+    surface4: '#E9EAEB',
   });
-  assert.deepEqual(DESIGN_HAIRLINES.dark, { hairline: '#303030', strong: '#414141', tertiary: '#4C4C4C' });
-  assert.deepEqual(DESIGN_HAIRLINES.light, { hairline: '#E6E6E2', strong: '#D5D5D0', tertiary: '#C4C4BE' });
+  assert.deepEqual(DESIGN_HAIRLINES.dark, { hairline: '#23252A', strong: '#34343A', tertiary: '#3E3E44' });
+  assert.deepEqual(DESIGN_HAIRLINES.light, { hairline: '#E6E6E8', strong: '#D5D6D9', tertiary: '#C4C6CC' });
   assert.deepEqual(DESIGN_FOCUS_RING, { width: 2, offset: 1, accentOpacity: 0.5 });
   assert.deepEqual(DESIGN_RADII_EXT, { xs: 4, xxl: 24, full: 9999 });
   assert.deepEqual(DESIGN_SPACING_LAYOUT, { xxl: 48, section: 96 });

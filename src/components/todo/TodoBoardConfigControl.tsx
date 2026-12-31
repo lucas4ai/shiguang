@@ -196,7 +196,7 @@ function BoardConfigPanel({
                         }
                         className={`h-6 px-1.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                           active
-                            ? 'bg-accent-solid text-white dark:text-slate-950'
+                            ? 'bg-accent-solid text-white'
                             : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
                         }`}
                       >
@@ -212,7 +212,7 @@ function BoardConfigPanel({
                     onClick={() => onChange(setBoardColumnWidthPreset(normalized, status, null))}
                     className={`h-6 px-1.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                       typeof custom !== 'number'
-                        ? 'bg-accent-solid text-white dark:text-slate-950'
+                        ? 'bg-accent-solid text-white'
                         : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
                     }`}
                   >
@@ -279,7 +279,7 @@ function BoardConfigPanel({
                 onClick={() => onChange(setBoardDensity(normalized, option.value))}
                 className={`h-7 flex-1 px-2 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                   active
-                    ? 'bg-accent-solid text-white dark:text-slate-950'
+                    ? 'bg-accent-solid text-white'
                     : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
                 }`}
               >

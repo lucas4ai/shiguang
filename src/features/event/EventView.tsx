@@ -184,7 +184,7 @@ function EventTable({
       sortValue: (obj) =>
         typeof obj.payload?.start_at === 'string' ? obj.payload.start_at : '',
       render: (obj) => (
-        <span className="whitespace-nowrap tabular-nums text-label text-ink-secondary">
+        <span className="whitespace-nowrap tabular-nums text-body text-ink-secondary">
           {isEventAllDay(obj) ? '全天' : formatEventTimeRange(obj)}
         </span>
       ),
@@ -200,11 +200,11 @@ function EventTable({
       },
       render: (obj) => {
         const info = recurrenceDisplayInfo(obj.payload as Record<string, unknown>);
-        if (!info) return <span className="text-ink-muted/50">—</span>;
+        if (!info) return <span className="text-ink-muted/70">—</span>;
         return (
           <span
             data-recurrence-cell
-            className="inline-flex min-w-0 max-w-[260px] items-center gap-1 text-label text-ink-secondary"
+            className="inline-flex min-w-0 max-w-[260px] items-center gap-1 text-body text-ink-secondary"
           >
             <Repeat className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
             <span className="min-w-0 truncate">{info.nextShort ? info.text.split(' ')[0] : info.text}</span>
@@ -223,7 +223,7 @@ function EventTable({
         typeof obj.payload?.location === 'string' ? obj.payload.location : '',
       render: (obj) => {
         const location = typeof obj.payload?.location === 'string' ? obj.payload.location.trim() : '';
-        return location ? <span className="truncate" title={location}>{location}</span> : <span className="text-ink-muted/50">—</span>;
+        return location ? <span className="truncate" title={location}>{location}</span> : <span className="text-ink-muted/70">—</span>;
       },
     },
     {
@@ -234,11 +234,11 @@ function EventTable({
       render: (obj) => {
         const summary = attendeeSummaries?.get(obj.object_id);
         return summary && summary.count > 0 ? (
-          <span className="whitespace-nowrap tabular-nums text-label text-ink-secondary" title={summary.names.join('、')}>
+          <span className="whitespace-nowrap tabular-nums text-body text-ink-secondary" title={summary.names.join('、')}>
             {summary.label}
           </span>
         ) : (
-          <span className="text-ink-muted/50">—</span>
+          <span className="text-ink-muted/70">—</span>
         );
       },
     },

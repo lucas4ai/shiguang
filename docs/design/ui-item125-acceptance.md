@@ -2,8 +2,8 @@
 
 > 仓库：shiguang，分支 `lucas4ai/calendar-polish`，基线 = 本地 `main` `04938bf`（含 item 122 design.md v2.0 / item 124 日历面板点击展开 + 圆形选中）。
 > Owner 反馈：「右上角显示所有对象没有必要」「日历界面太满，多调整留出边界」「点击日期右侧栏展开后日历往左移动、大小保持不展开大小」「数字字体稍大」「高度调小日期上对象图标跟文字会重叠」。
-> 规范先行：**先落库 `docs/design/design.md` §10.9（A–F 六节），再对齐代码**；交互口径同步到 `docs/object-ui-contract.md` §4.4 / §12.4 / §12.6。
-> 字阶：按 **Item 123 design.md v2.1** 登记（正文档 14px；内容档 12/14/16/18/20 + tag 例外 11）。合入时 v2.1 的全局 `--text-*` 尚未在 `main`（123 在 `lucas4ai/linear-theme-table` 进行中），日历专属段用 `--sg-text-display`(18) / `--sg-text-label`(12) / `--fs-14`+`--sg-text-strong`(16) 引用——**123 落库后取值不变**、无需再改日历（已在 §10.9 登记）。
+> 规范先行：**先落库 `docs/design/design.md` §10.10（A–F 六节），再对齐代码**；交互口径同步到 `docs/object-ui-contract.md` §4.4 / §12.4 / §12.6。
+> 字阶：按 **Item 123 design.md v2.1** 登记（正文档 14px；内容档 12/14/16/18/20 + tag 例外 11）。合入时 v2.1 的全局 `--text-*` 尚未在 `main`（123 在 `lucas4ai/linear-theme-table` 进行中），日历专属段用 `--sg-text-display`(18) / `--sg-text-label`(12) / `--fs-14`+`--sg-text-strong`(16) 引用——**123 落库后取值不变**、无需再改日历（已在 §10.10 登记）。
 > 范围：`src/features/GlobalCalendarView.tsx`、`src/components/calendar/Calendar.tsx`、`src/components/calendar/WeekGrid.tsx`、`src/features/calendar/CalendarCellGroups.tsx`、`src/index.css`（仅日历专属段 `.sg-calendar*`）、日历回归单测（校准 + 新增）、验收脚本/文档。
 > 未触碰：`App.tsx` 导航骨架、全局配色 / 表格 / 右侧栏通用 token（Item 123 的 `--sg-*` 与 `DetailPanel` 间距自动跟随；日历只用语义 token）。零新依赖（ponytail：复用 `CalendarDayPanel` / `CalendarCellGroups` / 既有 `.sg-calendar__*` 类）。
 > 验收环境：`pnpm build` → 隔离实例 `PORT=3272 HOST=127.0.0.1 NODE_ENV=production SHIGUANG_DATA_DIR=E:\Project\ORCA\workspace\shiguang\.qa-item125-3272`（不碰 3000 预览与 `~/.shiguang/data`）；种子 `scripts/seed-item104-calendar.mjs`（17 条）+ `scripts/verify-item125-cdp.mjs` 追加的「今天」2 条。
@@ -12,7 +12,7 @@
 
 ## 0. 规范先行 → 代码对应表
 
-| 规范（先落库 design.md §10.9） | 代码 / 资产（对齐实现） |
+| 规范（先落库 design.md §10.10） | 代码 / 资产（对齐实现） |
 | --- | --- |
 | A 工具栏移除右上角对象图例排、右侧只留统计计数（12/400 tabular）、类型筛选回退 | `GlobalCalendarView.tsx`（删除 `CalendarLegend` / `CalendarLegendItem` / `buildLegendRanges` / `LEGEND_SPECS` / `LegendEntry` / `LegendSpecRange` / `legendRanges` / `rangeLabel` / `navigateLegend` / `monthDayInRange`；工具栏右侧 `data-calendar-count` 改 `text-label`）；面板内分组筛选不变 |
 | B 留白与边界：月历边界卡（`rounded-xl` + hairline + `bg-surface` + 12px 内边距）、格内 padding 6/4px、格子间距 4px、工具栏↔网格 12px、网格↔面板 12px | `Calendar.tsx`（`data-calendar-surface` 包裹星期表头 + 网格，`md:` 前缀只桌面生效；`sg-calendar__cell` 圆角内边距格；角标 `right-1.5 top-1.5`）；`index.css`（`.sg-calendar__cell` 6/4px + 媒体阈值）；`GlobalCalendarView.tsx`（root `md:gap-3`、`PANEL_GAP_PX = 12`） |
@@ -37,7 +37,7 @@
 | `src/utils/uiItem118.test.ts` / `uiItem124.test.ts` / `uiItem113.test.ts` / `uiR10.test.ts` / `r13FieldConfigParity.test.ts`（校准，不删不变量） | 118：舞台单栏断言替换 `md:flex-row`、底部图标行改布局成员断言、字阶改 Item 125 值、根容器 gap；124：槽位 absolute/width 过渡、舞台单栏、周视图锚点、格 `rounded-lg`、热区 `rounded-lg`；113：`data-calendar-main` 正则放宽（新增 style 行）；R10：日志 portal 铁律对象由已删的 `GlobalCalendarView` 图例改为 `CalendarCellGroups` 格内预览弹层；R13：图例聚合断言改为「图例已移除，字段可见性仍作用于格子/面板」。 |
 | `src/utils/uiItem125.test.ts`（新） | 7 条回归：A 图例移除/计数 12、工具栏保留项与筛选回退；B 边界卡/格内 padding/间距/角标对齐；C1 槽位绝对定位叠加 + 无 `md:flex-row`；C2 `--sg-calendar-main-shift` 公式/clamp/回原位/周锚点；D 三段 flex + 非绝对定位 + 三档阈值 + 窄视口收紧；E 全部字阶（含无 11/13/15 字面量）；F 一页/移动端/周视图不劣化。 |
 | `scripts/verify-item125-cdp.mjs`（新） | 无依赖 CDP 实测：PC 1440×900（默认 / 展开 12-28 / 展开周日列移位 / 关闭 / 深色默认 / 深色展开）、1440×700、1280×720、1024×640（含周日列移位）、768×800（各默认 + 展开）、6 行月（2027-05 于 1440×700 / 1024×640）、手机 390×844（默认 / Sheet / 深色）；全格重叠/裁切扫描 → `metrics.json` + 20 张截图。 |
-| `docs/design/design.md` | 新增 **§10.9 日历打磨（Item 125）** A–F 六节（图例移除 / 留白边界数值 / 叠加+位移公式 / 矮窄视口阈值 / 字阶表 / 不变与遗留）；§10.7 日历模块条目更新。 |
+| `docs/design/design.md` | 新增 **§10.10 日历打磨（Item 125）** A–F 六节（图例移除 / 留白边界数值 / 叠加+位移公式 / 矮窄视口阈值 / 字阶表 / 不变与遗留）；§10.7 日历模块条目更新。 |
 | `docs/object-ui-contract.md` | §4.4 日历行、§12.4（图例已移除）、§12.6 全文校准为 Item 118 + 124 + 125 口径；浮层铁律 / 弹层基座条目把「日历图例」改为「日历格子类型预览弹层（`CalendarCellGroups`）」。 |
 
 ---
@@ -100,7 +100,7 @@
 
 ### 2.5 目标 5 — 数字稍大（实测 computed，浅/深一致）
 
-| 元素 | 实测 | 规范（§10.9 E） |
+| 元素 | 实测 | 规范（§10.10 E） |
 | --- | --- | --- |
 | 公历日期数字 | `{size: 18px, weight: 600, lineHeight: 21.6px}`（`--sg-text-display`） | **18 / 600 / 1.2**（16 → 18） |
 | 农历 / 节假日名 | `{size: 12px, weight: 400, lineHeight: 16.2px}` | **12 / 400 / 1.35**（11 → 12） |

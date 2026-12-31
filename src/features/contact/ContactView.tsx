@@ -140,7 +140,7 @@ export function ContactCardBody({
             <span className={`flex items-center gap-1.5 ${TYPE_SCALE.cardTitle} text-ink`}>
               <span className="truncate">{contactTitle(obj)}</span>
               {isSelfContact(obj) && (
-                <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-label font-medium text-white dark:text-slate-950">
+                <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-meta font-medium text-white">
                   我
                 </span>
               )}
@@ -212,7 +212,7 @@ function buildContactColumns(
           />
           <span className="min-w-0 truncate font-medium text-ink">{contactTitle(obj)}</span>
           {isSelfContact(obj) && (
-            <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-label font-medium text-white dark:text-slate-950">
+            <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-meta font-medium text-white">
               我
             </span>
           )}
@@ -228,7 +228,7 @@ function buildContactColumns(
       sortValue: (obj) => textOf(obj, 'category'),
       render: (obj) => {
         const category = textOf(obj, 'category');
-        return category ? <CategoryChip>{category}</CategoryChip> : <span className="text-ink-muted/50">—</span>;
+        return category ? <CategoryChip>{category}</CategoryChip> : <span className="text-ink-muted/70">—</span>;
       },
     },
     {
@@ -240,7 +240,7 @@ function buildContactColumns(
         return phone ? (
           <span className="whitespace-nowrap tabular-nums">{phone}</span>
         ) : (
-          <span className="text-ink-muted/50">—</span>
+          <span className="text-ink-muted/70">—</span>
         );
       },
     },
@@ -251,7 +251,7 @@ function buildContactColumns(
       sortValue: (obj) => textOf(obj, 'email'),
       render: (obj) => {
         const email = textOf(obj, 'email');
-        return email ? <span className="truncate" title={email}>{email}</span> : <span className="text-ink-muted/50">—</span>;
+        return email ? <span className="truncate" title={email}>{email}</span> : <span className="text-ink-muted/70">—</span>;
       },
     },
     {
@@ -261,7 +261,7 @@ function buildContactColumns(
       sortValue: (obj) => textOf(obj, 'organization'),
       render: (obj) => {
         const org = textOf(obj, 'organization');
-        return org ? <span className="truncate" title={org}>{org}</span> : <span className="text-ink-muted/50">—</span>;
+        return org ? <span className="truncate" title={org}>{org}</span> : <span className="text-ink-muted/70">—</span>;
       },
     },
     {
@@ -271,7 +271,7 @@ function buildContactColumns(
       sortValue: (obj) => textOf(obj, 'location'),
       render: (obj) => {
         const location = textOf(obj, 'location');
-        return location ? <span className="truncate" title={location}>{location}</span> : <span className="text-ink-muted/50">—</span>;
+        return location ? <span className="truncate" title={location}>{location}</span> : <span className="text-ink-muted/70">—</span>;
       },
     },
     {
@@ -290,7 +290,7 @@ function buildContactColumns(
           : birthday || '—';
         return (
           <span
-            className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-label ${
+            className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-body ${
               next && next.daysUntil <= 7 ? 'font-medium text-accent' : 'text-ink-muted'
             }`}
             title={text}
@@ -576,12 +576,12 @@ export default function ContactView({
                             {contactTitle(obj)}
                           </span>
                           {isSelfContact(obj) && (
-                            <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-label font-medium text-white dark:text-slate-950">
+                            <span className="shrink-0 rounded-full bg-accent-solid px-1.5 py-px text-meta font-medium text-white">
                               我
                             </span>
                           )}
                           {next && (
-                            <span className="inline-flex shrink-0 items-center gap-1 text-label tabular-nums text-accent">
+                            <span className="inline-flex shrink-0 items-center gap-1 text-body tabular-nums text-accent">
                               <Cake className="h-3 w-3" aria-hidden="true" />
                               {next.daysUntil === 0 ? '今天' : `${next.daysUntil} 天`}
                             </span>

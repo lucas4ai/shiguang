@@ -11,7 +11,9 @@
  * - 焦点环统一 `2px accent 50%`（原 1px / 40%）；
  * - 按钮补 pressed 态（`active:`）：主按钮暗一档 `--sg-accent-pressed`，次 / 幽灵下沉 surface-4；
  * - Tab / pill-toggle 选中态改为 surface-2 抬升 + ink 文字（强调色留给主 CTA / 焦点 / 链接）；
- * - status-badge 几何 pill + `2px 8px` + 11/600（§5 Badge 档）。
+ * - status-badge 几何 pill + `2px 8px` + 12/600（§5 Badge 档；Item 123 由 11 并入 12）。
+ *
+ * Item 123：正文基准 14px / 内容档收敛 6 档 —— 按钮·Tab·输入 14/500（原 13），徽标 12/600。
  */
 
 /** design.md v2.0 §9.3：焦点环 2px accent 50%。 */
@@ -23,7 +25,7 @@ export const UI_BUTTON = {
   variant: {
     /** 主按钮：品牌强调色实心（新建 / 提交）。hover 亮一档 / pressed 暗一档（§10.1）。 */
     primary:
-      'bg-accent-solid text-white dark:text-slate-950 hover:bg-accent-hover active:bg-accent-pressed',
+      'bg-accent-solid text-white hover:bg-accent-hover active:bg-accent-pressed',
     /** 次按钮：描边 + surface-1；hover surface-3 + hairline-strong；pressed 下沉 surface-4。 */
     secondary:
       'border border-line bg-surface-1 text-ink-secondary hover:border-line-strong hover:bg-surface-3 hover:text-ink active:border-line-strong active:bg-surface-4',
@@ -35,9 +37,9 @@ export const UI_BUTTON = {
   size: {
     /** 小按钮（design.md §7）：12/17 · 桌面最小高 28px · 左右 8px；手机 44 触控。 */
     xs: 'h-11 sm:h-[var(--control-height-sm)] px-2 text-label',
-    /** 常规按钮（design.md §7）：13/22 · 500 · 桌面最小高 32px · 左右 10px。 */
+    /** 常规按钮（design.md §7）：14/24 · 500 · 桌面最小高 32px · 左右 10px。 */
     sm: 'h-11 sm:h-[var(--control-height-md)] px-2.5 text-body',
-    /** 主操作按钮（design.md §7）：13/22 · 500 · 桌面最小高 34px · 左右 12px。 */
+    /** 主操作按钮（design.md §7）：14/24 · 500 · 桌面最小高 34px · 左右 12px。 */
     md: 'h-11 sm:h-[var(--control-height-lg)] px-3 text-body',
   },
   iconSize: {
@@ -54,7 +56,7 @@ export const UI_INPUT = {
   /** design.md v2.0 §10.2：背景 surface-1 · 边框 hairline · 左右 12（px-3）· focused 保持表面 + 2px accent 50% 环。 */
   base: `w-full min-w-0 rounded-md border border-line bg-surface-1 px-3 text-body text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-50`,
   size: {
-    /** 单行 Input（design.md §7）：13px · 最小高 34px · 左右 12px。 */
+    /** 单行 Input（design.md §7）：14px · 最小高 34px · 左右 12px。 */
     sm: 'h-11 sm:h-[var(--control-height-lg)]',
     md: 'h-11 sm:h-[var(--control-height-lg)] text-body',
   },
@@ -63,7 +65,7 @@ export const UI_INPUT = {
 } as const;
 
 export const UI_BADGE = {
-  /** design.md v2.0 §10.4：pill · padding 2px 8px（px-2 py-0.5）· 11/600（§5 Badge 档，不用 Linear caption 12/400）。 */
+  /** design.md §10.4：pill · padding 2px 8px（px-2 py-0.5）· 12/600（§5 Badge 档；Item 123 由 11 并入 12）。 */
   base: 'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-meta font-semibold',
   tone: {
     neutral: 'border-line bg-surface-3 text-ink-secondary',

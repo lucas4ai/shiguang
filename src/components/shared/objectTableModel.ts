@@ -23,8 +23,9 @@ export interface ObjectTableColumn<T extends ShiguangObject = ShiguangObject> {
   /** Relative CSS width hint (e.g. '28%'); rest columns share remaining width evenly. */
   width?: string;
   /**
-   * Explicit alignment override. 缺省由 `columnAlignOf` 派生：
-   * 主列 / 长文本列左对齐，数值 / 日期列右对齐（tabular-nums），其余字段居中。
+   * Explicit alignment override. 缺省由 `columnAlignOf` 派生（design.md §4.3 · Item 123 Linear 对齐规则）：
+   * 主列 / 长文本 / 枚举 / 状态 / 优先级 / 标签 / 分类等一律左对齐；数值 / 日期 / 金额 / 计数 / 进度右对齐
+   * （tabular-nums）；操作列居中。
    */
   align?: 'left' | 'center' | 'right';
   /** Cell renderer. */
@@ -553,20 +554,20 @@ export function isColumnSortable<T extends ShiguangObject>(col: ObjectTableColum
 }
 
 /**
- * Item 105 / 115：表格列对齐语义。
- * - 主列（标题/名称/姓名）与长文本列（描述/摘要/正文/备注等）左对齐；
- * - 数值 / 日期列右对齐 + tabular-nums（与既有契约 §10.1 一致）；
- * - 其余字段（状态 / 优先级 / 标签 / 分类 / 循环等）统一居中；
+ * Item 105 / 115 / 123：表格列对齐语义（design.md §4.3「对齐规则矩阵」单一实现）。
+ * - 文本列（主列 标题/名称/姓名 + 长文本 描述/摘要/正文/备注）左对齐；
+ * - 枚举 / 状态 / 优先级 / 标签 / 分类 / 重复规则等字段列（带图标或徐标）**左对齐**（不再居中混杂）；
+ * - 数值 / 日期 / 金额 / 计数 / 子任务进度 / 字数列右对齐 + tabular-nums；
+ * - 操作列（label 含「操作」/ key=actions）居中；
  * - 显式 `col.align` 优先。表头与单元格共用同一判定，保证对齐一致。
  *
- * Item 115（P1-2）：日期列别名补齐（扣款日 / 收藏于 / 到期 等）——
- * 账单「扣款日」(key=due) 与剪藏「收藏于」(key=captured) 过去因 key / label 都不命中
- * 而居中，与「截止 / 更新时间」不一致。
+ * Item 123（Linear 对齐抽查）：全局默认从 center → left，只有数值/日期右、操作列中。
+ * Item 115（P1-2）：日期列别名补齐（扣款日 / 收藏于 / 到期 等）。
  */
 const NUMERIC_OR_DATE_KEY_PATTERN =
-  /^(amount|price|total|count|word_count|reading_minutes|progress|subtasks|duration_s|estimate_minutes|due|captured|birthday)$|(_at|_ms)$/i;
+  /^(amount|price|total|count|word_count|reading_minutes|progress|subtasks|duration_s|estimate_minutes|due|captured|birthday|artifacts|logs)$|(_at|_ms)$/i;
 const NUMERIC_OR_DATE_LABEL_PATTERN =
-  /金额|字数|数量|计数|进度|时长|分钟|子任务|截止|时间|日期|生日|扣款日|收藏于|到期|开始日|结束日/;
+  /金额|字数|数量|计数|进度|时长|分钟|子任务|截止|时间|日期|生日|扣款日|收藏于|到期|开始日|结束日|产物|日志/;
 
 export function isNumericOrDateColumn<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
   const key = columnKey(col);
@@ -602,14 +603,35 @@ export function columnCellToneOf<T extends ShiguangObject>(
 
 export type ObjectTableAlign = 'left' | 'center' | 'right';
 
+/** 操作列（若有）：key=actions 或 label 含「操作」——唯一允许居中的列类型（Item 123）。 */
+const ACTION_COLUMN_KEY_PATTERN = /^(actions?|row_actions)$/i;
+const ACTION_COLUMN_LABEL_PATTERN = /操作|动作/;
+
+export function isActionColumn<T extends ShiguangObject>(col: ObjectTableColumn<T>): boolean {
+  return ACTION_COLUMN_KEY_PATTERN.test(columnKey(col)) || ACTION_COLUMN_LABEL_PATTERN.test(col.label);
+}
+
+/**
+ * design.md §4.3 对齐规则矩阵（Item 123 · 参考 Linear）：
+ * 文本列 / 枚举·状态·优先级·标签 / 数值·日期（右 + tabular-nums）/ 操作列（中）。
+ */
+export const TABLE_ALIGN_RULES = {
+  text: 'left',
+  enum: 'left',
+  numeric: 'right',
+  action: 'center',
+} as const;
+
 export function columnAlignOf<T extends ShiguangObject>(
   col: ObjectTableColumn<T>
 ): ObjectTableAlign {
   if (col.align === 'left' || col.align === 'center' || col.align === 'right') return col.align;
-  if (isPrimary(col)) return 'left';
-  if (isLongContentColumn(col)) return 'left';
-  if (isNumericOrDateColumn(col)) return 'right';
-  return 'center';
+  if (isActionColumn(col)) return TABLE_ALIGN_RULES.action;
+  if (isPrimary(col)) return TABLE_ALIGN_RULES.text;
+  // 数值 / 日期优先于长文本：`logs`（日志计数）同时命中两张表，按「计数」处理（右对齐）。
+  if (isNumericOrDateColumn(col)) return TABLE_ALIGN_RULES.numeric;
+  if (isLongContentColumn(col)) return TABLE_ALIGN_RULES.text;
+  return TABLE_ALIGN_RULES.enum;
 }
 
 /** 列 key / 标签 → 常见 payload 字段映射（用于没有显式 sortValue 的字段列统一兜底）。 */

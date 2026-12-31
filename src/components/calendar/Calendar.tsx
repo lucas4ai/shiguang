@@ -336,9 +336,10 @@ export function Calendar({
             // Item 113：当日休/班角标（同源 calendarDayInfo）——压缩为裸字时改用主题色数字（不挤入实心圆）。
             const badgeNode = source.renderCompactBadge?.(key, cell) ?? null;
             // Item 124：选中 / 今天都用**圆形**标识（选中 = 实心 accent 圆 20px；今天未选中 = accent-soft 柔圆）。
+            // Item 123：实心圆前景 = on-primary 白字（Linear 深色不再用暗字覆盖）。
             const dateNumClass = `inline-flex items-center justify-center text-label font-semibold tabular-nums rounded-full transition-colors ${
               isSelected
-                ? 'h-5 w-5 bg-accent-solid text-white dark:text-slate-950'
+                ? 'h-5 w-5 bg-accent-solid text-white'
                 : isToday && !badgeNode
                   ? 'h-5 w-5 bg-accent-soft text-accent'
                   : isToday
@@ -478,7 +479,7 @@ export function Calendar({
                       data-calendar-daynum-state={isSelected ? 'selected' : isToday ? 'today' : 'idle'}
                       className={`sg-calendar__daynum inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${
                         isSelected
-                          ? 'bg-accent-solid text-white dark:text-slate-950'
+                          ? 'bg-accent-solid text-white'
                           : isToday
                             ? 'bg-accent-soft text-accent'
                             : 'text-ink group-hover:bg-surface-muted'
@@ -509,7 +510,7 @@ export function Calendar({
                       data-calendar-today={isToday ? 'true' : undefined}
                       className={`inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-label font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                         isToday
-                          ? 'bg-accent-solid font-semibold text-white dark:text-slate-950'
+                          ? 'bg-accent-solid font-semibold text-white'
                           : isSelected
                             ? 'bg-accent-soft text-accent'
                             : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'

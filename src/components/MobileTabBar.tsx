@@ -61,7 +61,7 @@ export function MobileTabBar<T extends string>({
               {typeof entry.count === 'number' && entry.count > 0 && (
                 <span
                   className={`sg-tab-badge absolute -right-2 -top-1 min-w-[14px] rounded-full px-0.5 tabular-nums ${
-                    active ? 'bg-accent-solid text-white dark:text-slate-950' : 'bg-surface-muted text-ink-muted'
+                    active ? 'bg-accent-solid text-white' : 'bg-surface-muted text-ink-muted'
                   }`}
                 >
                   {entry.count > 99 ? '99+' : entry.count}
