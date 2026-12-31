@@ -1,0 +1,881 @@
+{
+  "script": "verify-v3-group-cdp.mjs",
+  "generatedAt": "2026-12-31T20:01:35.269Z",
+  "baseUrl": "http://127.0.0.1:4502",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-acc147-data-XOw4IT",
+  "summary": {
+    "total": 47,
+    "pass": 22,
+    "fail": 25,
+    "byGroup": {
+      "group": {
+        "pass": 22,
+        "fail": 17
+      },
+      "collapse": {
+        "pass": 0,
+        "fail": 4
+      },
+      "mobile": {
+        "pass": 0,
+        "fail": 2
+      },
+      "unsupported": {
+        "pass": 0,
+        "fail": 2
+      }
+    }
+  },
+  "checks": [
+    {
+      "group": "group",
+      "name": "待办/table/status：分组控件可用（不被 writable:false 禁用）",
+      "ok": true,
+      "detail": "disabled=false options=[,status,priority] title=按「字段」分组"
+    },
+    {
+      "group": "group",
+      "name": "待办/table/status：出现分组头且分组齐全",
+      "ok": true,
+      "detail": "groups=[open, in_progress, done, cancelled] expected=[open, in_progress, done, cancelled]"
+    },
+    {
+      "group": "group",
+      "name": "待办/table/status：组内行数 = 对应数据 & 组头计数正确",
+      "ok": true,
+      "detail": "open:2/2 in_progress:1/1 done:1/1 cancelled:1/1"
+    },
+    {
+      "group": "group",
+      "name": "待办/table/priority：分组控件可用（不被 writable:false 禁用）",
+      "ok": true,
+      "detail": "disabled=false options=[,status,priority] title=按「状态」分组"
+    },
+    {
+      "group": "group",
+      "name": "待办/table/priority：出现分组头且分组齐全",
+      "ok": true,
+      "detail": "groups=[high, medium, low] expected=[high, medium, low]"
+    },
+    {
+      "group": "group",
+      "name": "待办/table/priority：组内行数 = 对应数据 & 组头计数正确",
+      "ok": true,
+      "detail": "high:1/1 medium:2/2 low:2/2"
+    },
+    {
+      "group": "group",
+      "name": "待办/list/status：分组控件可用（不被 writable:false 禁用）",
+      "ok": true,
+      "detail": "disabled=false options=[,status,priority] title=按「字段」分组"
+    },
+    {
+      "group": "group",
+      "name": "待办/list/status：出现分组头且分组齐全",
+      "ok": false,
+      "detail": "groups=[] expected=[open, in_progress, done, cancelled]"
+    },
+    {
+      "group": "group",
+      "name": "待办/list/status：组内行数 = 对应数据 & 组头计数正确",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "group": "group",
+      "name": "待办/gallery/status：分组控件可用（不被 writable:false 禁用）",
+      "ok": true,
+      "detail": "disabled=false options=[,status,priority] title=按「字段」分组"
+    },
+    {
+      "group": "group",
+      "name": "待办/gallery/status：出现分组头且分组齐全",
+      "ok": false,
+      "detail": "groups=[] expected=[open, in_progress, done, cancelled]"
+    },
+    {
+      "group": "group",
+      "name": "待办/gallery/status：组内行数 = 对应数据 & 组头计数正确",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "group": "group",
+      "name": "账单/table/billing_cycle：分组控件可用（不被 writable:false 禁用）",
+      "ok": false,
+      "detail": "disabled=true options=[] title=该对象无可用状态/分类字段"
+    },
+    {
+      "group": "group",
+      "name": "账单/table/status：分组控件可用（不被 writable:false 禁用）",
+      "ok": false,
+      "detail": "disabled=true options=[] title=该对象无可用状态/分类字段"
+    },
+    {
+      "group": "group",
+      "name": "视觉/gallery/review：分组控件可用（不被 writable:false 禁用）",
+      "ok": true,
+      "detail": "disabled=false options=[,review] title=按「字段」分组"
+    },
+    {
+      "group": "group",
+      "name": "视觉/gallery/review：出现分组头且分组齐全",
+      "ok": false,
+      "detail": "groups=[] expected=[unreviewed, reviewed]"
+    },
+    {
+      "group": "group",
+      "name": "视觉/gallery/review：组内行数 = 对应数据 & 组头计数正确",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "group": "group",
+      "name": "视觉/gallery/media_kind：分组控件可用（不被 writable:false 禁用）",
+      "ok": false,
+      "detail": "disabled=false options=[,review] title=按「回看」分组"
+    },
+    {
+      "group": "group",
+      "name": "视觉/table/review：分组控件可用（不被 writable:false 禁用）",
+      "ok": true,
+      "detail": "disabled=false options=[,review] title=按「字段」分组"
+    },
+    {
+      "group": "group",
+      "name": "视觉/table/review：出现分组头且分组齐全",
+      "ok": true,
+      "detail": "groups=[unreviewed, reviewed] expected=[unreviewed, reviewed]"
+    },
+    {
+      "group": "group",
+      "name": "视觉/table/review：组内行数 = 对应数据 & 组头计数正确",
+      "ok": true,
+      "detail": "unreviewed:2/2 reviewed:1/1"
+    },
+    {
+      "group": "group",
+      "name": "联系人/table/category：分组控件可用（不被 writable:false 禁用）",
+      "ok": false,
+      "detail": "disabled=true options=[] title=该对象无可用状态/分类字段"
+    },
+    {
+      "group": "group",
+      "name": "联系人/table/status：分组控件可用（不被 writable:false 禁用）",
+      "ok": false,
+      "detail": "disabled=true options=[] title=该对象无可用状态/分类字段"
+    },
+    {
+      "group": "group",
+      "name": "书单/table/genre：分组控件可用（不被 writable:false 禁用）",
+      "ok": false,
+      "detail": "disabled=true options=[] title=该对象无可用状态/分类字段"
+    },
+    {
+      "group": "group",
+      "name": "日程/table/time_bucket：分组控件可用（不被 writable:false 禁用）",
+      "ok": false,
+      "detail": "disabled=true options=[] title=该对象无可用状态/分类字段"
+    },
+    {
+      "group": "group",
+      "name": "日程/table/status：分组控件可用（不被 writable:false 禁用）",
+      "ok": false,
+      "detail": "disabled=true options=[] title=该对象无可用状态/分类字段"
+    },
+    {
+      "group": "group",
+      "name": "日程/table/priority：分组控件可用（不被 writable:false 禁用）",
+      "ok": false,
+      "detail": "disabled=true options=[] title=该对象无可用状态/分类字段"
+    },
+    {
+      "group": "group",
+      "name": "任务/table/status：分组控件可用（不被 writable:false 禁用）",
+      "ok": true,
+      "detail": "disabled=false options=[,status,permission_scope] title=按「字段」分组"
+    },
+    {
+      "group": "group",
+      "name": "任务/table/status：出现分组头且分组齐全",
+      "ok": true,
+      "detail": "groups=[awaiting_approval, completed, failed] expected=[awaiting_approval, completed, failed]"
+    },
+    {
+      "group": "group",
+      "name": "任务/table/status：组内行数 = 对应数据 & 组头计数正确",
+      "ok": true,
+      "detail": "awaiting_approval:1/1 completed:1/1 failed:1/1"
+    },
+    {
+      "group": "group",
+      "name": "灵感/table/status：分组控件可用（不被 writable:false 禁用）",
+      "ok": true,
+      "detail": "disabled=false options=[,status] title=按「字段」分组"
+    },
+    {
+      "group": "group",
+      "name": "灵感/table/status：出现分组头且分组齐全",
+      "ok": true,
+      "detail": "groups=[spark, growing, ready] expected=[spark, growing, ready]"
+    },
+    {
+      "group": "group",
+      "name": "灵感/table/status：组内行数 = 对应数据 & 组头计数正确",
+      "ok": true,
+      "detail": "spark:1/1 growing:1/1 ready:1/1"
+    },
+    {
+      "group": "group",
+      "name": "笔记/list/status：分组控件可用（不被 writable:false 禁用）",
+      "ok": true,
+      "detail": "disabled=false options=[,status] title=按「字段」分组"
+    },
+    {
+      "group": "group",
+      "name": "笔记/list/status：出现分组头且分组齐全",
+      "ok": false,
+      "detail": "groups=[] expected=[published, draft]"
+    },
+    {
+      "group": "group",
+      "name": "笔记/list/status：组内行数 = 对应数据 & 组头计数正确",
+      "ok": false,
+      "detail": ""
+    },
+    {
+      "group": "group",
+      "name": "剪藏/table/review：分组控件可用（不被 writable:false 禁用）",
+      "ok": true,
+      "detail": "disabled=false options=[,review] title=按「字段」分组"
+    },
+    {
+      "group": "group",
+      "name": "剪藏/table/review：出现分组头且分组齐全",
+      "ok": true,
+      "detail": "groups=[unreviewed, reviewed] expected=[unreviewed, reviewed]"
+    },
+    {
+      "group": "group",
+      "name": "剪藏/table/review：组内行数 = 对应数据 & 组头计数正确",
+      "ok": true,
+      "detail": "unreviewed:2/2 reviewed:1/1"
+    },
+    {
+      "group": "collapse",
+      "name": "分组头提供折叠按钮 [data-group-toggle]（含 aria-expanded）",
+      "ok": false,
+      "detail": "{\"value\":\"open\",\"text\":\"未开始2\",\"countText\":2,\"toggle\":false,\"expanded\":null,\"rows\":2}"
+    },
+    {
+      "group": "collapse",
+      "name": "点击分组头折叠（aria-expanded→false，组内行隐藏）",
+      "ok": false,
+      "detail": "no toggle button"
+    },
+    {
+      "group": "collapse",
+      "name": "折叠状态刷新后持久化（aria-expanded=false + 行仍隐藏）",
+      "ok": false,
+      "detail": "no toggle button"
+    },
+    {
+      "group": "collapse",
+      "name": "分组行可键盘/语义操作（button + aria-expanded）",
+      "ok": false,
+      "detail": "{\"found\":true,\"tag\":null,\"ariaExpanded\":null}"
+    },
+    {
+      "group": "mobile",
+      "name": "390×844 表格降级为卡片且卡片按分组渲染",
+      "ok": false,
+      "detail": "cards=true grid=false groups=[] loose=0"
+    },
+    {
+      "group": "mobile",
+      "name": "移动卡片分组：组头 + 组内卡片数正确（open=2）",
+      "ok": false,
+      "detail": "[] loose=0"
+    },
+    {
+      "group": "unsupported",
+      "name": "待办/feed：分组控件禁用 + 可见说明，或已支持分组",
+      "ok": false,
+      "detail": "{\"supported\":false,\"disabled\":false,\"hintText\":\"\",\"title\":\"按「字段」分组\",\"toolbarTextHasGroupHint\":false}"
+    },
+    {
+      "group": "unsupported",
+      "name": "待办/timeline：分组控件禁用 + 可见说明，或已支持分组",
+      "ok": false,
+      "detail": "{\"supported\":false,\"disabled\":false,\"hintText\":\"\",\"title\":\"按「字段」分组\",\"toolbarTextHasGroupHint\":false}"
+    }
+  ],
+  "shots": [
+    {
+      "name": "group-todo-table-status",
+      "note": "待办/table/status 分组"
+    },
+    {
+      "name": "group-todo-table-status",
+      "note": "待办/table/status 分组"
+    },
+    {
+      "name": "group-todo-table-priority",
+      "note": "待办/table/priority 分组"
+    },
+    {
+      "name": "group-todo-table-priority",
+      "note": "待办/table/priority 分组"
+    },
+    {
+      "name": "group-todo-list-status",
+      "note": "待办/list/status 分组"
+    },
+    {
+      "name": "group-todo-list-status",
+      "note": "待办/list/status 分组"
+    },
+    {
+      "name": "group-todo-gallery-status",
+      "note": "待办/gallery/status 分组"
+    },
+    {
+      "name": "group-todo-gallery-status",
+      "note": "待办/gallery/status 分组"
+    },
+    {
+      "name": "group-media-gallery-review",
+      "note": "视觉/gallery/review 分组"
+    },
+    {
+      "name": "group-media-gallery-review",
+      "note": "视觉/gallery/review 分组"
+    },
+    {
+      "name": "group-media-table-review",
+      "note": "视觉/table/review 分组"
+    },
+    {
+      "name": "group-media-table-review",
+      "note": "视觉/table/review 分组"
+    },
+    {
+      "name": "group-task-table-status",
+      "note": "任务/table/status 分组"
+    },
+    {
+      "name": "group-task-table-status",
+      "note": "任务/table/status 分组"
+    },
+    {
+      "name": "group-idea-table-status",
+      "note": "灵感/table/status 分组"
+    },
+    {
+      "name": "group-idea-table-status",
+      "note": "灵感/table/status 分组"
+    },
+    {
+      "name": "group-note-list-status",
+      "note": "笔记/list/status 分组"
+    },
+    {
+      "name": "group-note-list-status",
+      "note": "笔记/list/status 分组"
+    },
+    {
+      "name": "group-clip-table-review",
+      "note": "剪藏/table/review 分组"
+    },
+    {
+      "name": "group-clip-table-review",
+      "note": "剪藏/table/review 分组"
+    },
+    {
+      "name": "group-mobile-todo-cards",
+      "note": "390×844 待办卡片分组"
+    },
+    {
+      "name": "group-mobile-todo-cards",
+      "note": "390×844 待办卡片分组"
+    },
+    {
+      "name": "group-todo-feed",
+      "note": "待办 feed 分组控件口径"
+    },
+    {
+      "name": "group-todo-feed",
+      "note": "待办 feed 分组控件口径"
+    },
+    {
+      "name": "group-todo-timeline",
+      "note": "待办 timeline 分组控件口径"
+    },
+    {
+      "name": "group-todo-timeline",
+      "note": "待办 timeline 分组控件口径"
+    }
+  ],
+  "seed": {
+    "created": 33,
+    "customSpec": "urn:shiguang:object:custom:booklist:1",
+    "noteMarkdown": "# 验收排版样本\n\n正文段落 14/24：AI 与本地优先笔记的排版统一验证，包含行内 `code` 与公式 $E = mc^2$。\n\n## 二级标题\n\n- 列表项一：code 12/18\n- 列表项二：公式块 $$\\int_0^1 x^2 dx = \\frac{1}{3}$$\n\n```js\nconst sum = (a, b) => a + b;\nconsole.log(sum(1, 2));\n```\n\n> 引用段落用于检查 Markdown 行高登记。\n\n| 列 | 值 |\n| --- | --- |\n| A | 1 |\n\n![示意图](https://example.invalid/demo.png)\n\n图注：图片说明 12/18。",
+    "keyPoints": [
+      "第一条要点：剪藏摘录主句",
+      "第二条要点：alpha-keypoint-02 可搜",
+      "第三条要点：beta-keypoint-03 可搜",
+      "第四条要点：gamma-keypoint-04 可搜",
+      "第五条要点：delta-keypoint-05 可搜",
+      "第六条要点：epsilon-keypoint-06 可搜",
+      "第七条要点：zeta-keypoint-07 可搜",
+      "第八条要点：eta-keypoint-08 可搜",
+      "第九条要点：theta-keypoint-09 可搜",
+      "第十条要点：iota-keypoint-10 可搜"
+    ]
+  },
+  "matrix": {
+    "待办/table/status": {
+      "control": {
+        "found": true,
+        "disabled": false,
+        "options": [
+          "",
+          "status",
+          "priority"
+        ],
+        "value": "",
+        "title": "按「字段」分组",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": [
+        {
+          "value": "open",
+          "text": "未开始2",
+          "countText": 2,
+          "toggle": false,
+          "expanded": null,
+          "rows": 2
+        },
+        {
+          "value": "in_progress",
+          "text": "进行中1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        },
+        {
+          "value": "done",
+          "text": "已完成1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        },
+        {
+          "value": "cancelled",
+          "text": "已取消1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        }
+      ]
+    },
+    "待办/table/priority": {
+      "control": {
+        "found": true,
+        "disabled": false,
+        "options": [
+          "",
+          "status",
+          "priority"
+        ],
+        "value": "status",
+        "title": "按「状态」分组",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": [
+        {
+          "value": "high",
+          "text": "高1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        },
+        {
+          "value": "medium",
+          "text": "中2",
+          "countText": 2,
+          "toggle": false,
+          "expanded": null,
+          "rows": 2
+        },
+        {
+          "value": "low",
+          "text": "低2",
+          "countText": 2,
+          "toggle": false,
+          "expanded": null,
+          "rows": 2
+        }
+      ]
+    },
+    "待办/list/status": {
+      "control": {
+        "found": true,
+        "disabled": false,
+        "options": [
+          "",
+          "status",
+          "priority"
+        ],
+        "value": "",
+        "title": "按「字段」分组",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": []
+    },
+    "待办/gallery/status": {
+      "control": {
+        "found": true,
+        "disabled": false,
+        "options": [
+          "",
+          "status",
+          "priority"
+        ],
+        "value": "",
+        "title": "按「字段」分组",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": []
+    },
+    "账单/table/billing_cycle": {
+      "control": {
+        "found": true,
+        "disabled": true,
+        "options": [
+          ""
+        ],
+        "value": "",
+        "title": "该对象无可用状态/分类字段",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": null
+    },
+    "账单/table/status": {
+      "control": {
+        "found": true,
+        "disabled": true,
+        "options": [
+          ""
+        ],
+        "value": "",
+        "title": "该对象无可用状态/分类字段",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": null
+    },
+    "视觉/gallery/review": {
+      "control": {
+        "found": true,
+        "disabled": false,
+        "options": [
+          "",
+          "review"
+        ],
+        "value": "",
+        "title": "按「字段」分组",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": []
+    },
+    "视觉/gallery/media_kind": {
+      "control": {
+        "found": true,
+        "disabled": false,
+        "options": [
+          "",
+          "review"
+        ],
+        "value": "review",
+        "title": "按「回看」分组",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": null
+    },
+    "视觉/table/review": {
+      "control": {
+        "found": true,
+        "disabled": false,
+        "options": [
+          "",
+          "review"
+        ],
+        "value": "",
+        "title": "按「字段」分组",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": [
+        {
+          "value": "unreviewed",
+          "text": "未回看2",
+          "countText": 2,
+          "toggle": false,
+          "expanded": null,
+          "rows": 2
+        },
+        {
+          "value": "reviewed",
+          "text": "已回看1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        }
+      ]
+    },
+    "联系人/table/category": {
+      "control": {
+        "found": true,
+        "disabled": true,
+        "options": [
+          ""
+        ],
+        "value": "",
+        "title": "该对象无可用状态/分类字段",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": null
+    },
+    "联系人/table/status": {
+      "control": {
+        "found": true,
+        "disabled": true,
+        "options": [
+          ""
+        ],
+        "value": "",
+        "title": "该对象无可用状态/分类字段",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": null
+    },
+    "书单/table/genre": {
+      "control": {
+        "found": true,
+        "disabled": true,
+        "options": [
+          ""
+        ],
+        "value": "",
+        "title": "该对象无可用状态/分类字段",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": null
+    },
+    "日程/table/time_bucket": {
+      "control": {
+        "found": true,
+        "disabled": true,
+        "options": [
+          ""
+        ],
+        "value": "",
+        "title": "该对象无可用状态/分类字段",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": null
+    },
+    "日程/table/status": {
+      "control": {
+        "found": true,
+        "disabled": true,
+        "options": [
+          ""
+        ],
+        "value": "",
+        "title": "该对象无可用状态/分类字段",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": null
+    },
+    "日程/table/priority": {
+      "control": {
+        "found": true,
+        "disabled": true,
+        "options": [
+          ""
+        ],
+        "value": "",
+        "title": "该对象无可用状态/分类字段",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": null
+    },
+    "任务/table/status": {
+      "control": {
+        "found": true,
+        "disabled": false,
+        "options": [
+          "",
+          "status",
+          "permission_scope"
+        ],
+        "value": "",
+        "title": "按「字段」分组",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": [
+        {
+          "value": "awaiting_approval",
+          "text": "待授权1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        },
+        {
+          "value": "completed",
+          "text": "已完成1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        },
+        {
+          "value": "failed",
+          "text": "失败1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        }
+      ]
+    },
+    "灵感/table/status": {
+      "control": {
+        "found": true,
+        "disabled": false,
+        "options": [
+          "",
+          "status"
+        ],
+        "value": "",
+        "title": "按「字段」分组",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": [
+        {
+          "value": "spark",
+          "text": "火花1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        },
+        {
+          "value": "growing",
+          "text": "孵化中1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        },
+        {
+          "value": "ready",
+          "text": "可立项1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        }
+      ]
+    },
+    "笔记/list/status": {
+      "control": {
+        "found": true,
+        "disabled": false,
+        "options": [
+          "",
+          "status"
+        ],
+        "value": "",
+        "title": "按「字段」分组",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": []
+    },
+    "剪藏/table/review": {
+      "control": {
+        "found": true,
+        "disabled": false,
+        "options": [
+          "",
+          "review"
+        ],
+        "value": "",
+        "title": "按「字段」分组",
+        "hintText": "",
+        "toolbarTextHasGroupHint": false,
+        "disabledCls": true
+      },
+      "groups": [
+        {
+          "value": "unreviewed",
+          "text": "未回看2",
+          "countText": 2,
+          "toggle": false,
+          "expanded": null,
+          "rows": 2
+        },
+        {
+          "value": "reviewed",
+          "text": "已回看1",
+          "countText": 1,
+          "toggle": false,
+          "expanded": null,
+          "rows": 1
+        }
+      ]
+    }
+  }
+}
