@@ -2127,6 +2127,20 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 
 **验收断言（P0-4）**：1440×900 / 1440×700 / 1024×640 / 390×844 有事实时 `digest.top ≤ 24`、`composer.bottom ≥ viewportH − 32`、`main.scrollHeight === clientHeight`；空态 `digest` 垂直居中；桌面/手机、浅/深色均通过。
 
+**Item 142 落地细化（规范先行 · 阶段 6A）**
+
+| 项 | 细化口径 |
+| --- | --- |
+| 度量锚点 | `digest` = `[data-home-digest]` 列根（`top` = main padding-top：桌面 16 / 手机 12）；首块 `[data-home-block="today"]` 桌面顶 ≤ 24（手机大标题在其上，不参与该断言）；块容器 `[data-home-block="today\|pending\|ai\|activity"]`；唯一滚动容器 `[data-home-digest-facts]`（`flex-1 min-h-0 overflow-y-auto`）；composer 包装 `[data-home-composer]`（`shrink-0`，`[data-home-digest]` 直接子项） |
+| 移动端落底 | <768 底部 Tab Bar（41px）位于 `main` 之下：`composer.bottom ≥ viewportH − tabbarH − 8`（等价 `composer.bottom ≥ main.bottom − 8`）；桌面仍 `composer.bottom ≥ viewportH − 32` |
+| 空态 | `[data-home-digest="empty"]`：内容区 `grid place-items-center`；主标题 16/600「今天想记点什么？」+ 说明 14/400 + 推荐字 chips 3 条（取 `getComposerSuggestions({kind:'home'})` 前 3 条，12/500 h24）；composer 落底不变 |
+| 今日状态条 | 高 40：日期 `MM-DD 周X`（14/500）+ `完成 done/total`（12/400 tabular）+ 结算徽标「已结算 / 未结算」（11/500）+「待确认 N」徽标（11/500，N>0 才显示）；`dailySweepSummary` 存在 = 已结算；`total===0 && 无待确认 && 未结算` → 日期 +「今天还没有记录」12/400 |
+| 块标题行 | 高 28 + 右缘「查看全部 →」（12/500）→ `pending` / `history` / `objects` 视图；块间 1px `hairline`（上下 margin 8） |
+| 待处理块 | 待确认队列（`pendingReviews` 前 2）+ 逾期待办（`todoGroupOf === 'overdue'` 按 `due_at` 昇序前 2），总数 ≤ 4；行 40 单行（标题 14/500 截断 + `title`，右缘 meta 12/400 tabular：`待确认` / `逾期 N 天`） |
+| AI 结果块 | 来源 = 最近一条成功整理记录（`ingestHistory` `status==='done'`）+ 最近一次每日结算摘要（`dailySweepSummary`，`patchCount>0 或 notices.length>0`），≤ 2 条；标题 14/500 + 一句说明 12/400 + 时间 12/400；无来源整块隐藏 |
+| 最近活动块 | 未删除对象按 `updated_at` 降序取 4；行 40：标题 14/500 截断 + 右缘 `类型 · 时间` 12/400 tabular |
+| 数据源 | 纯函数 `buildHomeFacts()`（`src/features/home/useHomeFacts.ts`，可单测）+ 薄 hook 只读 `loadDueReminders`（不 ack）；`facts` = 存在未删除对象 或 任一事实块非空；0 对象且无事实 = `empty` |
+
 ### 26.3 对象总览卡（对象总览页 / `objects` 视图，修 R31 P2-5）
 
 | 项 | 规范 |
@@ -2136,6 +2150,8 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | Anatomy | ① meta 行（对象类型 12/400 + 时间 12/400 tabular，单行）② 标题 **14/500**（单行截断 + `title`）③ 摘要 **14/400** `ink-secondary`（**1 行**截断） |
 | 密度 | 1440×900 首屏 ≥ **8** 张卡 |
 | 字阶 | 12 / 14（本卡不使用 16/18） |
+| 标签 | 并入 meta 行右缘（前 2 个，`/` 分隔，`truncate`），不另起一行（保持 3 行 ≤88） |
+| 落地实现 | 组件 `ObjectOverviewCard`（`data-overview-card`，`role="button" tabIndex=0`，Enter/Space 打开，focus 2px 环）；网格 `grid gap-3 grid-cols-1 md:grid-cols-2 xl:grid-cols-3`；行高：meta 12/17 + 标题 14/20 + 摘要 14/20 + `p-3` → 总高 ≈ 85（≤88）；摘要缺省时 2 行（仍 ≤88） |
 
 **禁止**：单卡 108 高 / 3 行松排；摘要 2 行以上；卡片标题 16。
 
@@ -2179,8 +2195,8 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | hover 覆盖层形态 | **绝对定位覆盖**（`position: absolute; left: 0; top: 0; bottom: 0`），宽度 `prefers 宽`；**背景 `surface-1` 100% 不透明** + 右侧 1px `hairline` + `--sg-shadow-popover`；**禁止**半透明材质（原 `surface 82% + blur 20px` 会叠字，修 P2-1）；不推挤主区（主区不位移、无横向滚动） |
 | 宽度过渡 | `width 200ms ease-out`；`prefers-reduced-motion` 关闭过渡 |
 | 分区标题 | 折叠态 = 28px 高容器内一条 `hairline`（与展开态的 `12/600` 标题行同高）；hover 展开后同一容器显示标题文字（高度不变 → 下方项不位移） |
-| 分组项（有 children） | **折叠态**：hover / 点击父项 → 右侧 `SidebarFlyout`（`x = 当前 rail 右缘 + 4`，`y` 顶对齐父项顶；项高 32；含当前子项高亮 `surface-2` + `ink` + 左侧 2px accent 条）；指针进入 flyout 保持展开（离开延迟 120ms）；点击父项本身 → 进入默认子项（第一个 / 上次访问的子项）。**展开态**：组内联展开（子项 32，仅展开态允许推动下方项） |
-| 滚动位置 | hover 展开 / 收起**不重置** `nav.scrollTop`；展开时若当前 active 项不在视口内 → `scrollIntoView({ block: 'nearest' })` 一次（不滚其它项） |
+| 分组项（有 children） | **折叠态**：hover / 点击父项 → 右侧 `SidebarFlyout`（`x = 当前可见侧栏右缘 + 4`：折叠 rail 未展开时为 `64 + 4 = 68`，hover 展开覆盖层时为 `sidebarWidth + 4`；`y` 顶对齐父项顶 ±2；宽 180 / 项高 32；含当前子项高亮 `surface-2` + `ink` + 左侧 2px accent 条）；指针进入 flyout 保持展开（离开延迟 120ms）；点击父项本身 → 进入默认子项（当前 active 子项 / 上次访问的子项 / 第一个子项）；右缘箭头（hover 展开时可见）点击 = 开合 flyout（不导航）。**固定展开态**（`collapsed=0`）：组内联展开（子项 32，仅固定展开态允许推动下方项），点击父项 = 进入父项自身视图并展开组 |
+| 滚动位置 | hover 展开 / 收起**不重置** `nav.scrollTop`（同一 `nav` 节点，不改 key / 不重新挂载）；展开时若当前 active 项不在视口内 → 仅调整 `nav.scrollTop` 到 `nearest` 一次（不滚其它项 / 不滚页面） |
 | 焦点与键盘 | Tab 进入 rail 整条自动展开；`↑/↓` 在项间移动（roving）；`Enter/Space` 选中；`→` 有子项时打开 flyout / 展开分组；`←` 收起；`Esc` 收起 hover 展开；折叠态每项有 `title` 全量文案；rail 容器 `aria-label="主导航"`，hover 展开期间 `data-sidebar-expanded="true"` |
 | **active 指示** | 两态一致且清晰：选中项 = `surface-2` 抬升底 + `ink` 文字/图标 + **左侧 2px `accent-solid` 竖条**（高 20，贴 x=0，y 居中，圆角 999）；父级含 active 子项（折叠时不可见子项）= `surface-muted 80%` 底 + `ink`（**无**竖条）；hover = `surface-3` 底 + `ink`；focus-visible = 2px 环 |
 | 折叠按钮 | 展开固定态头部右缘 pin 图标（14，30×30）；折叠态不显示（hover 展开时出现，点击 = 固定展开）；快捷键保持既有 |
@@ -2195,8 +2211,9 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 无叠字 | hover 展开截图：覆盖区内背景与文字不出现下层内容透出（背景 alpha = 1） |
 | 子项可达 | 折叠态 hover 分组项 → flyout 出现在 `x = 64 + 4`，`y` 与父项顶对齐（±2），子项可点 |
 | 滚动保持 | 展开/收起前后 `nav.scrollTop` 相等（除 active 不在视口的首次 `nearest` 滚动） |
-| active 指示 | 折叠 + 展开两态均有 2px accent 竖条（宽 ≥2、高 20±1）与 `surface-2` 底 |
+| active 指示 | 折叠 + 展开两态均有 2px accent 竖条（宽 ≥2、高 20±1）与 `surface-2` 底（`data-sidebar-active-bar`） |
 | 不推挤 | hover 展开前后主区 `main.getBoundingClientRect().left` 不变 |
+| 数据锚点 | 内层覆盖容器 `data-sidebar-surface` + `data-sidebar-expanded={true\|false}` + `data-sidebar-overlay={true\|false}`；flyout `data-sidebar-flyout`（`role="menu"`，子项 `role="menuitem"`）；`nav[data-sidebar-nav]`；item 按钮保留 `role="tab"` + `aria-label`。hover 展开期间内层背景 `background: var(--sg-surface-1)` 且 alpha=1（不得用 `.sg-material`） |
 
 ### 27.3 左侧栏禁止用法（专项）
 
@@ -2516,6 +2533,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 - CDP 实测脚本（沿用 `scripts/verify-item*.mjs` 模式）：`verify-item132-fontscale.mjs`（§21.6 六档全站扫描）、`verify-item132-detail-panel.mjs`（§23 字段行 76/32 + 520 两列 + 拖拽持久化）、`verify-item132-dataview.mjs`（§24 六视图无 raw 值 + 四类拖拽 + 指示线）、`verify-item132-calendar.mjs`（§25 复用 item128 几何 + 右键/键盘）、`verify-item132-home.mjs`（§26.2 P0-4）、`verify-item132-sidebar.mjs`（§27 垂直位不变）、`verify-item132-mobile.mjs`（§28 P0-3/P1-3/P1-6）。
 - 每个阶段产出验收报告 `docs/design/ui-item<NNN>-acceptance.md` + 截图目录 `docs/design/ui-item<NNN>-shots/`。
 - **整改状态（Item 140）**：P0-2（右侧栏统一，含 9 类抽屉 / label 76 / 行 32 / 两列 520 / 字段拖拽持久化）与 P1-5（<1280 覆盖层，1024×640 表头可读）已关闭；证据见 `docs/design/ui-item140-acceptance.md` 与 `scripts/verify-item140-cdp.mjs`。
+- **整改状态（Item 142 · 阶段 6A）**：**P0-4**（记录页重构 4 块 + 布局铁律，四视口实测）、**P2-1**（侧栏 hover 覆盖层不透明 surface-1 + 垂直位不变 + SidebarFlyout）、**P2-5**（对象总览单卡 ≤88 / 首屏 ≥8 / 3-2-1 列）与 **P2-7 桌面部分**（记录页推荐 chips 换行不裁）已关闭；证据见 `docs/design/ui-item142-acceptance.md`、`docs/design/ui-item142-shots/` 与 `scripts/verify-item142-cdp.mjs`（独立端口 + 隔离 `SHIGUANG_DATA_DIR`）。移动端专属项（设置页 P0-3 / P1-3 / P1-6 / P2-7 手机）留给阶段 6B/7。
 
 ---
 
