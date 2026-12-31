@@ -55,16 +55,17 @@ test('81-2: 同源移动端列表行的展开入口统一在右端', () => {
   }
 });
 
-test('81-3: 标签胶囊字号调小（11px / 行高 1.05rem，移动端 0.95rem，padding 0 .32rem）', () => {
+test('81-3: 标签胶囊字号 11/14（--text-tag，§21.1.1 硬规则 4），移动端不得覆盖行高，padding 0 .32rem', () => {
   const start = css.indexOf('.sg-tag {');
   assert.ok(start > 0);
   const block = css.slice(start, css.indexOf('}', start) + 1);
-  assert.match(block, /font-size:\s*11px;/, '基础字号 11px（原 12px）');
-  assert.match(block, /line-height:\s*1\.05rem;/, '行高同步收窄');
+  assert.match(block, /font-size:\s*var\(--text-tag\);/, '基础字号走 --text-tag 语义档 11px（Item 150：不再硬编码 11px）');
+  assert.match(block, /line-height:\s*var\(--text-tag--line-height\);/, '行高走 --text-tag--line-height（11/14，§21.1.1）');
   assert.match(block, /padding:\s*0 0\.32rem;/, '水平 padding 微调');
   assert.ok(!/font-size:\s*var\(--sg-text-meta\)/.test(block), '不再跟随 12px meta 档');
-  // 移动端再收一档（共享样式内，两端同一套变量/规则）
-  assert.match(css, /@media \(max-width: 767px\)[\s\S]*?\.sg-tag\s*\{\s*line-height:\s*0\.95rem;\s*padding:\s*0 0\.32rem;/);
+  // 移动端不得在断点覆盖 .sg-tag 行高（§21.1.1 fs-11 例外登记：已删 0.95rem），仅保留内边距收紧
+  assert.match(css, /@media \(max-width: 767px\)[\s\S]*?\.sg-tag\s*\{[^}]*padding:\s*0 0\.32rem;/);
+  assert.ok(!/\.sg-tag\s*\{[^}]*line-height:\s*0\.95rem/.test(css), '移动断点不得覆盖 .sg-tag 行高（§21.5 #6）');
   assert.match(tag, /stroke-width|11px 字号/, '组件注释同步');
   // AI 小标识跟随缩小
   assert.match(css, /\.sg-tag__mark\s*\{[\s\S]*?font-size:\s*var\(--sg-text-tag-mark\);/);

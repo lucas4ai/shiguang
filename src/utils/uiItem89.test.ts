@@ -142,13 +142,13 @@ test('89-4: 共享 typography token 模块无过时注释 / 硬编码行高，�
   assert.ok(DESIGN_TYPE_SCALE.detailTitle.includes('text-display'));
 });
 
-test('89-5: 不变量 — composer 四层输入共享 leading-relaxed；Item 81 标签胶囊 11px', () => {
+test('89-5: 不变量 — composer 四层输入共享 leading-relaxed；Item 150 标签胶囊走 --text-tag 11/14', () => {
   const composer = read('src/features/CaptureComposer.tsx');
   for (const hook of ['sg-mention-layer', 'sg-composer-textarea', 'mirrorRef', 'showAnimatedHint']) {
     assert.ok(composer.includes(hook), `composer 保留 ${hook}`);
   }
   assert.equal((composer.match(/leading-relaxed/g) ?? []).length, 4, 'composer 输入 / @ 镜像 / 光标镜像 / 提示四层同 leading');
-  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;[\s\S]*?line-height:\s*1\.05rem/);
-  assert.match(css, /\.sg-tag\s*\{\s*line-height:\s*0\.95rem;/);
+  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*var\(--text-tag\);[\s\S]*?line-height:\s*var\(--text-tag--line-height\)/, '标签胶囊 11/14（§21.1.1 硬规则 4）');
+  assert.ok(!/\.sg-tag\s*\{[^}]*line-height:\s*0\.95rem/.test(css), '移动断点不得覆盖 .sg-tag 行高（§21.5 #6）');
   assert.match(css, /\.sg-tag__mark\s*\{[\s\S]*?font-size:\s*var\(--sg-text-tag-mark\);/);
 });

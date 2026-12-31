@@ -89,5 +89,5 @@ test('89v2-4（Item 117 校准）: 手机与桌面同一套字号阶梯（不再
   const mobile = css.slice(css.indexOf('Item 117 手机断点'));
   assert.match(mobile, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-strong\)/);
   assert.match(mobile, /\.sg-composer-shell \.sg-composer-textarea[\s\S]{0,80}font-size:\s*var\(--sg-text-strong\)/);
-  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;/, '标签胶囊 11/500 不回归');
+  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*var\(--text-tag\);/, '标签胶囊 11/14/500 不回归（§21.1.1 硬规则 4）');
 });

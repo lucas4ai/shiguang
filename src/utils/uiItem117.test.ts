@@ -217,8 +217,8 @@ test('117-D: 语义字号阶梯 — 14px 正文基准（v2.1），内容档收�
   // 字重：400/500/600 为主；700 仅品牌字标（ProgressiveSidebar 唯一 font-bold）
   assert.equal((read('src/components/ProgressiveSidebar.tsx').match(/\bfont-bold\b/g) ?? []).length, 1);
   assert.match(read('src/components/ProgressiveSidebar.tsx'), /text-brand font-bold/);
-  // tag 胶囊 11/500；.sg-tag__mark 并入 11（Item 133，9px 装饰档删除）
-  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;[\s\S]*?font-weight:\s*500;/);
+  // tag 胶囊 11/14/500（--text-tag，§21.1.1 硬规则 4）；.sg-tag__mark 并入 11（Item 133，9px 装饰档删除）
+  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*var\(--text-tag\);[\s\S]*?font-weight:\s*500;/);
   assert.match(css, /\.sg-tag__mark\s*\{[\s\S]*?font-size:\s*var\(--sg-text-tag-mark\);/);
   assert.match(rootBlock, /--sg-text-tag-mark:\s*11px;/);
   // TS 别名同步
@@ -305,7 +305,8 @@ function escapeRe(s: string): string {
 test('117-F: Markdown 渲染（design.md §6/§9）— .markdown-body 规则齐备并挂到真实渲染点', () => {
   const md = DESIGN_MARKDOWN_SCALE;
   assert.deepEqual(md.docTitle.size, 18);
-  assert.equal(md.docTitle.leading, 1.35);
+  assert.equal(md.docTitle.leadingPx, 24, 'doc-title 18/24（§21.1.1 fs-18 无例外；原 1.35=24.3 未登记已删除）');
+  assert.ok(Math.abs(md.docTitle.leading - 24 / 18) < 1e-9);
   assert.equal(md.h1.size, 16);
   assert.equal(md.h2.size, 16);
   assert.equal(md.h3.size, 14);
@@ -318,7 +319,7 @@ test('117-F: Markdown 渲染（design.md §6/§9）— .markdown-body 规则齐�
   // CSS：.markdown-body 系列（design.md §9）
   const mdCss = css.slice(css.indexOf('.markdown-body {'), css.indexOf('/* Article Markdown typography refinements */'));
   assert.ok(mdCss.length > 0, '缺少 .markdown-body 规则区段');
-  assert.match(css, /\.doc-title,\s*\.markdown-body \.doc-title\s*\{[\s\S]*?font-size:\s*var\(--fs-18\);[\s\S]*?line-height:\s*1\.35;[\s\S]*?margin:\s*0 0 16px;/);
+  assert.match(css, /\.doc-title,\s*\.markdown-body \.doc-title\s*\{[\s\S]*?font-size:\s*var\(--fs-18\);[\s\S]*?line-height:\s*var\(--sg-leading-display\);[\s\S]*?margin:\s*0 0 16px;/);
   assert.match(mdCss, /\.markdown-body \{[\s\S]*?font-size:\s*var\(--fs-14\);[\s\S]*?line-height:\s*1\.7;[\s\S]*?letter-spacing:\s*0;/);
   assert.match(mdCss, /\.markdown-body h1 \{[\s\S]*?font-size:\s*var\(--fs-16\);[\s\S]*?line-height:\s*1\.4;[\s\S]*?margin:\s*24px 0 10px;/);
   assert.match(mdCss, /\.markdown-body h2 \{[\s\S]*?font-size:\s*var\(--fs-16\);[\s\S]*?line-height:\s*1\.45;[\s\S]*?margin:\s*20px 0 8px;/);

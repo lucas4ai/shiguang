@@ -163,8 +163,9 @@ test('R16: 对象列表更密 — 待办 44 行卡片 + 标签（≤2）；笔�
   assert.match(noteSchemaSrc, /key: 'summary'[\s\S]{0,120}kind: 'longtext'/, '笔记摘要字段供卡片降级');
   assert.match(ideaSchemaSrc, /key: 'content'[\s\S]{0,120}kind: 'longtext'/, '灵感摘要字段供卡片降级');
   assert.match(idea, /<ObjectPage/, '灵感使用 v3 通用对象页壳');
-  // 标签 chip 再收紧（行高 0.95rem，Item 81）
-  assert.match(css, /\.sg-tag\s*\{\s*line-height:\s*0\.95rem;\s*padding:\s*0 0\.32rem/);
+  // 标签 chip 内边距收紧（Item 150：断点不得覆盖 tag 行高，全站 11/14；已删 0.95rem）
+  assert.match(css, /\.sg-tag\s*\{[^}]*padding:\s*0 0\.32rem;/);
+  assert.ok(!/\.sg-tag\s*\{[^}]*line-height:\s*0\.95rem/.test(css), '移动断点不得覆盖 .sg-tag 行高（§21.1.1 fs-11 例外登记）');
 });
 
 test('R16: 检索页手机端 — 类型筛选进 Sheet + 结果 / 推荐行精简 + 间距收紧（pb-16 悬浮入口）', () => {

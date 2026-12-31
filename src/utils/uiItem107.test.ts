@@ -127,7 +127,8 @@ test('107-D2: 侧栏右上角三个独立图标（元数据 / AI 整理 / 删除
 test('107-D3: 描述文本域定高内部滚动 + 正文档字号，两列短字段并排且靠前', () => {
   assert.match(css, /--sg-detail-textarea-h:\s*calc\(var\(--sg-detail-value-leading\) \* 4 \+ var\(--sg-space-3\)\)/);
   assert.match(css, /\[data-object-detail-drawer\] \.sg-detail-prop textarea,[\s\S]{0,120}\[data-object-detail-sheet\] \.sg-detail-prop textarea\s*\{[\s\S]{0,260}height:\s*var\(--sg-detail-textarea-h\)/);
-  assert.match(css, /@media \(min-width: 768px\)[\s\S]{0,400}\[data-object-detail-drawer\] \.sg-detail-prop textarea\s*\{[\s\S]{0,200}font-size:\s*var\(--sg-detail-value-size\)/);
+  assert.match(css, /\[data-object-detail-drawer\] \.sg-detail-prop textarea,\s*\[data-object-detail-sheet\] \.sg-detail-prop textarea\s*\{\s*font-size:\s*var\(--sg-detail-reading-size\);\s*line-height:\s*var\(--sg-detail-reading-leading\);/, '侧栏正文档字号 14/24 为全局基档（Item 150：排版不分断点）');
+  assert.ok(!/@media \(min-width: 768px\)[\s\S]{0,400}\[data-object-detail-drawer\] \.sg-detail-prop textarea\s*\{[\s\S]{0,200}font-size:/.test(css), '桌面断点不得再覆盖侧栏 textarea 字号（§21.5 #4）');
   assert.match(css, /\[data-object-detail-drawer\] \.sg-detail-prop textarea[\s\S]{0,400}overflow-y:\s*auto/);
   // Item 133（design.md v3.0 §23.5）：stack 行废除；默认单列 label 左置，≥520 两列仍 label 左置
   const detailPanelNoComments = detailPanel.replace(/\/\*[\s\S]*?\*\//g, '');
