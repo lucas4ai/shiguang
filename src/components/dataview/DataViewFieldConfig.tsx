@@ -7,7 +7,7 @@ import { useMemo, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import type { ViewConfig } from '../../utils/viewConfig';
-import { clampColumnWidth, defaultColumnWidthOf, resolveViewFields, titleKeyOf } from './dataViewModel';
+import { clampColumnWidth, defaultColumnWidthOf, defaultHiddenKeysOf, resolveViewFields, titleKeyOf } from './dataViewModel';
 import { DragHandle } from './DragHandle';
 import { DropIndicator } from './DropIndicator';
 import { useDataViewDrag } from './useDataViewDrag';
@@ -35,6 +35,8 @@ export function DataViewFieldConfig<T extends ShiguangObject>({
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const titleKey = titleKeyOf(schema);
   const resolved = useMemo(() => resolveViewFields(schema, view), [schema, view]);
+  // Item 154（design.md §24.5.1 / 审计 §2.7）：默认隐藏字段仍列出（隐藏态、可勾选恢复），并标「默认隐藏」。
+  const defaultHiddenKeys = useMemo(() => new Set(defaultHiddenKeysOf(schema)), [schema]);
   const showWidths = view.type === 'table' || view.type === 'list';
 
   const [kbOrder, setKbOrder] = useState<string[] | null>(null);
@@ -227,6 +229,15 @@ export function DataViewFieldConfig<T extends ShiguangObject>({
               />
               <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">
                 {def.label}
+                {defaultHiddenKeys.has(def.key) ? (
+                  <span
+                    data-field-default-hidden={def.key}
+                    title="默认隐藏字段：可在字段配置勾选恢复显示"
+                    className="ml-1 text-meta font-normal text-ink-muted"
+                  >
+                    默认隐藏
+                  </span>
+                ) : null}
                 {view.groupBy === def.key ? (
                   <span className="ml-1 text-meta font-normal text-ink-muted">分组</span>
                 ) : null}

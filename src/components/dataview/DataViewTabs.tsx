@@ -2,8 +2,9 @@
  * DataView 视图标签条（design.md §24.6 · Item 134）。
  *
  * 顶行高 36（热区 40）：标签（icon 14 + 名称 14/500，最大宽 160 截断 + title）、
- * 「+ 新增视图」（名称 + 6 类型选择，不可用类型置灰 + 原因）、「更多」溢出菜单；
- * 双击重命名、右键/菜单：重命名 / 复制 / 删除（内置视图不可删除）；
+ * 「+ 新增视图」（名称 + 6 类型选择，不可用类型置灰 + 原因：board 无分组字段 / timeline·feed 无日期字段）、
+ * 「更多」溢出菜单；双击重命名、右键/菜单：重命名 / 复制 / 删除（Item 154：所有视图含默认均可删，
+ * 仅剩 1 个时 `viewDeleteGuard` 禁用删除项并显示可见文案「至少保留 1 个视图」）；
  * roving tabindex：←/→ 移动焦点，Enter/Space 选中；切换写 `shiguang_view_<urn>`（父级负责）。
  */
 import { useEffect, useRef, useState } from 'react';
@@ -31,7 +32,8 @@ import {
   BUILTIN_VIEW_TYPES,
   VIEW_TYPE_DESCRIPTIONS,
   VIEW_TYPE_LABELS,
-  isBuiltinViewId,
+  VIEW_DELETE_GUARD_MESSAGE,
+  viewDeleteGuard,
   viewTypeAvailability,
 } from './dataViewModel';
 import type { ExtraDataView, ObjectViewSchema } from './types';
@@ -245,6 +247,11 @@ export function DataViewTabs<T extends ShiguangObject>({
   };
 
   const menuView = menu ? views.find((v) => v.id === menu.viewId) ?? null : null;
+  // Item 154（dataViewModel §24.3.1 / §24.4）：所有视图（含默认）可删除，仅看数量；
+  // 仅剩 1 个时禁用删除项并显示可见文案（不再按 id 前缀「内置视图不可删除」）。
+  const deleteGuard = menuView
+    ? viewDeleteGuard(views, menuView.id)
+    : { allowed: false, message: VIEW_DELETE_GUARD_MESSAGE };
 
   return (
     <div ref={rootRef} data-dataview-tabs-wrap className="relative shrink-0">
@@ -511,9 +518,14 @@ export function DataViewTabs<T extends ShiguangObject>({
             type="button"
             role="menuitem"
             data-tab-action="delete"
-            disabled={isBuiltinViewId(menuView.id)}
-            title={isBuiltinViewId(menuView.id) ? '内置视图不可删除' : `删除「${menuView.name}」`}
+            disabled={!deleteGuard.allowed}
+            title={
+              deleteGuard.allowed
+                ? `删除「${menuView.name}」`
+                : deleteGuard.message ?? VIEW_DELETE_GUARD_MESSAGE
+            }
             onClick={() => {
+              if (!deleteGuard.allowed) return;
               onDelete(menuView.id);
               setMenu(null);
             }}
@@ -522,6 +534,14 @@ export function DataViewTabs<T extends ShiguangObject>({
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             删除
           </button>
+          {!deleteGuard.allowed && deleteGuard.message ? (
+            <p
+              data-tab-delete-hint
+              className="px-2 pb-1 pt-0.5 text-meta text-ink-muted"
+            >
+              {deleteGuard.message}
+            </p>
+          ) : null}
         </div>
       ) : null}
 

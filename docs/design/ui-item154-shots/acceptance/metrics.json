@@ -1,0 +1,248 @@
+{
+  "script": "verify-v3-item154-cdp.mjs",
+  "generatedAt": "2026-12-31T21:13:10.459Z",
+  "baseUrl": "http://127.0.0.1:4118",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-acc147-data-FaHXFQ",
+  "summary": {
+    "total": 15,
+    "pass": 15,
+    "fail": 0,
+    "byGroup": {
+      "group": {
+        "pass": 7,
+        "fail": 0
+      },
+      "fieldconfig": {
+        "pass": 2,
+        "fail": 0
+      },
+      "filter": {
+        "pass": 2,
+        "fail": 0
+      },
+      "sort": {
+        "pass": 1,
+        "fail": 0
+      },
+      "search": {
+        "pass": 1,
+        "fail": 0
+      },
+      "tabs": {
+        "pass": 1,
+        "fail": 0
+      },
+      "mobile": {
+        "pass": 1,
+        "fail": 0
+      }
+    }
+  },
+  "checks": [
+    {
+      "group": "group",
+      "name": "待办 feed 视图创建成功",
+      "ok": true,
+      "detail": "af_myc287zb_172zq8"
+    },
+    {
+      "group": "group",
+      "name": "feed：分组控件 disabled + 可见说明「动态不支持分组」",
+      "ok": true,
+      "detail": "{\"found\":true,\"disabled\":true,\"value\":\"\",\"options\":[\"\",\"status\",\"priority\"],\"optionLabels\":[\"不分组\",\"状态\",\"优先级\"],\"title\":\"动态不支持分组\",\"hint\":\"动态不支持分组\",\"wrapDisabledCls\":true}"
+    },
+    {
+      "group": "group",
+      "name": "timeline：分组控件 disabled + 可见说明「时间线暂不支持分组」",
+      "ok": true,
+      "detail": "{\"found\":true,\"disabled\":true,\"value\":\"\",\"options\":[\"\",\"status\",\"priority\"],\"optionLabels\":[\"不分组\",\"状态\",\"优先级\"],\"title\":\"时间线暂不支持分组\",\"hint\":\"时间线暂不支持分组\",\"wrapDisabledCls\":true}"
+    },
+    {
+      "group": "group",
+      "name": "board：分组值 = 列字段 status，无空「不分组」选项，控件可用",
+      "ok": true,
+      "detail": "{\"found\":true,\"disabled\":false,\"value\":\"status\",\"options\":[\"status\",\"priority\"],\"optionLabels\":[\"状态\",\"优先级\"],\"title\":\"按「状态」分组\",\"hint\":\"\",\"wrapDisabledCls\":true}"
+    },
+    {
+      "group": "group",
+      "name": "账单（只读）：分组控件可用 + 选项含 billing_cycle/status/category",
+      "ok": true,
+      "detail": "{\"found\":true,\"disabled\":false,\"value\":\"\",\"options\":[\"\",\"status\",\"billing_cycle\",\"category\",\"account\"],\"optionLabels\":[\"不分组\",\"状态\",\"周期\",\"分类\",\"账户\"],\"title\":\"选择分组字段\",\"hint\":\"\",\"wrapDisabledCls\":true}"
+    },
+    {
+      "group": "group",
+      "name": "账单：分组选择写入 view 并 reload 持久化",
+      "ok": true,
+      "detail": "{\"billAfter\":\"billing_cycle\",\"billReload\":\"billing_cycle\"}"
+    },
+    {
+      "group": "group",
+      "name": "日程：分组选项含 time_bucket / status / priority",
+      "ok": true,
+      "detail": "{\"found\":true,\"disabled\":false,\"value\":\"\",\"options\":[\"\",\"status\",\"priority\",\"time_bucket\",\"recurrence\",\"location\"],\"optionLabels\":[\"不分组\",\"状态\",\"优先级\",\"时间分组\",\"循环\",\"地点\"],\"title\":\"选择分组字段\",\"hint\":\"\",\"wrapDisabledCls\":true}"
+    },
+    {
+      "group": "fieldconfig",
+      "name": "字段配置列出 defaultHidden 字段（notes 隐藏态）并标「默认隐藏」",
+      "ok": true,
+      "detail": "{\"rowCount\":15,\"notesChecked\":false,\"badge\":\"默认隐藏\",\"badgeVisible\":true}"
+    },
+    {
+      "group": "fieldconfig",
+      "name": "defaultHidden 字段可勾选恢复（notes 可见 → 表格列出现）",
+      "ok": true,
+      "detail": "{\"checked\":true,\"hasNotesColumn\":true}"
+    },
+    {
+      "group": "filter",
+      "name": "筛选字段池含 defaultHidden（notes）与派生 overdue",
+      "ok": true,
+      "detail": "{\"found\":true,\"fields\":[\"title\",\"status\",\"priority\",\"due_at\",\"subtasks\",\"recurrence\",\"tags\",\"location\",\"notes\",\"reminder_at\",\"started_at\",\"completed_at\",\"cancelled_at\",\"recurrence_rule\",\"updated_at\",\"overdue\"],\"hasOverdue\":true,\"hasNotes\":true}"
+    },
+    {
+      "group": "filter",
+      "name": "overdue 派生筛选为三态（已逾期 / 未逾期 / 无截止）",
+      "ok": true,
+      "detail": "[{\"value\":\"overdue\",\"label\":\"已逾期\"},{\"value\":\"upcoming\",\"label\":\"未逾期\"},{\"value\":\"none\",\"label\":\"无截止\"}]"
+    },
+    {
+      "group": "sort",
+      "name": "排序字段池含 defaultHidden（notes/updated_at）且不含派生 overdue",
+      "ok": true,
+      "detail": "{\"found\":true,\"fields\":[\"title\",\"status\",\"priority\",\"due_at\",\"subtasks\",\"recurrence\",\"tags\",\"location\",\"notes\",\"reminder_at\",\"started_at\",\"completed_at\",\"cancelled_at\",\"recurrence_rule\",\"updated_at\"],\"hasNotes\":true,\"hasUpdated\":true,\"hasOverdue\":false}"
+    },
+    {
+      "group": "search",
+      "name": "工具栏搜索输入进入 view.filter.query（filter 计数徽标出现）",
+      "ok": true,
+      "detail": "{\"query\":\"会议\",\"countBadge\":true}"
+    },
+    {
+      "group": "tabs",
+      "name": "仅剩 1 个视图：删除项禁用 + 可见文案「至少保留 1 个视图」",
+      "ok": true,
+      "detail": "{\"disabled\":true,\"title\":\"至少保留 1 个视图\",\"hint\":\"至少保留 1 个视图\"}"
+    },
+    {
+      "group": "mobile",
+      "name": "390 工具栏不裁切：控件全部落在视口内且无横向溢出",
+      "ok": true,
+      "detail": "{\"vw\":390,\"toolbarClientW\":366,\"toolbarScrollW\":366,\"wrapScrollW\":366,\"wrapClientW\":366,\"tabsOverflow\":-12,\"btnCount\":5,\"clipped\":0,\"rects\":[{\"x\":86,\"right\":146,\"w\":60,\"h\":40},{\"x\":150,\"right\":210,\"w\":60,\"h\":40},{\"x\":214,\"right\":314,\"w\":100,\"h\":28},{\"x\":318,\"right\":378,\"w\":60,\"h\":40},{\"x\":290,\"right\":378,\"w\":88,\"h\":28}],\"rowStyle\":null}"
+    }
+  ],
+  "shots": [
+    {
+      "name": "01-todo-feed-group-disabled",
+      "note": "待办 feed：分组控件禁用 + 可见说明"
+    },
+    {
+      "name": "01-todo-feed-group-disabled",
+      "note": "待办 feed：分组控件禁用 + 可见说明"
+    },
+    {
+      "name": "02-todo-timeline-group-disabled",
+      "note": "待办 timeline：分组控件禁用 + 可见说明"
+    },
+    {
+      "name": "02-todo-timeline-group-disabled",
+      "note": "待办 timeline：分组控件禁用 + 可见说明"
+    },
+    {
+      "name": "03-todo-board-group-column",
+      "note": "待办 board：分组 = 列字段（status）"
+    },
+    {
+      "name": "03-todo-board-group-column",
+      "note": "待办 board：分组 = 列字段（status）"
+    },
+    {
+      "name": "04-bill-group-readable",
+      "note": "账单（只读）：分组可用 + billing_cycle 已选"
+    },
+    {
+      "name": "04-bill-group-readable",
+      "note": "账单（只读）：分组可用 + billing_cycle 已选"
+    },
+    {
+      "name": "05-event-group-time-bucket",
+      "note": "日程：分组选项含 time_bucket/status/priority"
+    },
+    {
+      "name": "05-event-group-time-bucket",
+      "note": "日程：分组选项含 time_bucket/status/priority"
+    },
+    {
+      "name": "06-todo-field-config-default-hidden",
+      "note": "字段配置：defaultHidden 字段标「默认隐藏」"
+    },
+    {
+      "name": "06-todo-field-config-default-hidden",
+      "note": "字段配置：defaultHidden 字段标「默认隐藏」"
+    },
+    {
+      "name": "07-todo-notes-restored",
+      "note": "字段配置恢复 notes 后表格列出现"
+    },
+    {
+      "name": "07-todo-notes-restored",
+      "note": "字段配置恢复 notes 后表格列出现"
+    },
+    {
+      "name": "08-todo-filter-overdue-tristate",
+      "note": "筛选面板：overdue 三态"
+    },
+    {
+      "name": "08-todo-filter-overdue-tristate",
+      "note": "筛选面板：overdue 三态"
+    },
+    {
+      "name": "09-todo-sort-fields",
+      "note": "排序面板：字段池全量含 defaultHidden"
+    },
+    {
+      "name": "09-todo-sort-fields",
+      "note": "排序面板：字段池全量含 defaultHidden"
+    },
+    {
+      "name": "10-todo-search-query",
+      "note": "工具栏搜索 query 生效"
+    },
+    {
+      "name": "10-todo-search-query",
+      "note": "工具栏搜索 query 生效"
+    },
+    {
+      "name": "11-todo-delete-guard-hint",
+      "note": "标签菜单：删除守卫可见文案"
+    },
+    {
+      "name": "11-todo-delete-guard-hint",
+      "note": "标签菜单：删除守卫可见文案"
+    },
+    {
+      "name": "12-mobile-390-toolbar",
+      "note": "移动 390×844 工具栏不裁切"
+    },
+    {
+      "name": "12-mobile-390-toolbar",
+      "note": "移动 390×844 工具栏不裁切"
+    }
+  ],
+  "seed": {
+    "created": 33,
+    "customSpec": "urn:shiguang:object:custom:booklist:1",
+    "noteMarkdown": "# 验收排版样本\n\n正文段落 14/24：AI 与本地优先笔记的排版统一验证，包含行内 `code` 与公式 $E = mc^2$。\n\n## 二级标题\n\n- 列表项一：code 12/18\n- 列表项二：公式块 $$\\int_0^1 x^2 dx = \\frac{1}{3}$$\n\n```js\nconst sum = (a, b) => a + b;\nconsole.log(sum(1, 2));\n```\n\n> 引用段落用于检查 Markdown 行高登记。\n\n| 列 | 值 |\n| --- | --- |\n| A | 1 |\n\n![示意图](https://example.invalid/demo.png)\n\n图注：图片说明 12/18。",
+    "keyPoints": [
+      "第一条要点：剪藏摘录主句",
+      "第二条要点：alpha-keypoint-02 可搜",
+      "第三条要点：beta-keypoint-03 可搜",
+      "第四条要点：gamma-keypoint-04 可搜",
+      "第五条要点：delta-keypoint-05 可搜",
+      "第六条要点：epsilon-keypoint-06 可搜",
+      "第七条要点：zeta-keypoint-07 可搜",
+      "第八条要点：eta-keypoint-08 可搜",
+      "第九条要点：theta-keypoint-09 可搜",
+      "第十条要点：iota-keypoint-10 可搜"
+    ]
+  }
+}
