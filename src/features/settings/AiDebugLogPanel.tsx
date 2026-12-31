@@ -238,7 +238,7 @@ export function AiDebugLogPanel({
   return (
     <section
       data-ai-debug-log-panel
-      className="rounded-lg border border-line bg-surface p-5 space-y-4"
+      className="rounded-lg border border-line bg-surface sg-settings-card"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">

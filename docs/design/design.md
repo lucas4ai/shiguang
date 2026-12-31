@@ -138,7 +138,7 @@ v2.0 由两份来源整合而成：
 ```
 
 - `[S]` **无衬线栈顺序固定**（Owner 落库校准 2026-12-31）：Inter（自托管 woff2 拉丁/数字子集）→ Apple 系统字体 → Segoe UI → PingFang SC → Microsoft YaHei → sans-serif。不追加 Hiragino Sans GB / Noto Sans CJK SC。
-- `[M]` **等宽栈并入 Linear 的 `ui-monospace` 与 `Menlo`**（Linear Mono fallback 为 `ui-monospace, SF Mono, Menlo`），统一收口为一条 `--font-mono`；只用于代码 / ID / 路径 / JSON / 快捷键 / 快捷键帽（`.sg-kbd`），数字（时刻 / 日期 / 金额）**仍走 sans + `tabular-nums`**，不用 mono 排数字。
+- `[M]` **等宽栈并入 Linear 的 `ui-monospace` 与 `Menlo`**（Linear Mono fallback 为 `ui-monospace, SF Mono, Menlo`），统一收口为一条 `--font-mono`；只用于代码 / ID / 路径 / JSON / 快捷键 / 快捷键帽（内联 `<kbd>`；原全局 `.sg-kbd` 死样式已在 Item 143 删除），数字（时刻 / 日期 / 金额）**仍走 sans + `tabular-nums`**，不用 mono 排数字。
 - `[L]` 不引入 Linear 的私有字族（Linear Display / Linear Text）；其推荐替代 Inter 即本项目已在用的无衬线栈。
 
 ### 2.2 字重、字距与数字
@@ -1303,7 +1303,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | focused | 边框 `hairline-strong` + **2px `--sg-focus-ring`**（`--sg-shadow-focus`）—— **输入框聚焦即显示环**（不是仅 `:focus-visible`） |
 | invalid | 边框 `status-danger` + 焦点环改 `status-danger` 50% |
 | disabled | `opacity 40%` + `cursor-not-allowed` |
-| 快捷键帽（`.sg-kbd`） | 12 / mono / 高 20 / 圆角 xs 4 / `surface-2` 底 |
+| 快捷键帽（内联 `<kbd>`） | 12 / mono / 圆角 xs 4 / `surface-muted` 底（`ShortcutHelp` / `SearchInput` 内联；原全局 `.sg-kbd` 死样式 Item 143 已删除） |
 
 **具体实现登记（修 R31 P1-2）**：`.sg-settings-input` 桌面 **14**（原 12）+ 聚焦 2px 环（原仅边框变色）+ 手机 16 生效；共享 `SearchInput` 输入字号 **14**（原 12，`text-label` → `text-body`）；`QuickAddShell` 内联输入**整体删除**（§26.1），其焦点环缺口随之关闭。
 
@@ -1437,7 +1437,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | 组件 | Anatomy | 状态 | 尺寸 | 禁止 |
 | --- | --- | --- | --- | --- |
 | segmented（`.sg-segment`） | 容器 `surface-3` + 滑块 | selected = `surface-2` 抬升 + `ink`；hover `surface-3` | 视觉 32 / 热区 40；14/500（手机紧凑 32 视觉） | 选中用 accent 实底；分段超 4 项 |
-| tabs（`UI_TABS` / `UnderlineTabBar`） | 标签项 + 计数徽标 | selected = `surface-2` + `ink`；overflow → 横向滚动 + 左右渐隐（修 P2-4） | 高 32（页签 36）；14/500 | 视图标签被裁成「审计-」（P2-4） |
+| tabs（`UI_TABS` / `UnderlineTabBar`） | 标签项 + 计数徽标 | selected = `surface-2` + `ink`；overflow → 横向滚动 + 左右渐隐 +「更多」下拉（`data-dataview-tabs-fade`；修 P2-4） | 高 32（页签 36）；14/500；视图标签最小宽 **64**（不裁单字） | 视图标签被裁成「审计-」（P2-4） |
 | pill-toggle（视图/筛选切换） | 文本 / 图标 + 文本 | 同 tabs 三态 | 高 32（小 28）；左右 12；14/500 | 主 CTA 用 pill |
 
 ### 22.13 Card / Menu / Dialog / Sheet / Toast / Tooltip
@@ -1446,7 +1446,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | --- | --- | --- | --- |
 | `card`（列表卡 / 视图卡） | 头部（标题 + 操作）+ 正文 + 底部 meta | `surface-1` + 1px `hairline` + 圆角 lg 12 + 内边距 12 | 装饰性投影；嵌套 card 超过 2 层 |
 | 对象总览卡 | meta 行 + 标题 + 摘要（§26.3） | 单卡高 **≤88**（目标 76）；内边距 12；1px `hairline`；hover `hairline-strong` + `surface-2` | 单卡 108 高三行松排版（P2-5） |
-| `menu-panel` / popover | 分组 + 项（可选 icon + 快捷键帽） | `surface-3` + 1px `hairline` + lg 12 + p-6；项高 32；项文字 14/400–500；定位 clamp 到内容区（不压导航轨，修 P2-4） | 压住侧栏 rail；项高 28 以下 |
+| `menu-panel` / popover | 分组 + 项（可选 icon + 快捷键帽） | `surface-3` + 1px `hairline` + lg 12 + p-6；项高 32；项文字 14/400–500；定位 clamp 到内容区（左边界 `minLeft ≥ 内容区左缘/侧栏右缘 + 8`，Item 143 `clampPopoverLeft`；不压导航轨，修 P2-4） | 压住侧栏 rail；项高 28 以下；弹层高 >80vh 不内滚 |
 | `dialog` | 头部（标题 16/600 + 关闭）+ 正文 14 + 底部操作 | `surface-1` + `hairline` + xl 16 + 内边距 16；`--sg-shadow-popover`；Esc 关闭 + 焦点陷阱 | 头部标题用 14/18；无关闭按钮 |
 | `sheet`（手机底部） | 顶栏 44（关闭 40×40 命中）+ 内容滚动区 + 底部操作 | 顶部圆角 xl 16；`--sg-shadow-sheet`；顶栏图标命中 ≥40（修 P1-3） | 顶栏按钮 36 高（P1-3）；Sheet 打开时底部 FAB 仍可见（P1-6） |
 | `toast` | 文案 + 可选操作 | `surface-1` + `hairline` + lg 12；说明 12/17；底部居中 / 右下 16 边距 | Toast 承载主要操作；文案换成 14 |
@@ -2451,14 +2451,14 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | Token | 值 |
 | --- | --- |
 | 工具行高 / 工具控件高 | **40** / 28（搜索 32） |
-| 视图标签高 | 36（热区 40）；最大宽 160 |
+| 视图标签高 | 36（热区 40）；最小宽 **64** / 最大宽 160；溢出横向滚动 + 左右渐隐 +「更多」菜单（Item 143） |
 | 表格 | 表头 34 / 行 36（compact 32 / 32）；单元格 12×6 |
 | 分组行 | 32；标题 12/600；计数 12/400 tabular |
 | 看板列 | 宽 280–320；gap 12；列头 32；卡片 padding 12；批次 60 |
 | 画廊 | 2/3/4 列（按视口）；封面 16:9 圆角 8；padding 12 |
 | 列表行 | 40 / 56（compact 32 / 48） |
 | 时间线 | 条目 44；日期列 96–168；刻度日/周/月 |
-| 字段配置 / 排序 / 筛选弹层 | 宽 300；高 ≤ 80vh 内滚；项高 32 |
+| 字段配置 / 排序 / 筛选弹层 | 宽 300；高 ≤ 80vh 内滚（字段配置 `max-h 80vh` + 列表 `min-h-0 flex-1` 内滚，Item 143）；项高 32 |
 | 列宽范围 | 56–480（双击自适应） |
 
 ### 30.7 侧栏 / 日历 / 移动端（v3.0 新增或复核）
@@ -2476,7 +2476,9 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | `--sg-mobile-tabbar-h` | 2.5625rem + safe-area |
 | `--sg-mobile-fab-size` | **56**（right 16，bottom = tabbar + 16；浮层打开隐藏） |
 | 设置开关 | 轨道 44×26；滑块 22；行高 44 |
-| 设置按钮 | 桌面 min-h **28**；手机 min-h **40** |
+| 设置按钮 | 桌面小 **28** / 实心主操作 **34**（设置页所有按钮 ∈ {28, 32, 34}，高级面板一并用桌面断点归一，Item 143）；手机 min-h **40** |
+| 设置页桌面节奏 | 区块间距 **20**（`--sg-space-5`）· 分组/卡片 gap **12**（`--sg-settings-group-gap` / `--sg-settings-card-gap`）· 卡片内边距 12；手机断点既有紧凑值（6）留阶段 7 |
+| 设置页桌面输入 | 所有文本类输入 / 下拉 / 文本域 **14/24 · min-h 34** + 聚焦 2px accent 50% 环（`.sg-settings-input` 与高级面板输入统一，Item 143） |
 
 ### 30.8 颜色 / 表面 / hairline / 焦点环（§8 / §9 不变，仅登记）
 
@@ -2533,7 +2535,8 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 - CDP 实测脚本（沿用 `scripts/verify-item*.mjs` 模式）：`verify-item132-fontscale.mjs`（§21.6 六档全站扫描）、`verify-item132-detail-panel.mjs`（§23 字段行 76/32 + 520 两列 + 拖拽持久化）、`verify-item132-dataview.mjs`（§24 六视图无 raw 值 + 四类拖拽 + 指示线）、`verify-item132-calendar.mjs`（§25 复用 item128 几何 + 右键/键盘）、`verify-item132-home.mjs`（§26.2 P0-4）、`verify-item132-sidebar.mjs`（§27 垂直位不变）、`verify-item132-mobile.mjs`（§28 P0-3/P1-3/P1-6）。
 - 每个阶段产出验收报告 `docs/design/ui-item<NNN>-acceptance.md` + 截图目录 `docs/design/ui-item<NNN>-shots/`。
 - **整改状态（Item 140）**：P0-2（右侧栏统一，含 9 类抽屉 / label 76 / 行 32 / 两列 520 / 字段拖拽持久化）与 P1-5（<1280 覆盖层，1024×640 表头可读）已关闭；证据见 `docs/design/ui-item140-acceptance.md` 与 `scripts/verify-item140-cdp.mjs`。
-- **整改状态（Item 142 · 阶段 6A）**：**P0-4**（记录页重构 4 块 + 布局铁律，四视口实测）、**P2-1**（侧栏 hover 覆盖层不透明 surface-1 + 垂直位不变 + SidebarFlyout）、**P2-5**（对象总览单卡 ≤88 / 首屏 ≥8 / 3-2-1 列）与 **P2-7 桌面部分**（记录页推荐 chips 换行不裁）已关闭；证据见 `docs/design/ui-item142-acceptance.md`、`docs/design/ui-item142-shots/` 与 `scripts/verify-item142-cdp.mjs`（独立端口 + 隔离 `SHIGUANG_DATA_DIR`）。移动端专属项（设置页 P0-3 / P1-3 / P1-6 / P2-7 手机）留给阶段 6B/7。
+- **整改状态（Item 142 · 阶段 6A）**：**P0-4**（记录页重构 4 块 + 布局铁律，四视口实测）、**P2-1**（侧栏 hover 覆盖层不透明 surface-1 + 垂直位不变 + SidebarFlyout）、**P2-5**（对象总览单卡 ≤88 / 首屏 ≥8 / 3-2-1 列）与 **P2-7 桌面部分**（记录页推荐 chips 换行不裁）已关闭；证据见 `docs/design/ui-item142-acceptance.md`、`docs/design/ui-item142-shots/` 与 `scripts/verify-item142-cdp.mjs`（独立端口 + 隔离 `SHIGUANG_DATA_DIR`）。移动端专属项（设置页 P0-3 / P1-3 / P1-6 / P2-7 手机）留给阶段 7。
+- **整改状态（Item 143 · 阶段 6B）**：P1-1（`dark:text-slate-950` 全站清零 + `uiItem123` 全仓扫描）、P2-2（桌面设置所有按钮 ∈ {28,34} + 输入 14/34 + 聚焦环 + 留白收口）、P2-4（视图标签渐隐横滚 + min-width 64 + 新增/字段面板左边界 clamp `minLeft` + 80vh 内滚）、P2-3（`.sg-kbd` / 旧涟漪光扫死样式删除 + 陈旧注释校准）已关闭；证据见 `docs/design/ui-item143-acceptance.md`、`docs/design/ui-item143-shots/` 与 `scripts/verify-item143-cdp.mjs`。
 
 ---
 
@@ -2568,6 +2571,8 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 25 | 六视图 / 右侧栏字段拖拽 / 记录页 / 侧栏交互无规范 | 已收进 §21–§28（本章 1–21 条） | `[N]` | 见 `docs/design/architecture-v3.md` |
 | 26 | 规范版本号 v2.1 | **v3.0**；§1–§20 保留 v2.1 编号与内容（数值除本表条目外不变）；AGENTS.md 必读表与回归断言仍引用 v2.1，待实现阶段与 `uiItem123/uiItem117` 断言一并升级 | `[N]` | `AGENTS.md`（后续 worker，本任务仅改 docs/） |
 
+
+> **Item 143 阶段 6B 落库进度**（设置页桌面收口 + 样式/token 收口 + P1-1/P2-2/P2-3/P2-4）：`SettingsView` / `src/features/settings/*` 桌面节奏（区块 20 / group 12 / card 12）、所有设置按钮 {28,34}（实心主操作 34/14/500）、所有设置文本输入 14/34 + 2px 环（桌面断点归一，不动手机既有规则）；`AppFlowyViewControls` 2 处 `dark:text-slate-950` 清零并扩全仓扫描（`uiItem123`）；`DataViewTabs` 溢出左右渐隐 + 激活标签滚入 + 标签 min-width 64 + 面板 80vh 内滚；`DataViewToolbar` / `DataViewTabs` 面板左缘 `clampPopoverLeft`（`minLeft` + 单元测试）；`DataViewFieldConfig` `max-h 80vh` + 列表内滚；`index.css` 删除死样式 `.sg-kbd`、旧 `sg-wake-ripple/sg-water-ring/sg-wake-sweep` 及旧金色注释；`design.md` §2.1 / §22 / §30 / §31.4 / §32 同步。
 
 > **Item 133 阶段 1 落库进度**（基础组件与 token，共享层）：§32 第 1 / 3 / 4 / 5 / 7 / 20 / 23 / 24 条已落代码（`v3Tokens.ts` / `fieldDisplay.ts` / `fieldOrder.ts` / `viewConfig.ts` / `viewConfigMigration.ts` / `DragHandle` / `DropIndicator` / `useDataViewDrag` / `DetailPanelFieldList` / `detailPanelWidth 520` / `index.css` token 纠正 / `uiV3Tokens.test.ts` / `uiItem133.test.ts`）；§32 第 7 条 `DetailPanelFieldList` 已暴露并接入 `ObjectWorkspace` 抽屉属性分组（字段拖拽顺序持久化 + 恢复默认），task / idea / media 抽屉接入与 <1280 覆盖层留阶段 4；§32 第 24 条 P2-6 深色 CTA hover 已拍板改为 `#4c57c4`（白字 6.06:1）。
 

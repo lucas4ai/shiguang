@@ -268,7 +268,7 @@ export function AppFlowyFilterBuilder({
               onClick={() => onChange({ ...view, combinator: mode })}
               className={`px-1.5 py-1 text-label transition-colors ${
                 view.combinator === mode
-                  ? 'bg-accent-solid text-white dark:text-slate-950'
+                  ? 'bg-accent-solid text-white'
                   : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
               }`}
             >
@@ -476,7 +476,7 @@ export function AppFlowyViewSettingsPanel({
                 onClick={() => onChange({ cardSize: size })}
                 className={`h-7 flex-1 rounded text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                   settings.cardSize === size
-                    ? 'bg-accent-solid text-white dark:text-slate-950'
+                    ? 'bg-accent-solid text-white'
                     : 'text-ink-secondary hover:bg-surface-muted hover:text-ink'
                 }`}
               >

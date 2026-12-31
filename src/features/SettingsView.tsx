@@ -393,7 +393,7 @@ export function SettingsView({
 
       {/* ============================ 组零：外观 ============================ */}
       <section className="sg-settings-group" data-settings-group="appearance">
-        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
+        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-2">
           <h3 className="text-section font-semibold tracking-normal text-ink">外观</h3>
         </div>
         <section className="rounded-lg border border-line bg-surface sg-settings-card" data-settings-theme>
@@ -417,7 +417,7 @@ export function SettingsView({
 
       {/* ============================ 组一：数据 ============================ */}
       <section className="sg-settings-group" data-settings-group="data">
-        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
+        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-2">
           <h3 className="text-section font-semibold tracking-normal text-ink">数据</h3>
         </div>
 
@@ -480,7 +480,7 @@ export function SettingsView({
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               回收站
-              <span className="rounded bg-surface-muted px-1.5 py-px tabular-nums text-ink-muted">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded bg-surface-muted px-1.5 tabular-nums text-ink-muted">
                 {deletedObjects.length}
               </span>
             </button>
@@ -503,14 +503,14 @@ export function SettingsView({
                     setConfirmReset(false);
                     setFeedback('已重置为初始示例数据。');
                   }}
-                  className="sg-settings-btn inline-flex items-center rounded bg-red-600 text-white font-medium hover:bg-red-700"
+                  className="sg-settings-btn inline-flex items-center rounded-md bg-red-600 text-label font-medium text-white hover:bg-red-700"
                 >
                   确认重置
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="sg-settings-btn inline-flex items-center rounded text-ink-muted hover:text-ink"
+                  className="sg-settings-btn inline-flex items-center rounded-md text-label font-medium text-ink-muted hover:text-ink"
                 >
                   取消
                 </button>
@@ -536,7 +536,7 @@ export function SettingsView({
           </div>
 
           <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-meta sm:grid-cols-2" role="status" aria-live="polite">
-            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
               <dt className="text-ink-muted">连接</dt>
               <dd className="font-medium tabular-nums text-ink">
                 {repoHealthError
@@ -548,7 +548,7 @@ export function SettingsView({
                     : '已连接'}
               </dd>
             </div>
-            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
               <dt className="text-ink-muted">索引一致性</dt>
               <dd className="font-medium tabular-nums text-ink">
                 {repoHealth?.derived_consistent === undefined
@@ -558,7 +558,7 @@ export function SettingsView({
                     : '漂移待自愈'}
               </dd>
             </div>
-            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
               <dt className="text-ink-muted">自愈</dt>
               <dd className="font-medium tabular-nums text-ink">
                 {repoHealth?.drift_repaired_count === undefined
@@ -569,7 +569,7 @@ export function SettingsView({
                   : ''}
               </dd>
             </div>
-            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
               <dt className="text-ink-muted">重建</dt>
               <dd className="font-medium tabular-nums text-ink">
                 {repoHealth?.rebuilding === undefined
@@ -591,11 +591,11 @@ export function SettingsView({
               诊断信息
             </summary>
             <dl className="mt-1.5 grid grid-cols-1 gap-x-6 gap-y-2 text-meta sm:grid-cols-2">
-              <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+              <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
                 <dt className="text-ink-muted">Blob</dt>
                 <dd className="font-medium tabular-nums text-ink">{blobStoreLabel}</dd>
               </div>
-              <div className="flex items-baseline justify-between gap-3 border-b border-line pb-1.5">
+              <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
                 <dt className="shrink-0 text-ink-muted">数据目录</dt>
                 <dd
                   className="max-w-[60%] truncate font-mono text-meta text-ink"
@@ -644,7 +644,7 @@ export function SettingsView({
 
       {/* ============================ 组二：自动化 ============================ */}
       <section className="sg-settings-group" data-settings-group="automation">
-        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-1.5">
+        <div className="flex items-baseline justify-between gap-2 border-b border-line pb-2">
           <h3 className="text-section font-semibold tracking-normal text-ink">自动化</h3>
         </div>
 
@@ -666,7 +666,7 @@ export function SettingsView({
       {/* ============================ 高级（折叠） ============================ */}
       <section className="sg-settings-group" data-settings-group="advanced">
         <details className="group" data-settings-advanced>
-          <summary className="flex cursor-pointer select-none items-center justify-between gap-2 border-b border-line pb-1.5 marker:content-none">
+          <summary className="flex cursor-pointer select-none items-center justify-between gap-2 border-b border-line pb-2 marker:content-none">
             <span className="flex items-center gap-1.5 text-title font-semibold tracking-normal text-ink">
               <ChevronRight
                 className="h-3.5 w-3.5 text-ink-muted transition-transform group-open:rotate-90"

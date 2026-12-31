@@ -1,0 +1,1315 @@
+{
+  "baseUrl": "http://127.0.0.1:3927",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-item143-data-FOhUwT",
+  "checks": {
+    "settingsButtonsAllInSet": true,
+    "settingsPrimary34": true,
+    "settingsInput14Ring": true,
+    "settingsInputsNormalized14": true,
+    "settingsSpacing": true,
+    "darkSlateZero": true,
+    "darkPrimaryWhite": true,
+    "deadStylesRemoved": true,
+    "viewTabsScrollable": true,
+    "viewTabsNoSingleCharClip": true,
+    "viewTabsFadeVisible": true,
+    "viewTabsMoreMenuReachable": true,
+    "createPanelClamped": true,
+    "createPanelHeight80vh": true,
+    "fieldPanelClamped": true,
+    "fieldConfig80vh": true,
+    "fieldConfigShortScrollable": true
+  },
+  "settings": {
+    "defaultButtons": {
+      "found": true,
+      "count": 50,
+      "heights": [
+        28,
+        34
+      ],
+      "bad": [],
+      "primarySample": {
+        "h": 34,
+        "w": 114,
+        "text": "导出 JSON",
+        "fontSize": "14px",
+        "primary": true,
+        "group": "main"
+      },
+      "inputs": [
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 37,
+          "cls": "mt-1 w-full rounded-md border border-lin"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field w-40"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field text"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field font"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field font"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field font"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field max-"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 42,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 42,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "rounded-md border border-line bg-surface"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "rounded-md border border-line bg-surface"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 38,
+          "cls": "rounded-md border border-line bg-surface"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "rounded-md border border-line bg-surface"
+        }
+      ]
+    },
+    "layout": {
+      "found": true,
+      "rootGap": "20px",
+      "groupGaps": [
+        "12px"
+      ],
+      "cardGaps": [
+        "12px"
+      ],
+      "cardPads": [
+        "12px"
+      ],
+      "vars": {
+        "groupGap": "12px",
+        "cardGap": "12px",
+        "btnMinH": "28px"
+      },
+      "input": {
+        "fontSize": "14px",
+        "lineHeight": "24px",
+        "h": 34,
+        "minHeight": "34px",
+        "probeInfo": {
+          "active": true,
+          "boxShadow": "color(srgb 0.247059 0.290196 0.721569 / 0.5) 0px 0px 0px 2px",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "outline": "none"
+        }
+      }
+    },
+    "expand": {
+      "adv": true,
+      "groups": 5
+    },
+    "advancedButtons": {
+      "found": true,
+      "count": 50,
+      "heights": [
+        28,
+        34
+      ],
+      "bad": [],
+      "primarySample": {
+        "h": 34,
+        "w": 114,
+        "text": "导出 JSON",
+        "fontSize": "14px",
+        "primary": true,
+        "group": "main"
+      },
+      "inputs": [
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 37,
+          "cls": "mt-1 w-full rounded-md border border-lin"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field w-40"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field text"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field font"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field font"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field font"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "w-44 rounded border border-line bg-surfa"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 34,
+          "cls": "w-full sm:w-56 rounded-md border border-"
+        },
+        {
+          "tag": "TEXTAREA",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 62,
+          "cls": "w-full resize-y rounded-md border border"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 34,
+          "cls": "sg-settings-input sg-settings-field max-"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 42,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 42,
+          "cls": "w-full rounded-md border border-line bg-"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "rounded-md border border-line bg-surface"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "rounded-md border border-line bg-surface"
+        },
+        {
+          "tag": "SELECT",
+          "fontSize": "14px",
+          "lineHeight": "normal",
+          "h": 38,
+          "cls": "rounded-md border border-line bg-surface"
+        },
+        {
+          "tag": "INPUT",
+          "fontSize": "14px",
+          "lineHeight": "24px",
+          "h": 38,
+          "cls": "rounded-md border border-line bg-surface"
+        }
+      ]
+    },
+    "darkPrimary": {
+      "found": true,
+      "color": "rgb(255, 255, 255)",
+      "background": "rgb(94, 106, 210)",
+      "height": 34,
+      "fontSize": "14px"
+    }
+  },
+  "views": {
+    "created": [
+      {
+        "name": "验收视图1",
+        "ok": true,
+        "tabs": 7
+      },
+      {
+        "name": "验收视图2",
+        "ok": true,
+        "tabs": 8
+      },
+      {
+        "name": "验收视图3",
+        "ok": true,
+        "tabs": 9
+      },
+      {
+        "name": "验收视图4",
+        "ok": true,
+        "tabs": 10
+      },
+      {
+        "name": "验收视图5",
+        "ok": true,
+        "tabs": 11
+      },
+      {
+        "name": "验收视图6",
+        "ok": true,
+        "tabs": 12
+      },
+      {
+        "name": "验收视图7",
+        "ok": true,
+        "tabs": 13
+      }
+    ],
+    "tabs": {
+      "found": true,
+      "sidebarRight": 64,
+      "count": 13,
+      "scrollWidth": 1434,
+      "clientWidth": 778,
+      "scrollLeft": 642,
+      "overflowX": "auto",
+      "scrollable": true,
+      "minTabWidth": 64,
+      "minVisibleTextLen": 2,
+      "clippedNames": [],
+      "fadeLeft": true,
+      "fadeRight": true,
+      "tabs": [
+        {
+          "name": "表格",
+          "w": 64,
+          "left": -546,
+          "right": -482,
+          "visible": false,
+          "title": "表格",
+          "textClipped": false,
+          "textLen": 2
+        },
+        {
+          "name": "看板",
+          "w": 64,
+          "left": -456,
+          "right": -392,
+          "visible": false,
+          "title": "看板",
+          "textClipped": false,
+          "textLen": 2
+        },
+        {
+          "name": "画廊",
+          "w": 64,
+          "left": -366,
+          "right": -302,
+          "visible": false,
+          "title": "画廊",
+          "textClipped": false,
+          "textLen": 2
+        },
+        {
+          "name": "列表",
+          "w": 64,
+          "left": -276,
+          "right": -212,
+          "visible": false,
+          "title": "列表",
+          "textClipped": false,
+          "textLen": 2
+        },
+        {
+          "name": "动态",
+          "w": 64,
+          "left": -186,
+          "right": -122,
+          "visible": false,
+          "title": "动态",
+          "textClipped": false,
+          "textLen": 2
+        },
+        {
+          "name": "时间线",
+          "w": 78,
+          "left": -96,
+          "right": -18,
+          "visible": false,
+          "title": "时间线",
+          "textClipped": false,
+          "textLen": 3
+        },
+        {
+          "name": "验收视图1",
+          "w": 98,
+          "left": 8,
+          "right": 106,
+          "visible": true,
+          "title": "验收视图1",
+          "textClipped": false,
+          "textLen": 5
+        },
+        {
+          "name": "验收视图2",
+          "w": 101,
+          "left": 132,
+          "right": 232,
+          "visible": true,
+          "title": "验收视图2",
+          "textClipped": false,
+          "textLen": 5
+        },
+        {
+          "name": "验收视图3",
+          "w": 101,
+          "left": 258,
+          "right": 359,
+          "visible": true,
+          "title": "验收视图3",
+          "textClipped": false,
+          "textLen": 5
+        },
+        {
+          "name": "验收视图4",
+          "w": 101,
+          "left": 385,
+          "right": 486,
+          "visible": true,
+          "title": "验收视图4",
+          "textClipped": false,
+          "textLen": 5
+        },
+        {
+          "name": "验收视图5",
+          "w": 100,
+          "left": 512,
+          "right": 613,
+          "visible": true,
+          "title": "验收视图5",
+          "textClipped": false,
+          "textLen": 5
+        },
+        {
+          "name": "验收视图6",
+          "w": 101,
+          "left": 639,
+          "right": 740,
+          "visible": true,
+          "title": "验收视图6",
+          "textClipped": false,
+          "textLen": 5
+        },
+        {
+          "name": "验收视图7",
+          "w": 100,
+          "left": 766,
+          "right": 866,
+          "visible": true,
+          "title": "验收视图7",
+          "textClipped": false,
+          "textLen": 5
+        }
+      ]
+    },
+    "moreMenu": {
+      "found": true,
+      "itemCount": 13,
+      "tabCount": 13,
+      "menuLeft": 800,
+      "menuRight": 992,
+      "pick": "验收视图7当前",
+      "activeAfter": "验收视图7"
+    },
+    "createPanel": {
+      "found": true,
+      "left": 692,
+      "right": 992,
+      "top": 101,
+      "width": 300,
+      "height": 470,
+      "viewportH": 640,
+      "maxHeightPct": 73,
+      "sidebarRight": 64,
+      "overflowY": "auto",
+      "scrollHeight": 468,
+      "clientHeight": 468,
+      "innerScrollable": null,
+      "innerClientHeight": null,
+      "innerScrollHeight": null
+    },
+    "fieldPanel": true,
+    "fieldPanelNormal": {
+      "found": true,
+      "left": 692,
+      "right": 992,
+      "top": 179,
+      "width": 300,
+      "height": 404,
+      "viewportH": 640,
+      "maxHeightPct": 63,
+      "sidebarRight": 64,
+      "overflowY": "auto",
+      "scrollHeight": 392,
+      "clientHeight": 392,
+      "innerScrollable": false,
+      "innerClientHeight": 300,
+      "innerScrollHeight": 300
+    },
+    "fieldConfigInnerNormal": {
+      "rootMaxHeight": "512px",
+      "rootHeight": 392,
+      "listClientHeight": 300,
+      "listScrollHeight": 300,
+      "listOverflowY": "auto",
+      "rows": 9
+    },
+    "fieldPanelShort": {
+      "found": true,
+      "left": 692,
+      "right": 992,
+      "top": 179,
+      "width": 300,
+      "height": 288,
+      "viewportH": 360,
+      "maxHeightPct": 80,
+      "sidebarRight": 64,
+      "overflowY": "auto",
+      "scrollHeight": 288,
+      "clientHeight": 276,
+      "innerScrollable": true,
+      "innerClientHeight": 196,
+      "innerScrollHeight": 300
+    },
+    "fieldConfigInnerShort": {
+      "rootHeight": 288,
+      "rootMaxHeight": "288px",
+      "listClientHeight": 196,
+      "listScrollHeight": 300,
+      "listScrollable": true,
+      "listOverflowY": "auto"
+    }
+  },
+  "deadStyles": {
+    "sgKbd": false,
+    "leadingKbd": false,
+    "oldRipple": false,
+    "staleMarkdownComment": false,
+    "spacingComment": true
+  },
+  "shots": [
+    {
+      "name": "pc-1440-light-settings",
+      "note": "PC 浅色 · 设置页桌面（按钮 28/34 · 输入 14/34 + 焦点环 · 节奏 20/12）"
+    },
+    {
+      "name": "pc-1440-light-settings-advanced",
+      "note": "PC 浅色 · 设置页高级区（按钮/输入统一到 28·34 / 14·34）"
+    },
+    {
+      "name": "pc-1440-dark-settings",
+      "note": "PC 深色 · 设置页（主操作白字 34/14）"
+    },
+    {
+      "name": "pc-1024x640-view-tabs",
+      "note": "PC 1024×640 · 多视图标签条（横滚 + 渐隐 + 最小宽 64）"
+    },
+    {
+      "name": "pc-1024x640-create-panel",
+      "note": "PC 1024×640 · 新增视图面板（左缘 clamp 内容区 · 80vh 内滚）"
+    },
+    {
+      "name": "pc-1024x640-field-config",
+      "note": "PC 1024×640 · 字段配置面板（左缘 clamp · max-h 80vh）"
+    },
+    {
+      "name": "pc-1024x360-field-config-scroll",
+      "note": "PC 1024×360 · 字段配置面板（矮视口 ≤80vh + 列表内滚）"
+    }
+  ],
+  "consoleErrors": [],
+  "darkSlateOffenders": [],
+  "summary": {
+    "settingsButtonHeights": [
+      28,
+      34
+    ],
+    "settingsButtonCount": 50,
+    "settingsBadButtons": [],
+    "darkSlateOffenders": [],
+    "tabCount": 13,
+    "minTabWidth": 64,
+    "scrollWidth": 1434,
+    "clientWidth": 778,
+    "createPanelLeft": 692,
+    "sidebarRight": 64,
+    "createPanelHeight": 470,
+    "fieldPanelHeight": 404,
+    "fieldPanelShortHeight": 288,
+    "fieldListShort": {
+      "rootHeight": 288,
+      "rootMaxHeight": "288px",
+      "listClientHeight": 196,
+      "listScrollHeight": 300,
+      "listScrollable": true,
+      "listOverflowY": "auto"
+    }
+  }
+}

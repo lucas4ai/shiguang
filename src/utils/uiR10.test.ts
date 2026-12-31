@@ -47,7 +47,9 @@ test('R10: 共享弹层基座 — portal 到 body + fixed 定位 + 滚动/resize
 
   // 定位内核：翻转 / 钳制 / 视口约束
   assert.match(position, /panel\.height > spaceBelow && spaceAbove > spaceBelow/);
-  assert.match(position, /clamp\(left,\s*pad,/, '横向钳制在视口内');
+  // Item 143：横向钳制抽成 clampPopoverLeft（新增 minLeft 左边界约束），仍保证视口内钳制。
+  assert.match(position, /export function clampPopoverLeft\(/, '横向钳制在视口内（clampPopoverLeft 纯函数）');
+  assert.match(position, /left = clampPopoverLeft\(\{/, 'computePopoverPosition 左缘走 clampPopoverLeft');
   assert.match(position, /constrained/, '空间不足时限制高度并内部滚动');
   assert.match(position, /offscreen/, '锚点滚出视口时隐藏弹层');
 });

@@ -103,6 +103,8 @@ export interface PopoverProps {
   minWidth?: number;
   /** 显式最大高度上限 px。 */
   maxHeight?: number;
+  /** 左边界下限 px（Item 143 · P2-4）：不压左侧导航轨 / 内容区左缘。 */
+  minLeft?: number;
   /** 关闭时保持挂载（`hidden`）：保留内部输入状态（如筛选面板的搜索框）。 */
   keepMounted?: boolean;
   /** 是否点外关闭；默认 true。 */
@@ -147,6 +149,7 @@ export function Popover({
   matchWidth = false,
   minWidth,
   maxHeight,
+  minLeft,
   dock,
   dockWidth = 320,
   keepMounted = false,
@@ -213,6 +216,7 @@ export function Popover({
       matchWidth,
       minWidth,
       maxHeight,
+      minLeft,
     });
     if (first.width !== undefined && Math.abs(panelEl.offsetWidth - first.width) > 0.5) {
       panelEl.style.width = `${first.width}px`;
@@ -230,6 +234,7 @@ export function Popover({
       matchWidth,
       minWidth,
       maxHeight,
+      minLeft,
     });
     setPosition((prev) => (prev && samePosition(prev, next) ? prev : next));
   }, [
@@ -242,6 +247,7 @@ export function Popover({
     matchWidth,
     minWidth,
     maxHeight,
+    minLeft,
     docked,
   ]);
 

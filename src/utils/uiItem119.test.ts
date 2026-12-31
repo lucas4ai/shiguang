@@ -226,7 +226,9 @@ test('119-E: 辅助字段语义（design.md §5）— Count 11/500 · Error 12/4
   assert.match(TABLE_TEXT.header, /text-label font-semibold/);
   // Tooltip / Keyboard Hint 11/400
   assert.match(UI_TOOLTIP.content, /text-meta text-ink-secondary/);
-  assert.match(css, /\.sg-kbd\s*\{[\s\S]*?font-size:\s*var\(--sg-text-tag\);/);
+  // Item 143（R31 P2-3）：全局 `.sg-kbd` 死样式（tsx 0 引用）已删除；快捷键帽由内联 `<kbd>` 承接。
+  assert.ok(!/\.sg-kbd\s*\{/.test(css), '死样式 .sg-kbd 已删除（R31 P2-3）');
+  assert.match(read('src/components/shared/ShortcutHelp.tsx'), /<kbd className="[^"]*font-mono[^"]*text-meta[^"]*text-ink-muted"/);
   // Description 12/400（字段描述走 label 档，不再 11）
   assert.match(read('src/components/SchemaPayloadForm.tsx'), /<p className="text-label text-ink-muted">\{field\.description\}<\/p>/);
   // Empty State 13（标题 13/500 + 说明 13/400）

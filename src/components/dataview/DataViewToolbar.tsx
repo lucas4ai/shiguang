@@ -5,7 +5,7 @@
  * 搜索 / 筛选（计数）/ 排序（级数）/ 分组 / 字段配置 / 密度（table·list）/ 卡片尺寸（gallery·board）。
  * 弹层宽 300、右缘对齐内容区（不压导航轨）、Esc/点击外部关闭；`toolbarExtras` 渲染为次行固定快捷条。
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Filter, Hash, Rows3, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import type { ViewConfig } from '../../utils/viewConfig';
@@ -16,6 +16,7 @@ import { DataViewSortPanel } from './DataViewSortPanel';
 import { DataViewFieldConfig } from './DataViewFieldConfig';
 import type { ObjectViewSchema } from './types';
 import type { ViewConfigPatch } from './useDataViewPrefs';
+import { clampPopoverLeft } from '../shared/popoverPosition';
 
 type PanelKind = 'filter' | 'sort' | 'fields' | null;
 
@@ -53,6 +54,9 @@ export function DataViewToolbar<T extends ShiguangObject>({
 }: DataViewToolbarProps<T>) {
   const [panel, setPanel] = useState<PanelKind>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window === 'undefined' ? 0 : window.innerWidth
+  );
 
   // 切换视图 / 视图类型变化时关闭面板
   useEffect(() => {
@@ -79,6 +83,32 @@ export function DataViewToolbar<T extends ShiguangObject>({
       window.removeEventListener('mousedown', onDown);
     };
   }, [panel]);
+
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  /**
+   * 弹层左边界 clamp 到内容区（Item 143 · R31 P2-4）：贴内容区右缘优先，宽度不足时回退到
+   * 内容区左缘（toolbar-wrap 左缘），不压左侧导航轨；高度上限 80vh 内滚由样式承接。
+   */
+  const panelStyle = (panelWidth: number): CSSProperties => {
+    const rect = rootRef.current?.getBoundingClientRect();
+    const vw = viewportWidth || (typeof window === 'undefined' ? 0 : window.innerWidth);
+    if (!rect || vw <= 0) return { right: 0 };
+    const minLeft = rect.left;
+    const width = Math.min(panelWidth, Math.max(160, vw - minLeft - 8));
+    const left = clampPopoverLeft({
+      left: rect.right - width,
+      panelWidth: width,
+      viewportWidth: vw,
+      viewportPadding: 8,
+      minLeft,
+    });
+    return { left: Math.max(0, Math.round(left - rect.left)), right: 'auto', width };
+  };
 
   const groupable = groupableFieldsOf(schema);
   const isBoard = view.type === 'board';
@@ -279,7 +309,8 @@ export function DataViewToolbar<T extends ShiguangObject>({
       {panel ? (
         <div
           data-dataview-panel={panel}
-          className="absolute right-0 top-full z-30 mt-1 max-w-[calc(100vw-48px)] overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--sg-shadow-popover)]"
+          style={panelStyle(300)}
+          className="absolute top-full z-30 mt-1 max-h-[80vh] max-w-[calc(100vw-16px)] overflow-y-auto rounded-lg border border-line bg-surface shadow-[var(--sg-shadow-popover)]"
         >
           {panel === 'filter' ? (
             <DataViewFilterPanel schema={schema} rows={rows} view={view} onViewChange={onViewChange} />

@@ -150,6 +150,23 @@ test('123-B: Linear 配色 — 深色原值 + 浅色 inverse 派生 + AA 校准�
   // 旧棕金 accent + 中性暖灰退出
   assert.ok(!/#96681f|#e7b45d|#b9812f|#f7f7f5|#f1f1ef|#ecece8/i.test(css), '旧棕金 accent / 暖灰画布应已退出 index.css');
   assert.ok(!/dark:text-slate-950/.test(read('src/App.tsx')), '深色 CTA 不再用暗字覆盖（on-primary 白字）');
+  // Item 143（R31 P1-1）：全仓扫描（src/** 测试文件除外）`dark:text-slate-950` 为 0。
+  const offenders: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      const rel = path.posix.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(rel);
+        continue;
+      }
+      if (/\.test\.(ts|tsx)$/.test(entry.name)) continue;
+      if (!/\.(ts|tsx|css)$/.test(entry.name)) continue;
+      const text = read(rel);
+      if (/dark:text-slate-950/.test(text)) offenders.push(rel);
+    }
+  };
+  walk('src');
+  assert.deepEqual(offenders, [], `全仓 dark:text-slate-950 残留（测试文件除外）：${offenders.join(', ')}`);
   // TS 镜像同源
   assert.deepEqual(DESIGN_SURFACE_LADDER.dark, {
     canvas: '#010102',

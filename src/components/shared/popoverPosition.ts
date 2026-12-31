@@ -50,6 +50,12 @@ export interface PopoverPositionInput {
   minWidth?: number;
   /** 调用方显式限制的最大高度 px。 */
   maxHeight?: number;
+  /**
+   * 左边界下限 px（Item 143 · R31 P2-4）：弹层左缘不得越过内容区左缘
+   * （如侧栏右缘 + 8 / 内容列左缘），避免 popover 压到左侧导航轨。
+   * 与 `viewportPadding` 取较大值。
+   */
+  minLeft?: number;
 }
 
 export interface PopoverPosition {
@@ -85,6 +91,29 @@ export function isAnchorOffscreen(anchor: PopoverRect, viewport: PopoverSize): b
     anchor.right <= 0 ||
     anchor.left >= viewport.width
   );
+}
+
+export interface PopoverLeftClampInput {
+  /** 期望的弹层左缘（视口坐标）。 */
+  left: number;
+  panelWidth: number;
+  viewportWidth: number;
+  /** 与视口边缘的最小留白 px，默认 8。 */
+  viewportPadding?: number;
+  /** 左边界下限（内容区左缘 / 侧栏右缘 + 8），与 viewportPadding 取较大值。 */
+  minLeft?: number;
+}
+
+/**
+ * 弹层左缘钳制（纯函数 · Item 143 / R31 P2-4）：
+ * 左边界 = max(viewportPadding, minLeft)，右边界 = viewportWidth - pad - panelWidth；
+ * 可用宽度不足时优先保证左边界（不压导航轨 / 不越出左侧内容区）。
+ */
+export function clampPopoverLeft(input: PopoverLeftClampInput): number {
+  const pad = input.viewportPadding ?? 8;
+  const minLeft = Math.max(pad, input.minLeft ?? pad);
+  const maxLeft = Math.max(minLeft, input.viewportWidth - pad - input.panelWidth);
+  return roundPx(clamp(input.left, minLeft, maxLeft));
 }
 
 export function computePopoverPosition(input: PopoverPositionInput): PopoverPosition {
@@ -130,7 +159,13 @@ export function computePopoverPosition(input: PopoverPositionInput): PopoverPosi
   if (align === 'end') left = anchor.right - panelWidth;
   else if (align === 'center') left = anchor.left + anchor.width / 2 - panelWidth / 2;
   else left = anchor.left;
-  left = clamp(left, pad, Math.max(pad, viewport.width - pad - panelWidth));
+  left = clampPopoverLeft({
+    left,
+    panelWidth,
+    viewportWidth: viewport.width,
+    viewportPadding: pad,
+    minLeft: input.minLeft,
+  });
 
   return {
     top: roundPx(top),

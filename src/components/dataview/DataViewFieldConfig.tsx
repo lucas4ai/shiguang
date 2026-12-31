@@ -170,7 +170,7 @@ export function DataViewFieldConfig<T extends ShiguangObject>({
   })();
 
   return (
-    <div data-dataview-field-config className="flex w-[300px] flex-col">
+    <div data-dataview-field-config className="flex max-h-[80vh] w-[300px] flex-col">
       <header className="flex items-center justify-between border-b border-line px-3 py-2">
         <span className="text-body font-medium text-ink">字段配置</span>
         <button
@@ -183,7 +183,7 @@ export function DataViewFieldConfig<T extends ShiguangObject>({
           恢复默认
         </button>
       </header>
-      <div ref={listRef} className="relative max-h-[60vh] overflow-y-auto p-1.5">
+      <div ref={listRef} data-dataview-field-list className="relative min-h-0 flex-1 overflow-y-auto p-1.5">
         {fields.map((def) => {
           const isTitle = def.key === titleKey;
           const visible = isTitle || !resolved.hidden.has(def.key);
