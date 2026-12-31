@@ -13,6 +13,8 @@ import {
   DESIGN_FONT_MONO_STACK,
   DESIGN_FONT_SIZES,
   DESIGN_FONT_WEIGHTS,
+  DESIGN_LINE_HEIGHTS,
+  DESIGN_LINE_HEIGHT_EXCEPTIONS,
   DESIGN_SPACING,
   DESIGN_SPACING_LAYOUT,
   DESIGN_RADII,
@@ -33,6 +35,9 @@ export const DESIGN_PRIMITIVES = {
   fontMonoStack: DESIGN_FONT_MONO_STACK,
   fontSizes: DESIGN_FONT_SIZES,
   fontWeights: DESIGN_FONT_WEIGHTS,
+  /** design.md v3.0 §21.1.1 行高唯一映射（字号 → 默认行高 px）+ 例外登记表。 */
+  lineHeights: DESIGN_LINE_HEIGHTS,
+  lineHeightExceptions: DESIGN_LINE_HEIGHT_EXCEPTIONS,
   spacing: DESIGN_SPACING,
   spacingLayout: DESIGN_SPACING_LAYOUT,
   radii: DESIGN_RADII,
@@ -81,7 +86,10 @@ export const FOCUS_RING = {
  * 严格 6 档：11 / 12 / 14 / 16 / 18 / 20；正文基准 14/24（1.7）；
  * meta 12/17 · label 12/17 · body/ui/reading 14/24 · title/brand/strong/section 16/24 ·
  * display 18/24 · hero 20/28；tag 胶囊 / 数字徽标 / 头像首字并入 11（原 10 / 9 装饰档已删除）。
- * 全站含手机同一套阶梯（唯一例外：手机输入控件 ≥16px 防 iOS 缩放）。
+ * Item 150（§21.1.1 行高唯一映射）：行高取值只允许 `DESIGN_LINE_HEIGHTS` 默认值 + 例外登记表
+ * `DESIGN_LINE_HEIGHT_EXCEPTIONS`（日历家族 / Markdown 家族 / `.sg-tag__mark`）；tag = 11/14；
+ * kbd 走 12/17（已无 `.sg-kbd` 死样式）；表头 12/17（不再写 1.4 近似值）；
+ * 全站含手机同一套阶梯（唯一例外：手机输入控件 16/24 防 iOS 缩放；禁止断点覆盖字号/行高）。
  */
 export const DESIGN_TYPE_SCALE = {
   ...TYPE_SCALE,
@@ -89,8 +97,8 @@ export const DESIGN_TYPE_SCALE = {
   detailTitle: 'text-display font-semibold tracking-normal',
   /** Page title: 20/28（hero 档，列表 / 后台大页主标题）。 */
   pageTitle: 'text-hero font-semibold tracking-normal',
-  /** Section / group label inside a page: 16/24 medium。 */
-  sectionTitle: 'text-section font-medium text-ink',
+  /** Section / group label inside a page: 16/24 semibold（§21.3.1 区块 / 弹层 / 侧栏标题 16/600）。 */
+  sectionTitle: 'text-section font-semibold text-ink',
   /** Dense default copy (table cells / rows): 14/24 · 1.7（design.md v3.0 §21）。 */
   body: 'text-body text-ink-secondary',
   /** Long-form reading copy (note / clip / idea body): 14/24（与 body 同档）。 */
@@ -99,11 +107,11 @@ export const DESIGN_TYPE_SCALE = {
   meta: 'text-meta text-ink-muted',
   /** Table header / description / error·warning / breadcrumb / filter label / code: 12/17。 */
   label: 'text-label text-ink-muted',
-  /** Inline chip / tag text: 11（tag 胶囊 .sg-tag 11/500）。 */
+  /** Inline chip / tag text: 12/17（chip 走 meta 档；标签胶囊 `.sg-tag` 走 --text-tag 11/14/500）。 */
   chip: 'text-meta',
   /** Status dot label: 12/17 medium。 */
   status: 'text-meta font-medium',
-  /** AI / 多模态输入区正文（design.md v3.0 §21.3）：14/24（手机输入平台例外 16px 由 CSS 兜底）。 */
+  /** AI / 多模态输入区正文（design.md v3.0 §21.3）：14/24（手机输入平台例外 16/24 由 CSS 断点白名单兜底）。 */
   composerInput: 'text-body',
   /** Bottom scope composer submit button: 12/17。 */
   composerButton: 'text-label',
@@ -163,9 +171,9 @@ export const OBJECT_SPACING = {
 } as const;
 
 /**
- * design.md §4 表格排版语义（Item 119 / Item 123 / v3.0 §4 终值）：
- * 表头 12/600/1.4 左右 12 高 34 · 行高 36 · 主信息 14/500 · 普通字段 14/400 ·
- * 日期/计数/数值/重复规则 14/400 tabular-nums · 徽标 12/500 · 标签 11/500 胶囊 · 行内操作 12/500。
+ * design.md §4 表格排版语义（Item 119 / Item 123 / v3.0 §4 终值 · Item 150 行高校准）：
+ * 表头 12/600/**17**（§21.1.1 唯一行高）左右 12 高 34 · 行高 36 · 主信息 14/500 · 普通字段 14/400 ·
+ * 日期/计数/数值/重复规则 14/400 tabular-nums · 徽标 12/500 · 标签 11/14/500 胶囊 · 行内操作 12/500。
  * 表格单元格字号/字重/行高只由本表 + `columnCellToneOf` 决定，
  * 列 render 不再自写 `text-title` / `text-strong` / `leading-*` 覆盖。
  */
@@ -249,7 +257,9 @@ export const DENSITY = {
 
 /**
  * 全站统一尺寸规范（docs/design/design.md v1.1 · Item 117；唯一来源，与 `src/index.css` :root token
- * 一一对应；全站含手机同一套字号阶梯 —— 手机只保留输入控件 ≥16px 平台例外与既有触控热区降档）。
+ * 一一对应；全站含手机同一套字号阶梯 —— 手机只保留**输入控件 16/24** 平台例外与既有触控热区降档；
+ * Item 150：行高唯一映射见 `DESIGN_LINE_HEIGHTS` / `DESIGN_LINE_HEIGHT_EXCEPTIONS`（§21.1.1），
+ * 禁止 `@media` / `@container` 覆盖字号或行高（唯一例外 = 手机输入控件 16/24）。
  */
 export const UNIFIED_SIZE_TOKENS = {
   fontStack: DESIGN_FONT_STACK,
@@ -283,6 +293,9 @@ export const UNIFIED_SIZE_TOKENS = {
     display: { desktop: [18, 24], mobile: [18, 24] },
     hero: { desktop: [20, 28], mobile: [20, 28] },
   },
+  /** §21.1.1 行高唯一映射（字号 → 默认行高 px）+ 例外登记表。 */
+  lineHeights: DESIGN_LINE_HEIGHTS,
+  lineHeightExceptions: DESIGN_LINE_HEIGHT_EXCEPTIONS,
   control: {
     desktop: { regular: 32, compact: 28, touchMin: 40 },
     mobile: { regular: 36, compact: 32, touchMin: 40 },

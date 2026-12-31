@@ -72,7 +72,7 @@ test('89v4-3（Item 117 校准）: 手机断点不再覆盖字号阶梯（全站
   assert.ok(typ.body.mobile[1] / typ.body.mobile[0] >= 1.6);
   assert.ok(typ.title.mobile[1] / typ.title.mobile[0] >= 1.4);
   assert.match(css, /input:not\(\[type='checkbox'\]\)[\s\S]{0,260}font-size:\s*var\(--sg-text-strong\)/);
-  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*11px;/, '标签胶囊 11/500 锁定不回归');
+  assert.match(css, /\.sg-tag\s*\{[\s\S]*?font-size:\s*var\(--text-tag\);/, '标签胶囊 11/14/500 锁定不回归（§21.1.1 硬规则 4）');
 });
 
 test('89v4-4（Item 117 校准）: 桌面阶梯按 design.md v1.1 落库 / 详情面板与抽屉宽度 token 保持', () => {

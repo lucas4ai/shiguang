@@ -61,7 +61,8 @@ test('143-B: 设置页桌面收口 — 按钮 {28,34} / 输入 14·34 + 2px 环 
   assert.match(css, /--sg-settings-btn-min-h:\s*28px;/);
   assert.match(css, /\.sg-settings-btn\s*\{[\s\S]*?min-height:\s*var\(--sg-settings-btn-min-h\);/);
   assert.match(css, /@media \(min-width: 768px\) \{\s*\[data-settings-root\] button\s*\{\s*box-sizing:\s*border-box;\s*height:\s*var\(--control-height-sm\);\s*min-height:\s*var\(--control-height-sm\);/);
-  assert.match(css, /\[data-settings-root\] button\.bg-accent-solid\s*\{[\s\S]*?height:\s*var\(--control-height-lg\);[\s\S]*?font-size:\s*var\(--sg-text-body\);/);
+  assert.match(css, /@media \(min-width: 768px\) \{[\s\S]*?\[data-settings-root\] button\.bg-accent-solid\s*\{[\s\S]*?height:\s*var\(--control-height-lg\);/);
+  assert.match(css, /\[data-settings-root\] button\.bg-accent-solid\s*\{\s*font-size:\s*var\(--sg-text-body\);\s*line-height:\s*var\(--sg-leading-body\);/, '主 CTA 14/24（Item 150：排版不分断点，原 min-width 断点声明上提为全局基础）');
   // 输入 14/34 + 聚焦 2px 环（.sg-settings-input 既有 + 设置页文本输入归一）
   assert.match(css, /\.sg-settings-input\s*\{[\s\S]*?min-height:\s*var\(--control-height-lg\);[\s\S]*?font-size:\s*var\(--sg-text-body\);[\s\S]*?line-height:\s*var\(--sg-leading-body\);/);
   assert.match(css, /\.sg-settings-input:focus\s*\{[\s\S]*?box-shadow:\s*var\(--sg-shadow-focus\);/);

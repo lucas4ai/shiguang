@@ -39,7 +39,7 @@ const todoSchemaSrc = read('src/features/todo/todoSchema.ts');
 const notes = read('src/features/note/NotesView.tsx');
 const noteSchemaSrc = read('src/features/note/noteSchema.ts');
 
-test('119-A: 表格规范（design.md §4，Item 123 紧凑档）— 表头 36/12/12·600·1.4/ink-muted；行 40；单元格三档语义；tag 11/500 胶囊', () => {
+test('119-A: 表格规范（design.md §4，Item 123 紧凑档 / Item 150 行高）— 表头 34/12/600·12/17/ink-muted；行 36；单元格三档语义；tag 11/14/500 胶囊', () => {
   // token 唯一来源（Item 123：38/13/46 → 36/12/40 + 单元格垂直 8）
   // Item 123 终版（Owner 二次收紧：36/12/40/8 → 34/12/36/6）
   assert.deepEqual(DESIGN_TABLE_METRICS, { headerHeight: 34, headerPx: 12, rowHeight: 36, cellPy: 6 });
@@ -48,7 +48,7 @@ test('119-A: 表格规范（design.md §4，Item 123 紧凑档）— 表头 36/1
   assert.match(css, /--table-row-height:\s*36px;/);
   assert.ok(UNIFIED_SIZE_TOKENS.table.rowHeight <= 38, '行高紧凑档 ≤38');
   // 表头单元格 CSS（与 Markdown 表格一致）
-  assert.match(css, /\.sg-table-head-cell\s*\{[\s\S]*?height:\s*var\(--table-header-height\);[\s\S]*?padding-inline:\s*var\(--table-header-px\);[\s\S]*?font-size:\s*var\(--fs-12\);[\s\S]*?line-height:\s*1\.4;[\s\S]*?font-weight:\s*var\(--weight-semibold\);[\s\S]*?letter-spacing:\s*0;[\s\S]*?color:\s*var\(--sg-ink-muted\);/);
+  assert.match(css, /\.sg-table-head-cell\s*\{[\s\S]*?height:\s*var\(--table-header-height\);[\s\S]*?padding-inline:\s*var\(--table-header-px\);[\s\S]*?font-size:\s*var\(--fs-12\);[\s\S]*?line-height:\s*var\(--sg-leading-label\);[\s\S]*?font-weight:\s*var\(--weight-semibold\);[\s\S]*?letter-spacing:\s*0;[\s\S]*?color:\s*var\(--sg-ink-muted\);/);
   assert.match(css, /\.sg-table-row\s*\{[\s\S]*?height:\s*var\(--table-row-height\);/);
   // ObjectTable 接线：表头 / 行 / 单元格
   assert.equal(OBJECT_SPACING.tableHeadY, 'h-[var(--table-header-height)]');
@@ -77,8 +77,8 @@ test('119-A: 表格规范（design.md §4，Item 123 紧凑档）— 表头 36/1
   // 紧凑表格图标 14px（排序指示）
   assert.match(objectTable, /ArrowUp className="h-3\.5 w-3\.5"/);
   assert.match(objectTable, /ChevronsUpDown className="h-3\.5 w-3\.5/);
-  // tag 胶囊 11/500 圆角 999
-  assert.match(css, /\.sg-tag\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?font-size:\s*11px;[\s\S]*?font-weight:\s*500;/);
+  // tag 胶囊 11/14/500 圆角 999（--text-tag，§21.1.1 硬规则 4）
+  assert.match(css, /\.sg-tag\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?font-size:\s*var\(--text-tag\);[\s\S]*?font-weight:\s*500;/);
   // 各对象视图日期 / 计数 / 重复规则列掉到 14/400（text-body + tabular-nums），不再用 12px / 11px
   // Item 134：待办表格由 DataView 渲染（字段值统一走 fieldDisplay → DataViewFieldCells）
   assert.match(dataViewFieldCells, /text-body tabular-nums text-ink-secondary/);
@@ -174,8 +174,9 @@ test('119-C: 控件尺寸（design.md §7）— 28 / 32 / 34 走 token；13/500 
   assert.match(css, /\.sg-checkbox::after\s*\{[\s\S]*?inset:\s*-8px;/);
   assert.match(read('src/components/shared/ObjectCheckbox.tsx'), /sg-checkbox inline-flex h-5 w-5/);
   assert.match(read('src/components/shared/ListTools.tsx'), /SlidersHorizontal className="h-4 w-4"/);
-  // 手机紧凑分段：保留 32 视觉 / 40 热区，但 Tab 字号回 13/500（design.md §7）
-  assert.match(css, /\.sg-segment \.sg-segment__item\s*\{[\s\S]*?height:\s*32px;[\s\S]*?min-height:\s*32px;[\s\S]*?min-width:\s*40px;[\s\S]*?font-size:\s*var\(--sg-text-body\);[\s\S]*?line-height:\s*var\(--sg-leading-body\);/);
+  // 手机紧凑分段：保留 32 视觉 / 40 热区；Tab 文案 14/24 由组件 text-body 全站同档（§21.5 #4 禁断点覆盖字号/行高）
+  assert.match(css, /\.sg-segment \.sg-segment__item\s*\{[\s\S]*?height:\s*32px;[\s\S]*?min-height:\s*32px;[\s\S]*?min-width:\s*40px;/);
+  assert.ok(!/\.sg-segment \.sg-segment__item\s*\{[^}]*font-size:/.test(css), '断点不得覆盖 .sg-segment__item 字号（§21.5 #4）');
 });
 
 test('119-D: 页面标题层级（design.md §3/§6）— 内容页 18/600 · 后台列表大页 20/600 · 弹窗/区块 16/600 · 卡片 14/21', () => {

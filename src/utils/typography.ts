@@ -34,6 +34,42 @@ export const DESIGN_FONT_SIZES = {
 /** design.md v1.1 §2.2 字重：400 正文 / 500 强调与控件 / 600 标题与表头（700 仅品牌字标保留）。 */
 export const DESIGN_FONT_WEIGHTS = { regular: 400, medium: 500, semibold: 600 } as const;
 
+/**
+ * design.md v3.0 §21.1.1 行高唯一映射表（Item 146 / 150 强制）：字号 → 默认行高（px）。
+ * 11→14 · 12→17 · 14→24 · 16→24 · 18→24 · 20→28（与 `src/index.css @theme --text-*--line-height`
+ * 及 `:root --sg-leading-*` 三向同源；未登记行高值即违规，例外见下表）。
+ */
+export const DESIGN_LINE_HEIGHTS = { 11: 14, 12: 17, 14: 24, 16: 24, 18: 24, 20: 28 } as const;
+
+/**
+ * design.md v3.0 §21.1.1 行高例外登记表（**仅登记项合法**，逐项写确切值；除此之外一律违规）。
+ * family 用于校验例外只允许落在对应家族（CSS 扫描断言见 `src/utils/typographyCss.test.ts`）：
+ *   calendar = 日历例外（§21.1.1 E1 / §10.10 E）；markdown = 内容页 Markdown（§21.4）；
+ *   tagMark = `.sg-tag__mark` 装饰标记。
+ * doc-title / 表头 / kbd 均已收敛到默认档，不属例外；`.sg-large-title--compact` 16/24 与
+ * 手机输入控件 16/24 是默认档 16/24，无需登记。
+ */
+export const DESIGN_LINE_HEIGHT_EXCEPTIONS = [
+  { size: 11, leading: 11, family: 'tagMark', note: '.sg-tag__mark 装饰标记（line-height: 1）' },
+  { size: 12, leading: 16.8, family: 'calendar', note: '日历 weekday / group-title（1.4）' },
+  { size: 12, leading: 16.8, family: 'markdown', note: 'Markdown h5/h6（1.4，待去 uppercase）' },
+  { size: 12, leading: 16.2, family: 'calendar', note: '日历 lunar / week-block meta（1.35）' },
+  { size: 12, leading: 13.2, family: 'calendar', note: '日历 dayoff（1.1）' },
+  { size: 12, leading: 17.4, family: 'calendar', note: '日历 panel-meta（1.45）' },
+  { size: 12, leading: 18, family: 'calendar', note: '日历 entry-meta（1.5）' },
+  { size: 12, leading: 18, family: 'markdown', note: 'Markdown 行内 code / figcaption·meta（1.5）' },
+  { size: 12, leading: 19.2, family: 'markdown', note: 'Markdown pre code（1.6）' },
+  { size: 14, leading: 23.8, family: 'markdown', note: 'Markdown p/ul/ol/blockquote/table（1.7）' },
+  { size: 14, leading: 21, family: 'markdown', note: 'Markdown h3（1.5）' },
+  { size: 14, leading: 21, family: 'calendar', note: '日历 entry-title / empty（1.5）' },
+  { size: 14, leading: 21.7, family: 'markdown', note: 'Markdown h4（1.55）' },
+  { size: 16, leading: 22.4, family: 'markdown', note: 'Markdown h1（1.4）' },
+  { size: 16, leading: 22.4, family: 'calendar', note: '日历 panel-title（1.4）' },
+  { size: 16, leading: 23.2, family: 'markdown', note: 'Markdown h2（1.45）' },
+  { size: 16, leading: 21.6, family: 'calendar', note: '日历 page-title（1.35）' },
+  { size: 18, leading: 21.6, family: 'calendar', note: '日历日期数字（1.2，唯一 18 例外）' },
+] as const;
+
 /** design.md v1.1 §7 间距步进（4px 基准）：4 / 8 / 12 / 16 / 20 / 24 / 32。 */
 export const DESIGN_SPACING = [4, 8, 12, 16, 20, 24, 32] as const;
 
@@ -119,17 +155,20 @@ export const DESIGN_CONTROL_HEIGHTS = { sm: 28, md: 32, lg: 34 } as const;
 /** design.md §4 表格尺寸（Item 123 终版）：表头高 34 / 左右内边距 12 / 行高 36 / 单元格垂直 6。 */
 export const DESIGN_TABLE_METRICS = { headerHeight: 34, headerPx: 12, rowHeight: 36, cellPy: 6 } as const;
 
-/** design.md v2.1 §6 Markdown 渲染阶梯（Item 123 · 6 档收敛）：doc-title 18 → h1 16 → h2 16 → h3 14 → h4 14，正文 14/1.7。 */
+/** design.md v2.1 §6 / §21.4 Markdown 渲染阶梯（Item 123 收口 · Item 150 行高按 §21.1.1 校准）：
+ * doc-title 18/24 → h1 16/22.4 → h2 16/23.2 → h3 14/21 → h4 14/21.7，正文 14/23.8（1.7）；
+ * `leadingPx` 为 §21.1.1 登记表的绝对行高（px），`leading` 为对应比值（仅展示）。
+ * doc-title 原 1.35（24.3）未登记于 §21.1.1（fs-18 唯一例外是日历 18/21.6），已收敛为 18/24。 */
 export const DESIGN_MARKDOWN_SCALE = {
-  docTitle: { size: 18, leading: 1.35, weight: 600, marginBottom: 16 },
-  h1: { size: 16, leading: 1.4, weight: 600, margin: '24px 0 10px' },
-  h2: { size: 16, leading: 1.45, weight: 600, margin: '20px 0 8px' },
-  h3: { size: 14, leading: 1.5, weight: 600, margin: '16px 0 6px' },
-  h4: { size: 14, leading: 1.55, weight: 600, margin: '14px 0 4px' },
-  body: { size: 14, leading: 1.7, weight: 400, marginBottom: 10 },
-  inlineCode: { size: 12, leading: 1.5, weight: 400 },
-  preCode: { size: 12, leading: 1.6, weight: 400 },
-  caption: { size: 12, leading: 1.5, weight: 400 },
+  docTitle: { size: 18, leading: 24 / 18, leadingPx: 24, weight: 600, marginBottom: 16 },
+  h1: { size: 16, leading: 1.4, leadingPx: 22.4, weight: 600, margin: '24px 0 10px' },
+  h2: { size: 16, leading: 1.45, leadingPx: 23.2, weight: 600, margin: '20px 0 8px' },
+  h3: { size: 14, leading: 1.5, leadingPx: 21, weight: 600, margin: '16px 0 6px' },
+  h4: { size: 14, leading: 1.55, leadingPx: 21.7, weight: 600, margin: '14px 0 4px' },
+  body: { size: 14, leading: 1.7, leadingPx: 23.8, weight: 400, marginBottom: 10 },
+  inlineCode: { size: 12, leading: 1.5, leadingPx: 18, weight: 400 },
+  preCode: { size: 12, leading: 1.6, leadingPx: 19.2, weight: 400 },
+  caption: { size: 12, leading: 1.5, leadingPx: 18, weight: 400 },
 } as const;
 
 export const TYPE_SCALE = {
@@ -145,10 +184,12 @@ export const TYPE_SCALE = {
   quickAddButton: 'text-label',
   /** Group / board-column header: 16/24（section 档）medium. */
   groupHeader: 'text-section font-medium tracking-normal text-ink',
-  /** Card / row title: 16/24（title 档）medium. */
+  /** Card / row title: 16/24（title 档）medium。
+   * Item 150 备注：§21.3.1 同角色唯一档位已将「卡片 / 列表 / 看板 / 画廊标题」定为 14/500/24 ——
+   * 本 token 的 16→14 收敛属阶段 2 组件线 G（ObjectCard / *ListRow / TodoRow 等逐文件核对），
+   * 线 C（CSS/token）不改值以免组件无迁就降档。 */
   cardTitle: 'text-title font-medium tracking-normal',
-  /** Row meta (dates / priority / subtask counters): 12/17（meta 档 · tabular-nums）. */
-  rowMeta: 'text-meta',
+  /** Row meta (dates / priority / subtask counters): 12/17（meta 档 · tabular-nums）. */  rowMeta: 'text-meta',
   /** Note / content page main title (doc title): 18/24（display 档）semibold. */
   docTitle: 'text-display font-semibold tracking-normal',
   /** Brand wordmark: 16/24（brand 档 = 16 档别名），唯一保留 700 字重处. */

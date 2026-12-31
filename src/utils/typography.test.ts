@@ -75,27 +75,27 @@ test('R13+: 输入框 / 内容 / 历史 / 设置 / 元数据 全部走语义字�
   }
 });
 
-test('R13+: Markdown 内容源码编辑器与笔记正文源码同档（等宽 + 13/1.7 阅读正文档，不用 11px 元信息档）', () => {
+test('R13+: Markdown 内容源码编辑器与笔记正文源码同档（等宽 + 14/24 阅读正文档，不用 11/12px 元信息档）', () => {
   const field = fs.readFileSync(path.join(root, 'src/components/SchemaFieldEditor.tsx'), 'utf8');
-  assert.match(field, /const markdownInputClass =[\s\S]*?font-mono text-reading/, 'markdown 字段用 reading 档（13/22）');
-  assert.ok(!/field\.kind === 'markdown' \? 'font-mono text-meta'/.test(field), 'markdown 内容不得回退 11px 元信息档');
+  assert.match(field, /const markdownInputClass =[\s\S]*?font-mono text-reading/, 'markdown 字段用 reading 档（14/24）');
+  assert.ok(!/field\.kind === 'markdown' \? 'font-mono text-meta'/.test(field), 'markdown 内容不得回退 12px 元信息档');
   assert.match(field, /field\.kind === 'markdown'\s*\? markdownInputClass/, 'markdown textarea 走 markdownInputClass');
   const body = fs.readFileSync(path.join(root, 'src/features/NoteBodyPanel.tsx'), 'utf8');
   assert.match(body, /font-mono text-reading/, '笔记源码编辑器保持同档');
 });
 
-test('Item 105: 新建对象弹窗 / 表单字段输入统一 body 13/22 档（不再另起大号档）', () => {
+test('Item 105: 新建对象弹窗 / 表单字段输入统一 body 14/24 档（不再另起大号档）', () => {
   const modal = fs.readFileSync(path.join(root, 'src/features/ObjectFormModal.tsx'), 'utf8');
   assert.match(
     modal,
     /data-object-form-ai-input[\s\S]{0,220}text-body text-ink/,
-    'AI 指令输入与表单同一档（body 13/22）'
+    'AI 指令输入与表单同一档（body 14/24）'
   );
   assert.match(
     modal,
     /placeholder="例如：工作[\s\S]{0,180}text-body text-ink/,
-    '标签输入与表单同一档（body 13/22）'
+    '标签输入与表单同一档（body 14/24）'
   );
   const schema = fs.readFileSync(path.join(root, 'src/components/SchemaFieldEditor.tsx'), 'utf8');
-  assert.match(schema, /const inputClass =[\s\S]{0,80}text-body text-ink/, '表单字段输入 body 13/22');
+  assert.match(schema, /const inputClass =[\s\S]{0,80}text-body text-ink/, '表单字段输入 body 14/24');
 });
