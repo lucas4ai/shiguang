@@ -1,0 +1,871 @@
+{
+  "baseUrl": "http://127.0.0.1:4195",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-item135-data-DHg0Le",
+  "checks": {
+    "migrationV2Written": true,
+    "migrationLegacyViewKept": true,
+    "migrationTableOrderKept": true,
+    "migrationTableHidden": true,
+    "migrationBoardCollapsed": true,
+    "migrationLegacyTabVisible": true,
+    "cleanSixBuiltins": true,
+    "noteCardAlias": true,
+    "taskSixViewsOk": true,
+    "ideaSixViewsOk": true,
+    "noteSixViewsOk": true,
+    "rawValuesZero": true,
+    "ideaGraphAliasAndLoaded": true,
+    "ideaGraphCanvas": true,
+    "noteMarkdownRead": true,
+    "noteNoRowSelection": true,
+    "noteBoardReadOnly": true,
+    "colReorderIndicator": true,
+    "colReorderChanged": true,
+    "colReorderPersisted": true,
+    "colResizeIndicator": true,
+    "colResizeChanged": true,
+    "colResizeDblClick": true,
+    "colResizePersisted": true,
+    "rowReorderIndicator": true,
+    "rowReorderChanged": true,
+    "rowReorderPersisted": true,
+    "taskBoardCrossIndicator": true,
+    "taskBoardCrossMoved": true,
+    "taskBoardCrossPersisted": true,
+    "ideaBoardCrossIndicator": true,
+    "ideaBoardCrossMoved": true,
+    "ideaBoardCrossPersisted": true,
+    "taskQuickFilters": true,
+    "taskQuickFilterApply": true,
+    "filterPanel": true,
+    "sortPanel": true,
+    "fieldConfigDerivedHidden": true,
+    "densityCompact": true,
+    "viewCrud": true,
+    "viewPersisted": true,
+    "builtinUndeletable": true,
+    "noInlineQuickAdd": true,
+    "createBtnPresent": true,
+    "composerDocked": true,
+    "singleScrollArea": true,
+    "fixedChrome": true,
+    "fontScaleSixTiers": true,
+    "mobileTaskCards": true,
+    "mobileIdeaGraphFallback": true,
+    "mobileNoteCards": true,
+    "screenshots": true
+  },
+  "migration": {
+    "v2Written": true,
+    "viewIds": [
+      "table",
+      "board",
+      "gallery",
+      "list",
+      "feed",
+      "timeline",
+      "af_legacy_task"
+    ],
+    "legacyViewKept": true,
+    "tableOrder": [
+      "title",
+      "status",
+      "permission_scope",
+      "artifacts",
+      "logs",
+      "content",
+      "updated_at",
+      "created_at",
+      "summary",
+      "tags"
+    ],
+    "tableHidden": [
+      "logs"
+    ],
+    "boardCollapsed": [
+      "completed"
+    ],
+    "legacyTabVisible": true,
+    "noteCardAlias": {
+      "viewId": "gallery",
+      "type": "gallery",
+      "galleryCards": 4
+    },
+    "cleanViews": {
+      "urn:shiguang:object:task:1": [
+        "table",
+        "board",
+        "gallery",
+        "list",
+        "feed",
+        "timeline"
+      ],
+      "urn:shiguang:object:idea:1": [
+        "table",
+        "board",
+        "gallery",
+        "list",
+        "feed",
+        "timeline"
+      ],
+      "urn:shiguang:object:note:1": [
+        "table",
+        "board",
+        "gallery",
+        "list",
+        "feed",
+        "timeline",
+        "af_mybqazj7_1vqqou"
+      ]
+    }
+  },
+  "objects": {
+    "noteRead": {
+      "markdownVisible": true,
+      "hasHeading": true,
+      "len": 57
+    },
+    "noteBoard": {
+      "hint": "当前看板只读（该对象没有可写的状态字段）",
+      "cols": 4,
+      "handles": 0
+    },
+    "noteViews": {
+      "table": {
+        "viewId": "table",
+        "type": "table",
+        "bodyTextLen": 474,
+        "rows": 4,
+        "tableVisible": 1,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "board": {
+        "viewId": "board",
+        "type": "board",
+        "bodyTextLen": 355,
+        "rows": 4,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 4,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "gallery": {
+        "viewId": "gallery",
+        "type": "gallery",
+        "bodyTextLen": 342,
+        "rows": 4,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 4,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "list": {
+        "viewId": "list",
+        "type": "list",
+        "bodyTextLen": 304,
+        "rows": 4,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 4,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "feed": {
+        "viewId": "feed",
+        "type": "feed",
+        "bodyTextLen": 131,
+        "rows": 4,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 4,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "timeline": {
+        "viewId": "timeline",
+        "type": "timeline",
+        "bodyTextLen": 94,
+        "rows": 4,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 4,
+        "empty": 0,
+        "rawMatches": []
+      }
+    },
+    "ideaGraph": {
+      "viewId": "graph",
+      "extra": "graph",
+      "graphView": true,
+      "graphEmpty": false,
+      "canvas": true
+    },
+    "ideaViews": {
+      "table": {
+        "viewId": "table",
+        "type": "table",
+        "bodyTextLen": 506,
+        "rows": 5,
+        "tableVisible": 1,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "board": {
+        "viewId": "board",
+        "type": "board",
+        "bodyTextLen": 416,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 4,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "gallery": {
+        "viewId": "gallery",
+        "type": "gallery",
+        "bodyTextLen": 375,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 5,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "list": {
+        "viewId": "list",
+        "type": "list",
+        "bodyTextLen": 338,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 5,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "feed": {
+        "viewId": "feed",
+        "type": "feed",
+        "bodyTextLen": 343,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 5,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "timeline": {
+        "viewId": "timeline",
+        "type": "timeline",
+        "bodyTextLen": 143,
+        "rows": 5,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 5,
+        "empty": 0,
+        "rawMatches": []
+      }
+    },
+    "taskViews": {
+      "table": {
+        "viewId": "table",
+        "type": "table",
+        "bodyTextLen": 548,
+        "rows": 6,
+        "tableVisible": 1,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "board": {
+        "viewId": "board",
+        "type": "board",
+        "bodyTextLen": 368,
+        "rows": 6,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 5,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "gallery": {
+        "viewId": "gallery",
+        "type": "gallery",
+        "bodyTextLen": 398,
+        "rows": 6,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 6,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "list": {
+        "viewId": "list",
+        "type": "list",
+        "bodyTextLen": 179,
+        "rows": 6,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 6,
+        "feedItems": 0,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "feed": {
+        "viewId": "feed",
+        "type": "feed",
+        "bodyTextLen": 221,
+        "rows": 6,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 6,
+        "timelineItems": 0,
+        "empty": 0,
+        "rawMatches": []
+      },
+      "timeline": {
+        "viewId": "timeline",
+        "type": "timeline",
+        "bodyTextLen": 148,
+        "rows": 6,
+        "tableVisible": 0,
+        "cardsVisible": 0,
+        "boardCols": 0,
+        "galleryCards": 0,
+        "listRows": 0,
+        "feedItems": 0,
+        "timelineItems": 6,
+        "empty": 0,
+        "rawMatches": []
+      }
+    },
+    "noteTable": {
+      "hasTable": true,
+      "checkboxCount": 0,
+      "selectionBar": 0,
+      "colSelect": 0
+    }
+  },
+  "drag": {
+    "rowReorder": {
+      "before": [
+        "v135_idea_spark",
+        "v135_idea_growing",
+        "v135_idea_ready",
+        "v135_idea_archived",
+        "i112_idea"
+      ],
+      "after": [
+        "v135_idea_growing",
+        "v135_idea_spark",
+        "v135_idea_ready",
+        "v135_idea_archived",
+        "i112_idea"
+      ],
+      "afterReload": [
+        "v135_idea_growing",
+        "v135_idea_spark",
+        "v135_idea_ready",
+        "v135_idea_archived",
+        "i112_idea"
+      ],
+      "indicator": {
+        "present": true,
+        "w": 1312,
+        "h": 2,
+        "bg": "rgb(94, 106, 210)"
+      }
+    },
+    "ideaBoardCrossColumn": {
+      "cols": [
+        "spark",
+        "growing",
+        "ready",
+        "archived"
+      ],
+      "indicator": {
+        "target": "growing",
+        "line": true,
+        "overlay": true
+      },
+      "statusAfter": "growing",
+      "moved": true,
+      "persisted": true
+    },
+    "columnReorder": {
+      "before": [
+        "title",
+        "status",
+        "permission_scope",
+        "artifacts",
+        "logs",
+        "content",
+        "updated_at"
+      ],
+      "after": [
+        "title",
+        "permission_scope",
+        "status",
+        "artifacts",
+        "logs",
+        "content",
+        "updated_at"
+      ],
+      "afterReload": [
+        "title",
+        "permission_scope",
+        "status",
+        "artifacts",
+        "logs",
+        "content",
+        "updated_at"
+      ],
+      "indicator": {
+        "present": true,
+        "w": 2,
+        "h": 46,
+        "bg": "rgb(94, 106, 210)"
+      }
+    },
+    "columnResize": {
+      "before": 112,
+      "afterDrag": 183,
+      "afterDblClick": 104,
+      "afterReload": 104,
+      "indicator": {
+        "present": true,
+        "tooltip": "183px"
+      }
+    },
+    "taskBoardCrossColumn": {
+      "cols": [
+        "queued",
+        "awaiting_approval",
+        "running",
+        "completed",
+        "failed"
+      ],
+      "indicator": {
+        "target": "running",
+        "line": true,
+        "overlay": true
+      },
+      "statusAfter": "running",
+      "moved": true,
+      "persisted": true
+    }
+  },
+  "panels": {
+    "quickFilters": {
+      "present": true,
+      "chips": [
+        {
+          "value": "all",
+          "text": "全部6"
+        },
+        {
+          "value": "queued",
+          "text": "排队中0"
+        },
+        {
+          "value": "awaiting_approval",
+          "text": "待授权1"
+        },
+        {
+          "value": "running",
+          "text": "执行中2"
+        },
+        {
+          "value": "completed",
+          "text": "已完成1"
+        },
+        {
+          "value": "failed",
+          "text": "失败2"
+        }
+      ],
+      "permissionSelect": true,
+      "hasPermissionScope": true
+    },
+    "quickApplied": {
+      "rows": 2,
+      "badge": "1",
+      "chips": 1
+    },
+    "quickCleared": 6,
+    "filterPanel": {
+      "open": true,
+      "fields": [
+        {
+          "value": "title",
+          "label": "标题"
+        },
+        {
+          "value": "status",
+          "label": "状态"
+        },
+        {
+          "value": "permission_scope",
+          "label": "权限"
+        },
+        {
+          "value": "artifacts",
+          "label": "产物"
+        },
+        {
+          "value": "logs",
+          "label": "日志"
+        },
+        {
+          "value": "content",
+          "label": "执行目标"
+        },
+        {
+          "value": "updated_at",
+          "label": "更新时间"
+        },
+        {
+          "value": "created_at",
+          "label": "创建时间"
+        },
+        {
+          "value": "summary",
+          "label": "摘要"
+        },
+        {
+          "value": "tags",
+          "label": "标签"
+        }
+      ],
+      "hasStatus": true,
+      "hasPermission": true
+    },
+    "sortPanel": {
+      "open": true,
+      "options": [
+        "标题",
+        "状态",
+        "权限",
+        "产物",
+        "日志",
+        "执行目标",
+        "更新时间",
+        "创建时间",
+        "摘要",
+        "标签"
+      ]
+    },
+    "fieldConfig": {
+      "open": true,
+      "keys": [
+        "title",
+        "permission_scope",
+        "status",
+        "artifacts",
+        "logs",
+        "content",
+        "updated_at",
+        "created_at",
+        "summary",
+        "tags"
+      ],
+      "hasOverdue": false,
+      "widths": 10
+    },
+    "density": {
+      "default": 37,
+      "compact": 33,
+      "declared": "36"
+    }
+  },
+  "viewCrud": {
+    "createPanelOpen": true,
+    "createdViewId": "af_mybqazj7_1vqqou",
+    "viewsAfterRename": [
+      "表格",
+      "看板",
+      "画廊",
+      "列表",
+      "动态",
+      "时间线",
+      "验收视图改名"
+    ],
+    "viewsAfterDuplicate": [
+      "table",
+      "board",
+      "gallery",
+      "list",
+      "feed",
+      "timeline",
+      "af_mybqazj7_1vqqou",
+      "af_mybqb16b_2qjtdc"
+    ],
+    "duplicateRemoved": true,
+    "builtinDeleteDisabled": true,
+    "persisted": true
+  },
+  "layout": {
+    "quickAddCount": 0,
+    "inlineInputs": 0,
+    "composerBottom": 884,
+    "viewportH": 900,
+    "mainScroll": {
+      "clientH": 900,
+      "scrollH": 900
+    },
+    "pageScroll": {
+      "clientH": 740,
+      "scrollH": 740
+    },
+    "contentScrollable": "auto",
+    "fixedChrome": {
+      "delta": 0
+    },
+    "createBtn": true,
+    "composerBottomAfterScroll": 884
+  },
+  "mobile": {
+    "task": {
+      "cardsVisible": 1,
+      "gridVisible": 0,
+      "cardRows": 6,
+      "cardText": "待授权：联网检索阶段 3 验收资料\n网络请求\n待授权\n1\n需要网络权限去拉取公开文档核对字段口径。",
+      "overflowX": 0,
+      "composerBottom": null,
+      "viewportH": 844,
+      "pageScroll": {
+        "clientH": 759,
+        "scrollH": 759
+      }
+    },
+    "ideaGraph": {
+      "fallbackVisible": true,
+      "rows": 5,
+      "text": "移动端以列表呈现灵感图谱（完整关系图请在桌面查看）。\n\n灵感：把图谱接成 Dat",
+      "overflowX": 0
+    },
+    "note": {
+      "cardsVisible": 1,
+      "gridVisible": 0,
+      "cardRows": 4,
+      "overflowX": 0,
+      "pageScroll": {
+        "clientH": 759,
+        "scrollH": 759
+      }
+    }
+  },
+  "shots": [
+    {
+      "name": "pc-1440-light-note-gallery",
+      "note": "PC 浅色 · 笔记 · 画廊视图（旧 card 别名 → gallery）"
+    },
+    {
+      "name": "pc-1440-light-note-table",
+      "note": "PC 浅色 · 笔记 · table 视图"
+    },
+    {
+      "name": "pc-1440-light-note-timeline",
+      "note": "PC 浅色 · 笔记 · timeline 视图"
+    },
+    {
+      "name": "pc-1440-light-note-board",
+      "note": "PC 浅色 · 笔记 · 只读看板（无写入口提示 + 无拖拽手柄）"
+    },
+    {
+      "name": "pc-1440-light-idea-graph",
+      "note": "PC 浅色 · 灵感 · 图谱例外视图（懒加载）"
+    },
+    {
+      "name": "pc-1440-light-idea-table",
+      "note": "PC 浅色 · 灵感 · table 视图"
+    },
+    {
+      "name": "pc-1440-light-idea-board",
+      "note": "PC 浅色 · 灵感 · board 视图"
+    },
+    {
+      "name": "pc-drag-05-row-reorder-indicator",
+      "note": "灵感表格 · 行拖拽排序实时横线指示（2px accent）"
+    },
+    {
+      "name": "pc-drag-06-board-cross-column-indicator",
+      "note": "灵感看板 · 跨列拖拽实时指示（目标列高亮 + 插入线 + 跟手浮层）"
+    },
+    {
+      "name": "pc-1440-light-task-table",
+      "note": "PC 浅色 · 任务 · table 视图"
+    },
+    {
+      "name": "pc-1440-light-task-board",
+      "note": "PC 浅色 · 任务 · board 视图"
+    },
+    {
+      "name": "pc-1440-light-task-gallery",
+      "note": "PC 浅色 · 任务 · gallery 视图"
+    },
+    {
+      "name": "pc-1440-light-task-list",
+      "note": "PC 浅色 · 任务 · list 视图"
+    },
+    {
+      "name": "pc-1440-light-task-feed",
+      "note": "PC 浅色 · 任务 · feed 视图"
+    },
+    {
+      "name": "pc-1440-light-task-timeline",
+      "note": "PC 浅色 · 任务 · timeline 视图"
+    },
+    {
+      "name": "pc-drag-01-column-reorder-indicator",
+      "note": "任务表格 · 列拖拽重排实时竖线落位指示（2px accent）"
+    },
+    {
+      "name": "pc-drag-02-column-resize-indicator",
+      "note": "任务表格 · 列宽拖拽指示线 + px tooltip"
+    },
+    {
+      "name": "pc-drag-07-task-board-cross-column",
+      "note": "任务看板 · 跨列拖拽（目标列高亮 + 插入线 + 跟手浮层）"
+    },
+    {
+      "name": "pc-panel-02-filter",
+      "note": "任务筛选面板（状态 / 权限中文字段）"
+    },
+    {
+      "name": "pc-panel-04-sort",
+      "note": "任务排序面板（≤3 级）"
+    },
+    {
+      "name": "pc-panel-05-field-config",
+      "note": "任务字段配置面板（显隐/顺序/宽度；派生不列）"
+    },
+    {
+      "name": "pc-1440-dark-task",
+      "note": "PC 深色 · 任务表格（六档字阶 / Linear 调色板）"
+    },
+    {
+      "name": "pc-1440-dark-idea",
+      "note": "PC 深色 · 灵感表格"
+    },
+    {
+      "name": "pc-1440-dark-note",
+      "note": "PC 深色 · 笔记表格"
+    },
+    {
+      "name": "mobile-390-task-cards",
+      "note": "手机 390×844 · 任务表格降级卡片列表"
+    },
+    {
+      "name": "mobile-390-idea-graph-fallback",
+      "note": "手机 390×844 · 灵感图谱移动端降级列表"
+    },
+    {
+      "name": "mobile-390-note-cards",
+      "note": "手机 390×844 · 笔记表格降级卡片列表"
+    }
+  ],
+  "fontScale": {
+    "counts": {
+      "20px": 1,
+      "12px": 48,
+      "14px": 39
+    },
+    "sizeSet": [
+      "12px",
+      "14px",
+      "20px"
+    ],
+    "badCount": 0,
+    "badSamples": []
+  },
+  "fontScaleDark": {
+    "counts": {
+      "20px": 1,
+      "12px": 48,
+      "14px": 39
+    },
+    "sizeSet": [
+      "12px",
+      "14px",
+      "20px"
+    ],
+    "badCount": 0,
+    "badSamples": []
+  },
+  "failedChecks": []
+}

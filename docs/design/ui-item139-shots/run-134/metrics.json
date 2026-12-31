@@ -1,0 +1,752 @@
+{
+  "baseUrl": "http://127.0.0.1:3855",
+  "dataDir": "C:\\Users\\zhangyj\\AppData\\Local\\Temp\\shiguang-item134-data-kXxH2K",
+  "checks": {
+    "migrationV2Written": true,
+    "migrationLegacyViewKept": true,
+    "migrationTableOrderKept": true,
+    "migrationBoardCollapsed": true,
+    "migrationLegacyTabVisible": true,
+    "cleanSixBuiltins": true,
+    "sixViewsOk": true,
+    "rawValuesZero": true,
+    "colReorderIndicator": true,
+    "colReorderChanged": true,
+    "colReorderPersisted": true,
+    "colResizeIndicator": true,
+    "colResizeChanged": true,
+    "colResizeDblClick": true,
+    "colResizePersisted": true,
+    "rowReorderIndicator": true,
+    "rowReorderChanged": true,
+    "rowReorderPersisted": true,
+    "rowKeyboard": true,
+    "colKeyboard": true,
+    "boardCrossColIndicator": true,
+    "boardCrossColMoved": true,
+    "boardCrossColPersisted": true,
+    "viewCreate": true,
+    "viewRename": true,
+    "viewDuplicate": true,
+    "viewDelete": true,
+    "viewPersisted": true,
+    "builtinUndeletable": true,
+    "filterPanelDerived": true,
+    "filterApplied": true,
+    "filterCleared": true,
+    "sortPanel": true,
+    "fieldConfigDerivedHidden": true,
+    "fieldConfigDrag": true,
+    "densityCompact": true,
+    "noInlineQuickAdd": true,
+    "composerDocked": true,
+    "singleScrollArea": true,
+    "fixedChrome": true,
+    "fontScaleSixTiers": true,
+    "mobileCardsUsable": true,
+    "mobileBoard": true,
+    "screenshots": true
+  },
+  "views": {
+    "table": {
+      "type": "table",
+      "bodyTextLen": 352,
+      "rows": 5,
+      "tableVisible": 1,
+      "cardsVisible": 0,
+      "boardCols": 0,
+      "galleryCards": 0,
+      "listRows": 0,
+      "feedItems": 0,
+      "timelineItems": 0,
+      "empty": 0,
+      "rawMatches": []
+    },
+    "board": {
+      "type": "board",
+      "bodyTextLen": 248,
+      "rows": 5,
+      "tableVisible": 0,
+      "cardsVisible": 0,
+      "boardCols": 4,
+      "galleryCards": 0,
+      "listRows": 0,
+      "feedItems": 0,
+      "timelineItems": 0,
+      "empty": 0,
+      "rawMatches": []
+    },
+    "gallery": {
+      "type": "gallery",
+      "bodyTextLen": 332,
+      "rows": 5,
+      "tableVisible": 0,
+      "cardsVisible": 0,
+      "boardCols": 0,
+      "galleryCards": 5,
+      "listRows": 0,
+      "feedItems": 0,
+      "timelineItems": 0,
+      "empty": 0,
+      "rawMatches": []
+    },
+    "list": {
+      "type": "list",
+      "bodyTextLen": 228,
+      "rows": 5,
+      "tableVisible": 0,
+      "cardsVisible": 0,
+      "boardCols": 0,
+      "galleryCards": 0,
+      "listRows": 5,
+      "feedItems": 0,
+      "timelineItems": 0,
+      "empty": 0,
+      "rawMatches": []
+    },
+    "feed": {
+      "type": "feed",
+      "bodyTextLen": 228,
+      "rows": 5,
+      "tableVisible": 0,
+      "cardsVisible": 0,
+      "boardCols": 0,
+      "galleryCards": 0,
+      "listRows": 0,
+      "feedItems": 5,
+      "timelineItems": 0,
+      "empty": 0,
+      "rawMatches": []
+    },
+    "timeline": {
+      "type": "timeline",
+      "bodyTextLen": 217,
+      "rows": 5,
+      "tableVisible": 0,
+      "cardsVisible": 0,
+      "boardCols": 0,
+      "galleryCards": 0,
+      "listRows": 0,
+      "feedItems": 0,
+      "timelineItems": 5,
+      "empty": 0,
+      "rawMatches": []
+    }
+  },
+  "drag": {
+    "columnReorder": {
+      "before": [
+        "title",
+        "status",
+        "priority",
+        "due_at",
+        "subtasks",
+        "recurrence"
+      ],
+      "after": [
+        "title",
+        "priority",
+        "status",
+        "due_at",
+        "subtasks",
+        "recurrence"
+      ],
+      "afterReload": [
+        "title",
+        "priority",
+        "status",
+        "due_at",
+        "subtasks",
+        "recurrence"
+      ],
+      "indicator": {
+        "present": true,
+        "w": 2,
+        "h": 46,
+        "bg": "rgb(94, 106, 210)",
+        "dragging": true
+      }
+    },
+    "columnResize": {
+      "key": "status",
+      "before": 112,
+      "afterDrag": 183,
+      "afterDblClick": 104,
+      "afterReload": 104,
+      "indicator": {
+        "present": true,
+        "w": 2,
+        "h": 34,
+        "tooltip": "183px"
+      }
+    },
+    "rowReorder": {
+      "before": [
+        "v134_todo_progress",
+        "v134_todo_done",
+        "v134_todo_cancelled",
+        "i112_todo_long",
+        "i112_todo_raw"
+      ],
+      "after": [
+        "v134_todo_done",
+        "v134_todo_progress",
+        "v134_todo_cancelled",
+        "i112_todo_long",
+        "i112_todo_raw"
+      ],
+      "afterReload": [
+        "v134_todo_done",
+        "v134_todo_progress",
+        "v134_todo_cancelled",
+        "i112_todo_long",
+        "i112_todo_raw"
+      ],
+      "indicator": {
+        "present": true,
+        "h": 2,
+        "w": 1312,
+        "bg": "rgb(94, 106, 210)"
+      },
+      "keyboard": {
+        "grab": "已拿起 行「梳理阶段 1 共享层 token 与 fieldDisplay」，使用方向键移动，Space 或 Enter 放下，Esc 取消",
+        "move": "行「梳理阶段 1 共享层 token 与 fieldDisplay」 移动中",
+        "indicatorShown": true,
+        "after": [
+          "v134_todo_progress",
+          "v134_todo_done",
+          "v134_todo_cancelled",
+          "i112_todo_long",
+          "i112_todo_raw"
+        ],
+        "changed": true
+      }
+    },
+    "columnKeyboard": {
+      "key": "status",
+      "before": [
+        "title",
+        "priority",
+        "status",
+        "due_at",
+        "subtasks",
+        "recurrence"
+      ],
+      "after": [
+        "title",
+        "priority",
+        "due_at",
+        "status",
+        "subtasks",
+        "recurrence"
+      ],
+      "changed": true,
+      "live": "已放下 列「状态」 | 已放下 行「梳理阶段 1 共享层 token 与 fieldDisplay」"
+    },
+    "boardCrossColumn": {
+      "dragCardId": "i112_todo_long",
+      "before": {
+        "open": [
+          "i112_todo_long",
+          "i112_todo_raw"
+        ],
+        "in_progress": [
+          "v134_todo_progress"
+        ],
+        "done": [
+          "v134_todo_done"
+        ],
+        "cancelled": [
+          "v134_todo_cancelled"
+        ]
+      },
+      "after": {
+        "open": [
+          "i112_todo_raw"
+        ],
+        "in_progress": [
+          "v134_todo_progress",
+          "i112_todo_long"
+        ],
+        "done": [
+          "v134_todo_done"
+        ],
+        "cancelled": [
+          "v134_todo_cancelled"
+        ]
+      },
+      "afterReload": {
+        "open": [
+          "i112_todo_raw"
+        ],
+        "in_progress": [
+          "v134_todo_progress",
+          "i112_todo_long"
+        ],
+        "done": [
+          "v134_todo_done"
+        ],
+        "cancelled": [
+          "v134_todo_cancelled"
+        ]
+      },
+      "statusAfter": "in_progress",
+      "indicator": {
+        "line": true,
+        "lh": 2,
+        "lw": 301,
+        "targetBorder": true,
+        "targetHighlight": true,
+        "overlay": true
+      },
+      "movedToInProgress": true,
+      "progressObjectStatus": "in_progress"
+    }
+  },
+  "panels": {
+    "filter": {
+      "open": true,
+      "fields": [
+        {
+          "value": "title",
+          "label": "标题"
+        },
+        {
+          "value": "status",
+          "label": "状态"
+        },
+        {
+          "value": "priority",
+          "label": "优先级"
+        },
+        {
+          "value": "due_at",
+          "label": "截止时间"
+        },
+        {
+          "value": "subtasks",
+          "label": "子任务"
+        },
+        {
+          "value": "recurrence",
+          "label": "循环"
+        },
+        {
+          "value": "tags",
+          "label": "标签"
+        },
+        {
+          "value": "notes",
+          "label": "备注"
+        },
+        {
+          "value": "updated_at",
+          "label": "更新时间"
+        },
+        {
+          "value": "overdue",
+          "label": "已逾期"
+        }
+      ],
+      "hasOverdue": true,
+      "hasDerivedGroup": true
+    },
+    "filteredRows": {
+      "count": 1,
+      "titles": [
+        "梳理阶段 1 共享层 token 与 field"
+      ],
+      "filterBadge": "1"
+    },
+    "clearedRows": 5,
+    "sort": {
+      "open": true,
+      "options": [
+        "标题",
+        "状态",
+        "优先级",
+        "截止时间",
+        "子任务",
+        "循环",
+        "标签",
+        "备注",
+        "更新时间"
+      ]
+    },
+    "sortedRows": [
+      "超长标题测试：把侧边栏字段顺序、",
+      "搭建 DataView 基座并接",
+      "旧的 AppFlowy 六视图入",
+      "待办带原始输入（AI 整理可点验",
+      "梳理阶段 1 共享层 token"
+    ],
+    "fieldConfig": {
+      "open": true,
+      "keys": [
+        "title",
+        "priority",
+        "due_at",
+        "status",
+        "subtasks",
+        "recurrence",
+        "tags",
+        "notes",
+        "updated_at"
+      ],
+      "hasOverdue": false,
+      "widths": 9,
+      "afterDragKeys": [
+        "title",
+        "due_at",
+        "priority",
+        "status",
+        "subtasks",
+        "recurrence",
+        "tags",
+        "notes",
+        "updated_at"
+      ],
+      "indicator": true
+    },
+    "density": {
+      "default": 37,
+      "compact": 33,
+      "back": 37,
+      "declared": "36"
+    }
+  },
+  "layout": {
+    "quickAddCount": 0,
+    "composerBottom": 884,
+    "viewportH": 900,
+    "mainScroll": {
+      "clientH": 900,
+      "scrollH": 900
+    },
+    "pageScroll": {
+      "clientH": 740,
+      "scrollH": 740
+    },
+    "contentScrollable": "auto",
+    "fixedChrome": {
+      "before": {
+        "headerTop": 16,
+        "tabsTop": 58,
+        "toolbarTop": 97
+      },
+      "after": {
+        "headerTop": 16,
+        "tabsTop": 58,
+        "toolbarTop": 97
+      },
+      "delta": 0
+    },
+    "createBtn": true,
+    "composerBottomAfterScroll": 884
+  },
+  "mobile": {
+    "cardsVisible": 1,
+    "gridVisible": 0,
+    "cardRows": 5,
+    "cardText": "超长标题测试：把侧边栏字段顺序、参与者选择器一行展示、描述定高滚动与三图标一致性逐项复核并记录证据\n昨天 18:00\n高\n进行中",
+    "overflowX": 0,
+    "composerBottom": null,
+    "viewportH": 844,
+    "pageScroll": {
+      "clientH": 759,
+      "scrollH": 759
+    },
+    "board": {
+      "cols": 4,
+      "overflowX": 0
+    }
+  },
+  "migration": {
+    "v2Written": true,
+    "viewIds": [
+      "table",
+      "board",
+      "gallery",
+      "list",
+      "feed",
+      "timeline",
+      "af_legacy_view"
+    ],
+    "legacyViewKept": true,
+    "tableOrder": [
+      "title",
+      "priority",
+      "due_at",
+      "status",
+      "subtasks",
+      "recurrence",
+      "tags",
+      "notes",
+      "updated_at"
+    ],
+    "tableHidden": [
+      "tags"
+    ],
+    "boardCollapsed": [
+      "done"
+    ],
+    "legacyTabVisible": true,
+    "cleanViewIds": [
+      "table",
+      "board",
+      "gallery",
+      "list",
+      "feed",
+      "timeline"
+    ]
+  },
+  "shots": [
+    {
+      "name": "pc-1440-light-view-table",
+      "note": "PC 浅色 · table 视图"
+    },
+    {
+      "name": "pc-1440-light-view-board",
+      "note": "PC 浅色 · board 视图"
+    },
+    {
+      "name": "pc-1440-light-view-gallery",
+      "note": "PC 浅色 · gallery 视图"
+    },
+    {
+      "name": "pc-1440-light-view-list",
+      "note": "PC 浅色 · list 视图"
+    },
+    {
+      "name": "pc-1440-light-view-feed",
+      "note": "PC 浅色 · feed 视图"
+    },
+    {
+      "name": "pc-1440-light-view-timeline",
+      "note": "PC 浅色 · timeline 视图"
+    },
+    {
+      "name": "pc-drag-01-column-reorder-indicator",
+      "note": "列拖拽重排 · 实时竖线落位指示（2px accent）"
+    },
+    {
+      "name": "pc-drag-02-column-resize-indicator",
+      "note": "列宽拖拽 · 实时竖线 + px tooltip"
+    },
+    {
+      "name": "pc-drag-03-row-reorder-indicator",
+      "note": "行拖拽排序 · 实时横线落位指示"
+    },
+    {
+      "name": "pc-drag-04-board-cross-column-indicator",
+      "note": "看板跨列拖拽 · 目标列高亮 + 卡片间插入线"
+    },
+    {
+      "name": "pc-panel-01-create-view",
+      "note": "新增视图面板（名称 + 6 类型选项）"
+    },
+    {
+      "name": "pc-1440-light-table-compact",
+      "note": "PC 浅色 · 表格紧凑密度（行高 32）"
+    },
+    {
+      "name": "pc-panel-02-filter",
+      "note": "筛选面板（条件组 + 派生「已逾期」）"
+    },
+    {
+      "name": "pc-panel-03-filter-applied",
+      "note": "筛选生效（状态=已完成）+ 计数徽标"
+    },
+    {
+      "name": "pc-panel-04-sort",
+      "note": "排序面板（≤3 级）"
+    },
+    {
+      "name": "pc-panel-05-field-config",
+      "note": "字段配置面板（显隐/顺序/宽度；派生不列）"
+    },
+    {
+      "name": "pc-1440-dark-table",
+      "note": "PC 深色 · 待办表格（六档字阶 / Linear 调色板）"
+    },
+    {
+      "name": "mobile-390-light-table-cards",
+      "note": "手机 390×844 · 待办表格降级卡片列表"
+    },
+    {
+      "name": "mobile-390-light-board",
+      "note": "手机 390×844 · 待办看板"
+    }
+  ],
+  "fontScale": {
+    "counts": {
+      "20px": 1,
+      "12px": 38,
+      "14px": 14
+    },
+    "sizeSet": [
+      "12px",
+      "14px",
+      "20px"
+    ],
+    "badCount": 0,
+    "badSamples": []
+  },
+  "viewCrud": {
+    "builtinDeleteDisabled": true,
+    "createPanelOpen": true,
+    "createdViewId": "af_mybq9lwe_189m6x",
+    "viewsAfterCreate": [
+      {
+        "id": "table",
+        "name": "表格"
+      },
+      {
+        "id": "board",
+        "name": "看板"
+      },
+      {
+        "id": "gallery",
+        "name": "画廊"
+      },
+      {
+        "id": "list",
+        "name": "列表"
+      },
+      {
+        "id": "feed",
+        "name": "动态"
+      },
+      {
+        "id": "timeline",
+        "name": "时间线"
+      },
+      {
+        "id": "af_mybq9lwe_189m6x",
+        "name": "验收视图",
+        "active": "true"
+      }
+    ],
+    "viewsAfterRename": [
+      "表格",
+      "看板",
+      "画廊",
+      "列表",
+      "动态",
+      "时间线",
+      "验收视图改名"
+    ],
+    "viewsAfterDuplicate": [
+      {
+        "id": "table",
+        "name": "表格"
+      },
+      {
+        "id": "board",
+        "name": "看板"
+      },
+      {
+        "id": "gallery",
+        "name": "画廊"
+      },
+      {
+        "id": "list",
+        "name": "列表"
+      },
+      {
+        "id": "feed",
+        "name": "动态"
+      },
+      {
+        "id": "timeline",
+        "name": "时间线"
+      },
+      {
+        "id": "af_mybq9lwe_189m6x",
+        "name": "验收视图改名"
+      },
+      {
+        "id": "af_mybq9o0d_2y82o8",
+        "name": "验收视图改名 副本",
+        "active": "true"
+      }
+    ],
+    "viewsAfterDelete": [
+      {
+        "id": "table",
+        "name": "表格"
+      },
+      {
+        "id": "board",
+        "name": "看板"
+      },
+      {
+        "id": "gallery",
+        "name": "画廊"
+      },
+      {
+        "id": "list",
+        "name": "列表"
+      },
+      {
+        "id": "feed",
+        "name": "动态"
+      },
+      {
+        "id": "timeline",
+        "name": "时间线"
+      },
+      {
+        "id": "af_mybq9lwe_189m6x",
+        "name": "验收视图改名"
+      }
+    ],
+    "viewsAfterReload": [
+      {
+        "id": "table",
+        "name": "表格"
+      },
+      {
+        "id": "board",
+        "name": "看板"
+      },
+      {
+        "id": "gallery",
+        "name": "画廊"
+      },
+      {
+        "id": "list",
+        "name": "列表"
+      },
+      {
+        "id": "feed",
+        "name": "动态"
+      },
+      {
+        "id": "timeline",
+        "name": "时间线"
+      },
+      {
+        "id": "af_mybq9lwe_189m6x",
+        "name": "验收视图改名"
+      }
+    ],
+    "persisted": true,
+    "duplicateRemoved": true
+  },
+  "fontScaleDark": {
+    "counts": {
+      "20px": 1,
+      "12px": 45,
+      "14px": 30
+    },
+    "sizeSet": [
+      "12px",
+      "14px",
+      "20px"
+    ],
+    "badCount": 0,
+    "badSamples": []
+  },
+  "failedChecks": []
+}

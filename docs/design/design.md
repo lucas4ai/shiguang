@@ -1908,6 +1908,22 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 
 ---
 
+### 24.14 Item 139 落地记录（阶段 3 合并收口 · **阶段 3 全部对象接入完成**）`[N]`
+
+> 将 `lucas4ai/v3-phase3b`（Item 136：账单/日程/联系人）与 `lucas4ai/v3-phase3c`（Item 137：剪藏/视视/自定义）基于 `main`（已含 135：任务/灵感/笔记）依次合入，共享层可选扩展取**并集**，冲突测试校准到最终统一状态。
+
+| 项 | 落库值（实现 = 本文档 + architecture-v3 §3.4 / §5 同步） |
+| --- | --- |
+| 合并顺序 | `main 3e98e5a` → merge `3b`（b23c6c1）→ merge `3c`（663e786）→ 收口提交（本记录） |
+| 冲突清单 | ① `components/dataview/types.ts`（135 `legacyViewAliases`/`ExtraDataView` vs 137 `renderCover`/`defaultViewId`/`defaultCardSize`/`timelineGranularityKey`）→ 取并集；② `useDataViewPrefs.ts`（`readSavedViewId(schema)` vs `(urn, fallback)`；`extraViewIds` vs `defaultViewId` 回退）→ 合并为 `readSavedViewId(schema)` 同时消费 `defaultViewId` + `legacyViewAliases`，缺失回退优先 `defaultViewId` 再内置视图；③ 测试冲突 `uiItem106/76/79/115/R12Table`（三批各自校准旧状态）→ 按最终统一状态重写；④ 非冲突自动合并：`ObjectPage.headerStrip`、`DataViewToolbar` 只读提示、`dataViewModel` 分组排除与 `defaultCardSize` |
+| 共享层最终并集 | **135**：`legacyViewAliases` / `ExtraDataView` / `extraViews` / `toolbarExtras` / `headerActions` / `boardWritable`；**136**：`ObjectPage.headerStrip`（`[data-object-header-strip]`）/ `groupableFieldsOf` 排除 `writable:false` / 只读看板提示「该对象无可用状态字段 · 只读看板」；**137**：`renderCover` / `defaultViewId` / `defaultCardSize` / `timelineGranularityKey`（画廊 / 时间线消费）。全部可选，缺省行为与 §24.12 一致 |
+| 最终统一状态 | 10 个对象页（待办/任务/灵感/笔记/账单/日程/联系人/剪藏/视觉/自定义）全部 `<ObjectPage/>` + schema；`src/features` + `src/App.tsx` 对 `ObjectQuickAdd`/`TodoQuickAdd`/`QuickAddShell` 引用 = 0；旧 `ObjectTable`/`ObjectPageShell`/`Board`/`CardView`/`AppFlowyView*`/`QuickAdd*` 文件**保留不物理删除**（留给收尾 item）且无对象页引用；兼容 shim `src/features/TodoView.tsx` / `NotesView.tsx` 保持 App import 路径 |
+| 测试校准 | 重写 `uiItem115`（115-7：10 页全部 ObjectPage、内联输入下线、保留可选 `onQuickCreate` 入参）、`uiItem79`（79-3：10 页 ObjectPage + DataViewTable 单表 + 旧文件保留）、`uiItem76`（表格全量 10 页统一）、`uiItem106`（笔记/视觉时间线均由 DataViewTimeline 承载）、`uiR12Table`（10 页 schema + 单表）；新增 `uiItem139.test.ts`（共享层并集行为 + 最终状态 + 验收证据）；保留 135/136 schema 与 CDP 断言不删精神 |
+| 验收 | `pnpm check`（tsc + 全单测 1752+ + vite build）全绿；四份 CDP 脚本在独立端口 + 隔离 `SHIGUANG_DATA_DIR` 全绿：134 44/44、135 52/52、136 50/50、137 49/49（合计 195 checks，125 张截图复用于 `docs/design/ui-item139-shots/run-13x/`）；`verify-item134/135/136/137-cdp.mjs` 均不碰 3000 预览与 `~/.shiguang/data` |
+| 遗留（交收尾 item） | ① 物理删除旧组件与旧视图文件（`ObjectTable`/`Board`/`CardView`/`AppFlowyView*`/`useAppFlowyViews`/`QuickAdd*`/`ObjectPageShell`/`ListTools`/`TableConfigControl`）并同步删除对应旧断言；② `App.tsx` 仍向对象页传可选 `onQuickCreate`（页面不再消费，可随收尾清理）；③ 看板列重排 / 画廊·时间线条目拖拽 / 表格虚拟滚动（沿用 §24.12 遗留）；④ 阶段 4+（右侧栏 / 日历 / 样式 / 移动端）；详见 `docs/design/ui-item139-acceptance.md` |
+
+---
+
 ## 25. 日历 v3.0（定稿：去图例 · 右栏同源 · 开合交互 · 键盘/右键 · 舞台比例）`[N]`
 
 > Owner：「日历：右上角对象图标不要，右侧栏要跟其他一样，以及日历跟右侧栏的交互处理」。
