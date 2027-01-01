@@ -8,6 +8,7 @@
  * - `toolbarExtras(api)` 供对象页注入固定快捷条（待办状态计数条）而不接管 composer。
  */
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Plus } from 'lucide-react';
 import type { ShiguangObject } from '@shiguang/core';
 import type { FieldDisplayContext } from '../../utils/fieldDisplay';
 import type { ViewFilterGroup } from '../../utils/viewConfig';
@@ -46,6 +47,11 @@ export interface DataViewProps<T extends ShiguangObject = ShiguangObject> {
   onMutate?: (obj: T, fieldKey: string, value: string) => void | Promise<void>;
   /** 空态「跳到输入框」（聚焦底部 composer）。 */
   onGoCapture?: () => void;
+  /**
+   * 表格 `+ 新建行` / 空态「新建」→ 宿主打开对象表单弹窗（Item 157）。
+   * 分组显示时携带 `groupBy` 当前分组值预填（如 `{ status: 'open' }`）。
+   */
+  onCreateRow?: (prefill?: Record<string, unknown>) => void;
   toolbarExtras?: (api: DataViewFilterApi) => ReactNode;
   /** 对象专属视图例外（如灵感图谱 `graph`）：额外标签 + 自定义内容区渲染。 */
   extraViews?: ExtraDataView<T>[];
@@ -59,6 +65,7 @@ export function DataView<T extends ShiguangObject = ShiguangObject>({
   onOpen,
   onMutate,
   onGoCapture,
+  onCreateRow,
   toolbarExtras,
   extraViews,
 }: DataViewProps<T>) {
@@ -129,6 +136,19 @@ export function DataView<T extends ShiguangObject = ShiguangObject>({
       ? (obj: T, fieldKey: string, value: string) => schema.writeField!(obj, fieldKey, value)
       : undefined);
 
+  const newRowAction = onCreateRow ? (
+    <button
+      type="button"
+      data-dataview-new-row
+      onClick={() => onCreateRow()}
+      aria-label={`新建${schema.label}`}
+      className="mt-1 inline-flex h-7 items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-label font-medium text-ink-secondary transition-colors hover:border-line-strong hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+    >
+      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+      <span>新建{schema.label}</span>
+    </button>
+  ) : null;
+
   const renderBody = () => {
     if (loading) return <DataViewSkeleton />;
     if (sorted.length === 0) {
@@ -140,7 +160,9 @@ export function DataView<T extends ShiguangObject = ShiguangObject>({
             description="试试调整筛选条件，或清除筛选查看全部。"
             actionLabel="清除筛选"
             onAction={api.clearFilters}
-          />
+          >
+            {newRowAction}
+          </DataViewEmpty>
         );
       }
       if (view.type === 'timeline') {
@@ -151,7 +173,9 @@ export function DataView<T extends ShiguangObject = ShiguangObject>({
             description={`在下方输入框写一句，AI 会帮你整理成${schema.label}。`}
             actionLabel={onGoCapture ? '跳到输入框' : undefined}
             onAction={onGoCapture}
-          />
+          >
+            {newRowAction}
+          </DataViewEmpty>
         );
       }
       return (
@@ -161,7 +185,9 @@ export function DataView<T extends ShiguangObject = ShiguangObject>({
           description={`在下方输入框写一句，AI 会帮你整理成${schema.label}。`}
           actionLabel={onGoCapture ? '跳到输入框' : undefined}
           onAction={onGoCapture}
-        />
+        >
+          {newRowAction}
+        </DataViewEmpty>
       );
     }
     if (activeExtra) return activeExtra.render({ rows: sorted });
@@ -211,6 +237,8 @@ export function DataView<T extends ShiguangObject = ShiguangObject>({
             ctx={ctx}
             onViewChange={updateView}
             onOpen={onOpen}
+            onMutate={mutate}
+            onCreateRow={onCreateRow}
             readOnly={readOnly}
           />
         );

@@ -1,0 +1,129 @@
+{
+  "selection": {
+    "thAlign": "center",
+    "tdAlign": "center",
+    "selectAllIndeterminate": true,
+    "selectAllChecked": false,
+    "countText": "已选 2 / 共 5",
+    "countVisible": true,
+    "clearVisible": true,
+    "rowAriaLabel": "选择 验收基线：整理默认视图集合",
+    "rowChecked": true
+  },
+  "columnMenuKeyboard": {
+    "menuOnFocus": true,
+    "focusedAction": "sort-asc",
+    "ariaExpanded": "true",
+    "role": "menu",
+    "items": [
+      "sort-asc",
+      "sort-desc",
+      "hide",
+      "group",
+      "fields",
+      "autofit"
+    ],
+    "afterEsc": {
+      "menuVisible": false,
+      "focusReturnedToTrigger": true,
+      "ariaExpanded": "false"
+    }
+  },
+  "contextMenuCell": {
+    "role": "menu",
+    "actions": [
+      "open",
+      "copy",
+      "hide",
+      "group",
+      "sort",
+      "sort-desc"
+    ],
+    "labels": [
+      "打开详情",
+      "复制值",
+      "隐藏此列",
+      "按此列分组",
+      "升序",
+      "降序"
+    ]
+  },
+  "contextMenuGroup": {
+    "role": "menu",
+    "actions": [
+      "toggle-group"
+    ],
+    "labels": [
+      "折叠分组"
+    ],
+    "afterToggle": {
+      "expanded": "false",
+      "rowCount": 3,
+      "groupHeaderStill": true
+    }
+  },
+  "groupSelectionBeforeCollapse": {
+    "groupChip": "已选 1",
+    "countText": "已选 2 / 共 5",
+    "headText": "未开始已选 12"
+  },
+  "groupSelectionCollapsed": {
+    "expanded": "false",
+    "groupChip": "已选 1",
+    "countVisible": true,
+    "countText": "已选 1 / 共 3",
+    "visibleRows": 3
+  },
+  "groupSelectionExpandedAgain": {
+    "countText": "已选 2 / 共 5",
+    "visible": true
+  },
+  "groupedNewRow": {
+    "found": true,
+    "group": "in_progress",
+    "dialogLabel": "新建待办",
+    "statusSelectValue": "in_progress",
+    "statusSelectText": "进行中",
+    "groups": [
+      "open",
+      "in_progress",
+      "done",
+      "cancelled"
+    ]
+  },
+  "closeModal": true,
+  "afterModalClose": {
+    "dialogOpen": false,
+    "groupRows": true,
+    "newRowCount": 4
+  },
+  "inlineEditKeyboard": {
+    "found": true,
+    "before": "未开始",
+    "focusable": true,
+    "tabIndex": "-1",
+    "editable": "true",
+    "editorAfterEnter": {
+      "hasEditor": true,
+      "tag": "SELECT",
+      "value": "open",
+      "focused": true
+    },
+    "afterEsc": {
+      "hasEditor": false,
+      "text": "未开始"
+    }
+  },
+  "readonlyCell": {
+    "editor": false,
+    "editableAttr": null
+  },
+  "mobile": {
+    "cards": true,
+    "cardVisible": true,
+    "selectionBar": true,
+    "rowSelects": 5,
+    "newRowMobile": true,
+    "newRowMobileVisible": true
+  }
+}
