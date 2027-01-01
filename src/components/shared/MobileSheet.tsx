@@ -27,6 +27,18 @@ interface DragState {
   active: boolean;
 }
 
+/** Item 162（§28.4 · 修 R31 P1-6）：打开中的 Sheet 计数 —— 任一 Sheet 打开时给根元素写
+ * `data-overlay-open="true"`，手机断点据此隐藏右下角 FAB（不再在 Sheet 下方露出蓝弧）。 */
+let openSheetCount = 0;
+function retainOverlayOpen(): () => void {
+  openSheetCount += 1;
+  document.documentElement.dataset.overlayOpen = 'true';
+  return () => {
+    openSheetCount = Math.max(0, openSheetCount - 1);
+    if (openSheetCount === 0) delete document.documentElement.dataset.overlayOpen;
+  };
+}
+
 /**
  * Apple HIG 底部 Sheet（<768px 的筛选 / 日期清单 / 类型选择容器）：
  * - portal 到 body + 停在底部 Tab 导航之上（Tab 保持可见可点），不受对象页 overflow-hidden 裁剪；
@@ -132,6 +144,11 @@ export function MobileSheet({
       }, 0);
     }
   };
+
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return;
+    return retainOverlayOpen();
+  }, [open]);
 
   useEffect(() => {
     if (!open) {

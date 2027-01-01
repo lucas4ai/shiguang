@@ -2539,12 +2539,13 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 主 CTA | 34 | **≥44** |
 | 常规按钮 / Tab | 32 | 视觉 32–36，热区 **≥40**（含设置页 `button`、`.sg-settings-btn`：`min-height: 40`，修 P1-3 的 38） |
 | 图标按钮（含 Sheet 顶栏关闭 / 三操作图标） | 30–32 | **≥40×40**（视觉可 30/36，用 padding / `::after` 扩热区，修 P1-3 的 36） |
-| 表单输入 | 34 | **≥44**（字号 16） |
+| 表单输入 | 34 | **≥44**（字号 16）；例外：详情 Sheet / 抽屉字段行内的 inline 控件视觉 34 落在 **40** 行内（行即命中区，§28.4），设置页 / Sheet 表单输入 44 |
 | 列表行 / 复选命中区 | 44 / 32 | 44 / **40** |
 | 分段控件 | 32 | 32 视觉 + `::after` 外扩 → 40 |
 | 推荐字 chip | 24 视觉 / 24 热区 | 24 视觉 / **40** 热区（`::after inset -8`） |
 | 拖拽手柄 | 24×24 命中 | **40×40** 命中（视觉 14） |
 | Tab Bar 单项 | — | 每项命中宽 **≥44**（4 项均分 390 → 97.5） |
+| 日历格内类型图标行 | — | 随格宽紧缩（Item 113：整格日期按钮 ≥44 承接主点击，图标行仅做类型筛选）；**不**另扩 40 热区以免相邻格误触（Item 162 登记例外） |
 
 ### 28.3 设置页移动布局修正（修 R31 P0-3 / P1-3 / P2-2）
 
@@ -2562,20 +2563,20 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 
 | 项 | 规范 |
 | --- | --- |
-| FAB 几何 | 尺寸 **56×56**（圆角 full）；**右下角对齐**：`right: 16px`，`bottom: calc(var(--sg-mobile-tabbar-h) + 16px)`（悬在 Tab Bar 上沿之上 16px，不再居中压在 Tab 热区上）；`surface-2` 3px 描边环；图标 20；`--sg-shadow-popover` |
+| FAB 几何 | 尺寸 **56×56**（圆角 full，`--sg-mobile-fab-size`）；**右下角对齐**：`right: 16px`，`bottom: calc(var(--sg-mobile-tabbar-h) + 16px)`（悬在 Tab Bar 上沿之上 16px，不再居中压在 Tab 热区上）；`surface-2` 3px 描边环；图标 20；`--sg-shadow-popover` |
 | 热区零重叠 | FAB 矩形与任一 Tab 矩形**不相交**（`elementsFromPoint` 每个 Tab 命中区 ≥44 宽）；原「圆心居中覆盖检索/日历相邻 28px」布局废除 |
-| Sheet / 浮层打开时隐藏 FAB | 打开 `MobileSheet` / `Dialog` / 全屏浮层时：`html[data-overlay-open="true"] .sg-mobile-composer-fab { display: none }`（Sheet 容器在 open 时写 `data-overlay-open`；关闭即恢复）——修「Sheet 下方露出蓝弧压 Tab Bar」 |
+| Sheet / 浮层打开时隐藏 FAB | 打开 `MobileSheet` / `Dialog` / 全屏浮层时：`html[data-overlay-open="true"] .sg-mobile-composer-fab { display: none }`（Sheet 容器在 open 时写 `data-overlay-open`，多个 Sheet 以计数器保留，全部关闭即删属性恢复；Item 162 已在 `MobileSheet` 落地）——修「Sheet 下方露出蓝弧压 Tab Bar」 |
 | 键盘打开 | 沿用 `html[data-keyboard-open="true"]` 隐藏 FAB |
-| Tab Bar | 4 项；高 `2.5625rem + safe-area`；单项命中 ≥44 宽；文案 12/400 + 徽标 11/500；选中 = `ink` + 图标实心态 + 无底色块（或用 `surface-2` 轻底，二者择一全站一致） |
-| 详情 Sheet | 顶栏 **44**；关闭按钮命中 **40×40**；三操作图标命中 **40×40**；表单输入 16/24；正文 `DetailPanelBody` padding 12 / gap 12 / label 68 / 行 40 |
-| 一屏不滚动 | 首页 / 对象页 / 日历（紧凑月历 + Sheet）：`scrollH === clientH`；页面骨架固定，只有内容区滚动；composer / FAB 不遮挡内容（滚动区底部 padding = FAB 高 + 16） |
+| Tab Bar | 4 项；高 `2.5625rem + safe-area`；单项命中 ≥44 宽；文案 **12/400** + 徽标 **11/500**；选中 = `ink` + 图标实心态（`fill: currentColor`）+ 无底色块（Item 162 已落地：移除 active `text-accent` / `font-semibold`） |
+| 详情 Sheet | 顶栏 **44**；关闭按钮命中 **40×40**；三操作图标命中 **40×40**；**Sheet 最高 92dvh**（`.sg-mobile-sheet.sg-detail-sheet`，内滚）；表单输入 16/24；长文本空值淡 placeholder「—」（`ink-muted`，高度 token **108** 不变）；正文 `DetailPanelBody` padding 12 / gap 12 / label 68 / 行 40 |
+| 一屏不滚动 | 首页 / 对象页 / 日历（紧凑月历 + Sheet）：`scrollH === clientH`；页面骨架固定，只有内容区滚动；composer / FAB 不遮挡内容（滚动区底部 padding = FAB 高 + 16 = **72**，`max-md:pb-[4.5rem]`） |
 
 ### 28.5 移动端日历 / 记录页 / 视图
 
 | 场景 | 规范 |
 | --- | --- |
 | 日历 | 紧凑月历 42 格（日期数字 12/600、选中 20px 圆）+ 底部 Sheet 当日清单；不渲染右栏/槽位；Sheet 顶栏 44 + 关闭 40×40 |
-| 记录页 | 块与桌面同序（§26.2），列全宽（左右 12 padding），行高 40 / meta 12/400；推荐字 chips 单行横滑 + 右缘渐隐（§22.5）；composer 落底 |
+| 记录页 | 块与桌面同序（§26.2），列全宽（左右 12 padding），行高 40 / meta 12/400；推荐字 chips 单行横滑 + 右缘渐隐（§22.5）：溢出时容器落 `data-chips-fade-left/right`，手机断点对 `[data-chips-fade-right='true']` 加 24px `mask-image` 渐隐（滑到末尾右缘渐隐自动消失）；composer 落底 |
 | 视图 | 表格降级为精选卡片行（§4.5：行标题 14/500、meta 12/400 tabular、状态 12/500、tag 11/500、行高 ≥44、左右 8、hairline 分隔无阴影）；看板列横向滚动 + 长按 220ms 拖拽；画廊 2 列；列表单列 |
 | 拖拽 | 长按 220ms 起拖（手柄始终可见 40% 透明）；同 §22.14 指示线 + 播报 |
 | 禁止 | 手机降档（设置标题 12、卡片标题 16 变 14 以外的改动）；FAB 与 Tab 交叠；Sheet 打开仍显示 FAB；手机表格继续横向溢出 |
@@ -2592,6 +2593,16 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 ### 28.7 移动端禁止用法（专项）
 
 1. `@media` 里改 `font-size`（除输入 16）。2. 设置页开关 `row-reverse + width:100%`；开关溢出卡片；标题竖排（P0-3）。3. 设置按钮 38 / Sheet 顶栏 36（P1-3）。4. FAB 居中压 Tab；Sheet 打开不隐藏 FAB（P1-6）。5. 手机表格横向溢出；卡片行高 <44；触控目标 <40。
+
+### 28.8 实现落点与验收（Item 162 · 阶段 7 收口）`[N]`
+
+| 项 | 落点 |
+| --- | --- |
+| CSS（仅 `@media (max-width: 767px)` 及移动专属类） | `src/index.css`：设置开关 label 规则（`width auto / margin-left auto / gap 8`，整行开关 `label.sg-settings-switch-row` 44 行）、设置按钮 `var(--sg-settings-btn-min-h-mobile)` 40 / 主操作 44、设置输入 ≥44、`.sg-settings-input` 手机 44、FAB 右下 `right 16 / bottom = tabbar + 16` + `html[data-overlay-open]` 隐藏、详情 Sheet `min(92dvh, 100%)`、文件尾「Item 162」块（chips 渐隐 mask、`[data-dataview-tab]` 40 热区、详情 textarea 淡 placeholder、卡片内不撑宽） |
+| 组件 | `MobileSheet.tsx`（open 写/删 `html[data-overlay-open]`）、`MobileTabBar.tsx`（文案 12/400、选中 `ink` + 图标 `fill`）、`DailySweepPanel.tsx` / `FeedbackPanel.tsx`（开关行 anatomy「文案 → 状态 → 开关」）、`CaptureComposer.tsx`（chips 溢出渐隐状态）、`SchemaFieldEditor.tsx`（长文本空值 placeholder「—」）、`App.tsx`（非 capture `max-md:pb-[4.5rem]`） |
+| 单测 | `src/utils/uiItem162.test.ts`（新增）；口径校准：`uiMobile` / `uiItem76` / `uiItem80` / `uiV3Tokens`（按新规范值替换，不放宽） |
+| CDP | `scripts/verify-item162-cdp.mjs`（390×844 / 375×812 / 412×915 × 浅/深色；设置 / 总览 / 待办卡片 / 详情 Sheet / 日历 / 记录页 composer + 字体基线与键盘焦点）；证据 `docs/design/ui-item162-acceptance.md` + `ui-item162-shots/` |
+| 桌面不回归 | 桌面 6 档字阶 / 行高唯一映射 / 设置页 28·32·34 按钮 / composer 14/24 不变；`node scripts/verify-v3-typography-cdp.mjs` 保持 53/53 全绿 |
 
 ---
 
@@ -2833,6 +2844,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 - **整改状态（Item 142 · 阶段 6A）**：**P0-4**（记录页重构 4 块 + 布局铁律，四视口实测）、**P2-1**（侧栏 hover 覆盖层不透明 surface-1 + 垂直位不变 + SidebarFlyout）、**P2-5**（对象总览单卡 ≤88 / 首屏 ≥8 / 3-2-1 列）与 **P2-7 桌面部分**（记录页推荐 chips 换行不裁）已关闭；证据见 `docs/design/ui-item142-acceptance.md`、`docs/design/ui-item142-shots/` 与 `scripts/verify-item142-cdp.mjs`（独立端口 + 隔离 `SHIGUANG_DATA_DIR`）。移动端专属项（设置页 P0-3 / P1-3 / P1-6 / P2-7 手机）留给阶段 7。
 - **整改状态（Item 143 · 阶段 6B）**：P1-1（`dark:text-slate-950` 全站清零 + `uiItem123` 全仓扫描）、P2-2（桌面设置所有按钮 ∈ {28,34} + 输入 14/34 + 聚焦环 + 留白收口）、P2-4（视图标签渐隐横滚 + min-width 64 + 新增/字段面板左边界 clamp `minLeft` + 80vh 内滚）、P2-3（`.sg-kbd` / 旧涟漪光扫死样式删除 + 陈旧注释校准）已关闭；证据见 `docs/design/ui-item143-acceptance.md`、`docs/design/ui-item143-shots/` 与 `scripts/verify-item143-cdp.mjs`。
 - **契约冻结（Item 146 · DataView 阶段 0）**：依据 `docs/design/dataview-quality-audit-v2.md`（item 144）修订 §4 / §21 / §22 / §24 / §31.5 与 `src/components/dataview/types.ts`（仅类型扩展）；**不关闭审计项、不改运行时与断言**；修复拆分与写域见 `docs/design/architecture-v3.md` §5「item 144 修复阶段 0–4」。验收脚本（`verify-item144-{viewset,fields,group,align,typography}-cdp.mjs`）由独立验收方在阶段 4 先冻结再跑。
+- **整改状态（Item 162 · 阶段 7 移动端收口）**：**P0-3**（设置页破损：每日结算单行 64×24 / 开关落卡片内 / 「动效 开 [开关]」「提示音 关 [开关]」读序 / 分组 16/600）、**P1-3 手机部分**（设置按钮 40·主操作 44、设置输入 44/16、视图标签 40 热区、Sheet 关闭/三操作命中 40、Tab Bar 文案 12/400 + 选中 ink）、**P1-6**（FAB 右下 right 16 / bottom = tabbar + 16 与 Tab 零交集；`html[data-overlay-open]` 隐藏与恢复；滚动区底部 padding 72）、**P2-7 手机部分**（推荐 chips 单行横滑 + 右缘 24px 渐隐且滑到末尾自动关闭；详情长文本空值淡 placeholder「—」高 108；详情 Sheet ≤92dvh）已关闭；证据见 `docs/design/ui-item162-acceptance.md`、`docs/design/ui-item162-shots/`、`scripts/verify-item162-cdp.mjs`（3 视口 × 浅/深色 316 项断言全绿）与 `src/utils/uiItem162.test.ts`；桌面 `verify-v3-typography-cdp.mjs` 保持 53/53 全绿。
 
 ### 31.5 测试与验收纪律（Item 146 契约冻结 · 硬门槛）`[N]`
 
@@ -2879,6 +2891,8 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 25 | 六视图 / 右侧栏字段拖拽 / 记录页 / 侧栏交互无规范 | 已收进 §21–§28（本章 1–21 条） | `[N]` | 见 `docs/design/architecture-v3.md` |
 | 26 | 规范版本号 v2.1 | **v3.0**；§1–§20 保留 v2.1 编号与内容（数值除本表条目外不变）；AGENTS.md 必读表与回归断言仍引用 v2.1，待实现阶段与 `uiItem123/uiItem117` 断言一并升级 | `[N]` | `AGENTS.md`（后续 worker，本任务仅改 docs/） |
 
+
+> **Item 162 阶段 7 移动端落库进度**（§28 收口）：§32 第 17 条（移动端设置页 / FAB / Sheet / chips）已落代码——`index.css` 仅移动断点内的开关 label 规则、按钮 40/44、输入 44、FAB 右下、详情 Sheet 92dvh、chips 渐隐 mask；`MobileSheet` 写 `data-overlay-open`；`MobileTabBar` 12/400 + ink 选中；`DailySweepPanel` / `FeedbackPanel` 开关行 anatomy；`SchemaFieldEditor` 长文本空值 placeholder；`App.tsx` 非 capture 底部 padding 72。§28.2 增补日历格内图标例外与详情 inline 控件例外；§28.8 登记落点与验收。
 
 > **Item 143 阶段 6B 落库进度**（设置页桌面收口 + 样式/token 收口 + P1-1/P2-2/P2-3/P2-4）：`SettingsView` / `src/features/settings/*` 桌面节奏（区块 20 / group 12 / card 12）、所有设置按钮 {28,34}（实心主操作 34/14/500）、所有设置文本输入 14/34 + 2px 环（桌面断点归一，不动手机既有规则）；`AppFlowyViewControls` 2 处 `dark:text-slate-950` 清零并扩全仓扫描（`uiItem123`）；`DataViewTabs` 溢出左右渐隐 + 激活标签滚入 + 标签 min-width 64 + 面板 80vh 内滚；`DataViewToolbar` / `DataViewTabs` 面板左缘 `clampPopoverLeft`（`minLeft` + 单元测试）；`DataViewFieldConfig` `max-h 80vh` + 列表内滚；`index.css` 删除死样式 `.sg-kbd`、旧 `sg-wake-ripple/sg-water-ring/sg-wake-sweep` 及旧金色注释；`design.md` §2.1 / §22 / §30 / §31.4 / §32 同步。
 

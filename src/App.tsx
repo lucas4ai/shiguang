@@ -6853,7 +6853,7 @@ export default function App() {
             composer). */}
         <div className="flex-1 flex min-w-0 min-h-0">
           <main
-            className={`flex-1 min-w-0 w-full flex flex-col ${OBJECT_SPACING.pagePaddingX} ${OBJECT_SPACING.pagePaddingY} ${view === 'capture' ? 'max-md:pb-0' : 'max-md:pb-8'} ${
+            className={`flex-1 min-w-0 w-full flex flex-col ${OBJECT_SPACING.pagePaddingX} ${OBJECT_SPACING.pagePaddingY} ${view === 'capture' ? 'max-md:pb-0' : 'max-md:pb-[4.5rem]'} ${
               view === 'capture'
                 ? // Item 142 / P0-4：记录页自持列内布局（有事实 justify-start / 空态居中），main 只锁一屏
                   'items-center overflow-hidden'

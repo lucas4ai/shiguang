@@ -107,8 +107,11 @@ test('76-7/8: 推荐词胶囊与输入框留明显间隔；设置页单列、触
   assert.match(css, /\.sg-composer-suggestions\s*\{[\s\S]*?padding-top:\s*0;[\s\S]*?margin-top:\s*0;[\s\S]*?margin-bottom:\s*10px;/);
   assert.ok(!/\.sg-composer-suggestions\s*\{[\s\S]*?margin-top:\s*-7px/.test(css), '不再负 margin 贴住输入框');
   assert.match(css, /\[data-settings-root\] \[data-settings-actions\] \{\s*flex-direction:\s*column;/);
-  assert.match(css, /\[data-settings-root\] section\[data-settings-group\] button\s*\{\s*min-height:\s*44px;/);
-  assert.match(css, /\[data-settings-root\] label:has\(> input\[type='checkbox'\]\)[\s\S]{0,260}min-height:\s*44px/);
+  // Item 162 口径校准（design.md §28.2 / §28.3 · 修 R31 P1-3）：设置按钮热区 40（token）、主操作 44；
+  // 开关 label 只包开关（width auto / margin-left auto / 行高 44），不再 row-reverse + width:100%。
+  assert.match(css, /\[data-settings-root\] section\[data-settings-group\] button\s*\{\s*min-height:\s*var\(--sg-settings-btn-min-h-mobile\);/);
+  assert.match(css, /\[data-settings-root\] label:has\(> input\[type='checkbox'\]\)[\s\S]{0,320}width:\s*auto;[\s\S]{0,120}margin-left:\s*auto;[\s\S]{0,80}min-height:\s*44px/);
+  assert.ok(!/\[data-settings-root\] label:has\(> input\[type='checkbox'\]\)\s*\{[^}]*flex-direction:\s*row-reverse/.test(css), '§28.3：移动开关 label 规则已删 row-reverse');
 });
 
 test('76-9: 设置页两端精简冗余说明文字', () => {

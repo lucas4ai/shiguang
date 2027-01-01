@@ -52,11 +52,12 @@ export function MobileTabBar<T extends string>({
             data-mobile-tab={entry.id}
             data-mobile-tab-label={label}
             onClick={() => onSelect(entry.id)}
-            className={`relative flex min-h-10 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-0.5 text-label font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 ${
-              active ? 'text-accent font-semibold' : 'text-ink-muted hover:text-ink'
+            className={`relative flex min-h-10 min-w-11 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-0.5 text-label transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 ${
+              active ? 'text-ink' : 'text-ink-muted hover:text-ink'
             }`}
           >
             <span className="relative">
+              {/* Item 162（§28.4 Tab Bar）：文案 12/400；选中 = ink + 图标实心态（成态填充见 .sg-tab-icon CSS）。 */}
               <Icon className="sg-tab-icon" aria-hidden="true" />
               {typeof entry.count === 'number' && entry.count > 0 && (
                 <span
