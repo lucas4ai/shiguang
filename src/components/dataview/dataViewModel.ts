@@ -1165,6 +1165,60 @@ function sameLegacyBuiltinConfig(a: ViewConfig, b: ViewConfig): boolean {
  * - `af_*` / 未知 id：保留（可删），仅别名映射 + 派生剔除，未知键原样保留。
  * 幂等：同一输入二次运行结果相同。
  */
+/** 种子是否含有可并入默认视图的内容（列序 / 隐藏列 / 排序 / 看板折叠列）。 */
+function legacySeedHasContent(seed: LegacyViewSeed): boolean {
+  return Boolean(
+    (seed.columnsOrder && seed.columnsOrder.length > 0) ||
+      (seed.columnsHidden && seed.columnsHidden.length > 0) ||
+      (seed.tableSort && seed.tableSort.length > 0) ||
+      (seed.boardCollapsed && seed.boardCollapsed.length > 0)
+  );
+}
+
+/** 视图是否为「空种子默认视图」（用户未改动、也不是从种子构建出来的）。 */
+function isPristineDefaultView<T>(
+  schema: ObjectViewSchema<T>,
+  view: ViewConfig
+): boolean {
+  const pristine = buildDefaultViewFor(schema, view.type, {});
+  return (
+    view.id === pristine.id &&
+    view.type === pristine.type &&
+    view.name === pristine.name &&
+    view.schemaUrn === pristine.schemaUrn &&
+    view.sort.length === 0 &&
+    view.filter === null &&
+    (view.groupBy ?? null) === (pristine.groupBy ?? null) &&
+    (view.manualOrder ?? []).length === 0 &&
+    view.density === pristine.density &&
+    view.cardSize === pristine.cardSize &&
+    (view.dateField ?? null) === (pristine.dateField ?? null) &&
+    (view.pageSize ?? 60) === (pristine.pageSize ?? 60) &&
+    (view.collapsedColumns ?? []).length === 0 &&
+    (view.collapsedGroups ?? []).length === 0 &&
+    view.fields.order.length === 0 &&
+    JSON.stringify(view.fields.hidden) === JSON.stringify(pristine.fields.hidden) &&
+    Object.keys(view.fields.widths ?? {}).length === 0
+  );
+}
+
+/**
+ * Item 159（A 线）：旧偏好键种子（`shiguang_columns_*` / `shiguang_board_*` / `shiguang_todo_sort`）
+ * 在默认视图首次落库之后才可读到时，仍并入**未改动的默认视图**（幂等）。
+ * 场景：boot 恢复 `shiguang_last_view` 自动打开对象页 → 以空种子落库默认 table（order=[]）→
+ * 旧列偏好随后写入 / 才被读到；若不并回，用户升级后的列顺序会丢失。
+ */
+function applyLegacySeedToPristineDefault<T>(
+  schema: ObjectViewSchema<T>,
+  view: ViewConfig,
+  seed: LegacyViewSeed
+): ViewConfig {
+  if (!legacySeedHasContent(seed)) return view;
+  if (!isPristineDefaultView(schema, view)) return view;
+  const seeded = buildDefaultViewFor(schema, view.type, seed);
+  return sameView(view, seeded) ? view : seeded;
+}
+
 export function migrateViewsV2<T>(
   schema: ObjectViewSchema<T>,
   existing: readonly ViewConfig[],
@@ -1187,7 +1241,7 @@ export function migrateViewsV2<T>(
       derivedKeys
     );
     if (defaults.includes(aliased.id as DataViewType)) {
-      out.push(aliased);
+      out.push(applyLegacySeedToPristineDefault(schema, aliased, seed));
       continue;
     }
     if (aliased.id.startsWith('af_') || !isBuiltinViewId(aliased.id)) {

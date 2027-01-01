@@ -184,11 +184,10 @@ export const TYPE_SCALE = {
   quickAddButton: 'text-label',
   /** Group / board-column header: 16/24（section 档）medium. */
   groupHeader: 'text-section font-medium tracking-normal text-ink',
-  /** Card / row title: 16/24（title 档）medium。
-   * Item 150 备注：§21.3.1 同角色唯一档位已将「卡片 / 列表 / 看板 / 画廊标题」定为 14/500/24 ——
-   * 本 token 的 16→14 收敛属阶段 2 组件线 G（ObjectCard / *ListRow / TodoRow 等逐文件核对），
-   * 线 C（CSS/token）不改值以免组件无迁就降档。 */
-  cardTitle: 'text-title font-medium tracking-normal',
+  /** Card / row title: 14/24（body 档）medium — §21.3.1 同角色唯一档位
+   * 「卡片 / 列表 / 看板 / 画廊标题（含对象总览卡）= 14 / 500 / 24」。
+   * Item 159：旧 16（text-title）已收敛为 14/500/24（ObjectCard / *ListRow / TodoRow 等共用本 token）。 */
+  cardTitle: 'text-body font-medium tracking-normal',
   /** Row meta (dates / priority / subtask counters): 12/17（meta 档 · tabular-nums）. */  rowMeta: 'text-meta',
   /** Note / content page main title (doc title): 18/24（display 档）semibold. */
   docTitle: 'text-display font-semibold tracking-normal',

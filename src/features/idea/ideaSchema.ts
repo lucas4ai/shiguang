@@ -89,7 +89,15 @@ export const IDEA_FIELDS: ViewFieldDef<ShiguangObject>[] = [
     defaultHidden: true,
     width: 200,
   },
-  { key: 'reminder_at', label: '提醒时间', kind: 'datetime', defaultHidden: true, width: 132 },
+];
+
+/**
+ * 派生 / 系统字段（只进筛选，不进数据列；spec 全字段出口）。
+ * Item 159：`reminder_at` 属系统次级字段，按「系统字段 → filterOnlyFields」（§24.5.1 #1）
+ * 归位，与冻结 FIELD_CONTRACT（idea 数据列清单）一致；kind 保持 `datetime`。
+ */
+export const IDEA_FILTER_ONLY_FIELDS: ViewFieldDef<ShiguangObject>[] = [
+  { key: 'reminder_at', label: '提醒时间', kind: 'datetime', writable: false },
 ];
 
 export interface IdeaSchemaDeps {
@@ -134,6 +142,7 @@ export function createIdeaSchema(deps: IdeaSchemaDeps = {}): ObjectViewSchema<Sh
     timelineField: 'created_at',
     feedField: 'updated_at',
     fields: IDEA_FIELDS,
+    filterOnlyFields: IDEA_FILTER_ONLY_FIELDS,
     defaultViews: ['table'],
     legacyKeyAliases: { summary: 'content', trigger: 'trigger_context', updated: 'updated_at' },
     groupableFields: ['status'],

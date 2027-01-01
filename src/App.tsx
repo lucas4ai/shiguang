@@ -79,6 +79,10 @@ import { DetailScaffold } from './components/shared/DetailScaffold';
 import { DetailPanelActions } from './components/shared/DetailPanel';
 import { ObjectDetailDrawer } from './components/shared/ObjectDetailDrawer';
 import { NotesView } from './features/NotesView';
+import {
+  OBJECT_CREATED_EVENT,
+  type ObjectCreatedDetail,
+} from './features/ObjectPage';
 import MediaView from './features/media/MediaView';
 import IdeaView from './features/idea/IdeaView';
 import TaskView from './features/task/TaskView';
@@ -1090,6 +1094,22 @@ export default function App() {
       // relations 刷新失败不影响对象写入本身
     }
   }, []);
+
+  /**
+   * Item 159：DataView `+ 新建行` 创建成功（ObjectPage 广播 `OBJECT_CREATED_EVENT`）后，
+   * 把新对象并回 App 的 objects / searchDocs / ops 切片（沿用既有单对象 patch 路径
+   * `refreshObjectSlices`，新行在当前会话内立即对详情 / 搜索 / 其它页可见）。
+   */
+  useEffect(() => {
+    const onObjectCreated = (event: Event) => {
+      const detail = (event as CustomEvent<ObjectCreatedDetail | undefined>).detail;
+      const objectId = detail?.object?.object_id;
+      if (!objectId) return;
+      void refreshObjectSlices(objectId, detail?.op ? [detail.op] : undefined);
+    };
+    window.addEventListener(OBJECT_CREATED_EVENT, onObjectCreated);
+    return () => window.removeEventListener(OBJECT_CREATED_EVENT, onObjectCreated);
+  }, [refreshObjectSlices]);
 
   /**
    * Re-reads `custom_specs` from the repository, validates every row against

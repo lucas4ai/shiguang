@@ -240,7 +240,7 @@ function TodoCard({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-start justify-between gap-2">
             <h3
-              className={`min-w-0 ${compactBoard ? 'text-title font-medium' : TYPE_SCALE.cardTitle} ${
+              className={`min-w-0 ${compactBoard ? 'text-body font-medium' : TYPE_SCALE.cardTitle} ${
                 isDone || isCancelled ? 'line-through text-ink-muted/75' : 'text-ink'
               }`}
             >

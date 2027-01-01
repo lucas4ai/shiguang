@@ -973,7 +973,7 @@ export function DataViewTable<T extends ShiguangObject>({
             data-new-row-group={groupValue}
             aria-label={`新建${schema.label}`}
             onClick={() => onCreateRow(prefill)}
-            className="inline-flex h-7 w-full items-center gap-1.5 rounded-sm px-1 text-meta font-medium text-ink-muted transition-colors hover:bg-surface-muted/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+            className="inline-flex h-8 w-full items-center gap-1.5 rounded-sm px-1 text-body font-medium text-ink-muted transition-colors hover:bg-surface-muted/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>新建</span>
@@ -1144,11 +1144,39 @@ export function DataViewTable<T extends ShiguangObject>({
               .filter((entryMeta) => !entryMeta.disp.isPlaceholder)
               .slice(0, 4);
             return (
-              <div key={id} data-object-row={id} data-dataview-card-row data-list-row className="bg-surface">
+              <div
+                key={id}
+                data-object-row={id}
+                data-dataview-card-row
+                data-list-row
+                className={`flex items-stretch bg-surface ${
+                  selectionOn && selectedSet.has(id) ? 'bg-surface-muted/60' : ''
+                }`.trim()}
+              >
+                {selectionOn ? (
+                  <span className="flex shrink-0 items-center pl-3">
+                    <input
+                      type="checkbox"
+                      data-row-select={id}
+                      data-row-select-mobile="true"
+                      aria-label={`选择 ${schema.getTitle(obj)}`}
+                      checked={selectedSet.has(id)}
+                      onChange={() => undefined}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleRowSelect(id, {
+                          shift: event.shiftKey,
+                          additive: event.ctrlKey || event.metaKey,
+                        });
+                      }}
+                      className="sg-row-select h-4 w-4 shrink-0 rounded-sm border border-line-strong"
+                    />
+                  </span>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => onOpen(obj)}
-                  className="flex min-h-11 w-full items-start gap-2 px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
+                  className="flex min-h-11 w-full items-start gap-2 px-3 py-2 min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     {titleDef ? (

@@ -281,7 +281,7 @@ export function AiDebugLogPanel({
             data-ai-debug-log-clear
             onClick={() => setConfirmClear(true)}
             disabled={logs.length === 0 || busy}
-            className="ml-auto inline-flex min-h-6 items-center gap-1.5 rounded text-label text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+            className="ml-auto inline-flex min-h-6 items-center gap-1.5 rounded text-label font-medium text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
           >
             <Eraser className="w-3.5 h-3.5" />
             清空全部

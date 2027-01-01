@@ -134,7 +134,7 @@ test('135-A: noteSchema — 字段 / 中文状态 / 只读看板（无 writeFiel
   const status = NOTE_FIELDS.find((f) => f.key === 'status')!;
   assert.equal(status.kind, 'status');
   assert.ok(!status.writable, '笔记状态列不声明可写（只读看板）');
-  for (const label of ['草稿', '撰写中', '已定稿', '已归档']) {
+  for (const label of ['草稿', '撰写中', '已定稿', '已归档', '已发布']) {
     assert.ok(status.options?.some((o) => o.label === label), `笔记状态缺少中文标签 ${label}`);
   }
   for (const key of ['title', 'status', 'category', 'summary', 'tags', 'word_count', 'updated_at']) {
@@ -258,7 +258,7 @@ test('135-B: 三个 schema 全字段走 fieldDisplay — 零英文枚举 / ISO /
   const noteBuckets = groupRowsByField(noteSchema, [note], 'status');
   assert.deepEqual(
     noteBuckets.map((b) => b.label),
-    ['草稿', '撰写中', '已定稿', '已归档']
+    ['草稿', '撰写中', '已定稿', '已归档', '已发布']
   );
   // 筛选字段模型（派生 / 枚举中文）
   const taskFilters = buildFilterFields(taskSchema, [task]);

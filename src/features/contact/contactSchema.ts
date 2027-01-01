@@ -207,12 +207,21 @@ export function contactSearchTextOf(obj: ShiguangObject): string {
 export function createContactSchema(deps: ContactSchemaDeps = {}): ObjectViewSchema<ShiguangObject> {
   const blobsById = deps.blobsById;
   const renderTitleLeading = (obj: ShiguangObject, _ctx: FieldDisplayContext): ReactNode => {
-    return createElement(ContactAvatar, {
-      name: contactTitleOf(obj),
-      blob: contactAvatarBlobOf(obj, blobsById),
-      size: 'xs',
-      isSelf: isSelfContact(obj),
-    });
+    return createElement(
+      'span',
+      {
+        // 冻结 DOM 契约锚点（contract.mjs titleBadge('avatar')）：头像前导包一层带 kind 的锚点，
+        // 不改变现有渲染（仍产出 ContactAvatar，形态 / 尺寸 / 注入路径不变）。
+        'data-title-badge': 'avatar',
+        className: 'inline-flex shrink-0 items-center',
+      },
+      createElement(ContactAvatar, {
+        name: contactTitleOf(obj),
+        blob: contactAvatarBlobOf(obj, blobsById),
+        size: 'xs',
+        isSelf: isSelfContact(obj),
+      })
+    );
   };
   const renderTitleBadges = (obj: ShiguangObject, _ctx: FieldDisplayContext): ReactNode => {
     const children: ReactNode[] = [];
@@ -264,6 +273,7 @@ export function createContactSchema(deps: ContactSchemaDeps = {}): ObjectViewSch
       'span',
       {
         'data-celebration-days': next.daysUntil,
+        'data-field-affix': 'celebration',
         className: `inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-body ${
           soon ? 'font-medium text-accent' : 'text-ink-muted'
         }`,

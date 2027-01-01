@@ -142,7 +142,7 @@ export function IntentRulePanel({ rules, onSave }: IntentRulePanelProps) {
                 disabled={saving}
                 data-intent-rule-delete={rule.id}
                 aria-label={`删除规则 ${rule.name}`}
-                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-label font-medium text-ink-muted hover:text-red-600 dark:hover:text-red-400 transition-colors disabled:opacity-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 删除

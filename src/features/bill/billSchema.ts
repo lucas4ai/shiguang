@@ -2,7 +2,10 @@
  * 账单对象视图 schema（architecture-v3 §3.2 · design.md §24 · Item 136 / Item 149 阶段 1B）。
  *
  * 纯数据描述 + 声明的展示 hook：
- * - 看板 `boardField: 'status'`：状态口径含**派生**的 `overdue`（`billStatusOf`），字段标记
+ * - 看板 `boardField: 'status'`：**status 只展示存储态**（`unpaid/paid/cancelled`，
+ *   Item 159 口径裁定：与冻结 seed / 分组 / 筛选一致）；派生「已逾期」不再混入 status 显示，
+ *   而是以 filterOnlyFields 的派生三态筛选项 `overdue`（`overdue/upcoming/none`，§24.5.1 #5）
+ *   + `due_at` 的逾期/临近 tone（`renderFieldAffix`）表达；字段标记
  *   `writable: false` → `DataViewBoard` 为**只读看板**（只展示不可拖、不渲染拖拽手柄）；
  * - 「标记已付」写入口保留在 `createBillSchema({ onMarkPaid })` 的 `writeField`
  *   （仅 status → paid 的 toggle；`writableFields` 与写入口一致：无写入口时为 `[]`）；
@@ -16,21 +19,49 @@ import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import type { ObjectViewSchema, ViewFieldDef } from '../../components/dataview/types';
 import { fieldDisplay, type FieldDef, type FieldDisplayContext } from '../../utils/fieldDisplay';
 import { BILLING_CYCLE_LABELS } from '../../utils/format';
+import { parseBillDate } from './billingCycle';
 import {
   billAmountOf,
   billCurrencyOf,
   billStatusOf,
   formatBillDueMeta,
   formatMoney,
-  type BillViewStatus,
 } from './billUtils';
 
-const BILL_STATUS_OPTIONS: Array<{ value: BillViewStatus; label: string; tone: 'warning' | 'danger' | 'success' | 'muted' }> = [
+/** 存储态三值（ADR-005：`overdue` 从不落库，只作派生）。 */
+export type BillStoredStatus = 'unpaid' | 'paid' | 'cancelled';
+
+const BILL_STATUS_OPTIONS: Array<{ value: BillStoredStatus; label: string; tone: 'warning' | 'success' | 'muted' }> = [
   { value: 'unpaid', label: '未支付', tone: 'warning' },
-  { value: 'overdue', label: '已逾期', tone: 'danger' },
   { value: 'paid', label: '已支付', tone: 'success' },
   { value: 'cancelled', label: '已取消', tone: 'muted' },
 ];
+
+/** 派生逾期三态（design.md §24.5.1 #5：`overdue=overdue|upcoming|none` 旧三态口径）。 */
+export type BillOverdueState = 'overdue' | 'upcoming' | 'none';
+
+export const BILL_OVERDUE_OPTIONS: Array<{ value: BillOverdueState; label: string; tone: 'danger' | 'success' | 'neutral' }> = [
+  { value: 'overdue', label: '已逾期', tone: 'danger' },
+  { value: 'upcoming', label: '未逾期', tone: 'success' },
+  { value: 'none', label: '无截止', tone: 'neutral' },
+];
+
+/** 存储态（item 159：`status` 显示/分组/筛选统一走存储态，不再把派生的 overdue 混入分桶）。 */
+export function billStoredStatusOf(obj: ShiguangObject): BillStoredStatus {
+  const raw = obj.payload?.status;
+  if (raw === 'paid' || raw === 'cancelled') return raw;
+  return 'unpaid';
+}
+
+/** 派生逾期三态（已取消 / 无扣款日 → none；扣款日已过 → overdue；否则 upcoming）。 */
+export function billOverdueStateOf(obj: ShiguangObject, now: Date = new Date()): BillOverdueState {
+  if (billStoredStatusOf(obj) === 'cancelled') return 'none';
+  const due = parseBillDate(obj.payload?.due_at);
+  if (!due) return 'none';
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  return due.getTime() < today.getTime() ? 'overdue' : 'upcoming';
+}
 
 const textOf = (obj: ShiguangObject, key: string): string | null => {
   const raw = obj.payload?.[key];
@@ -55,7 +86,7 @@ export const BILL_FIELDS: ViewFieldDef<ShiguangObject>[] = [
     writable: false,
     width: 96,
     options: BILL_STATUS_OPTIONS,
-    display: (obj) => billStatusOf(obj as ShiguangObject),
+    display: (obj) => billStoredStatusOf(obj as ShiguangObject),
   },
   {
     key: 'amount',
@@ -91,6 +122,18 @@ export const BILL_FIELDS: ViewFieldDef<ShiguangObject>[] = [
   { key: 'reminder_at', label: '提醒时间', kind: 'datetime', defaultHidden: true, width: 132 },
   { key: 'notes', label: '备注', kind: 'longtext', maxChars: 60, defaultHidden: true, width: 200 },
   { key: 'updated_at', label: '更新时间', kind: 'datetime', defaultHidden: true, width: 132 },
+];
+
+/** 派生筛选项（只进筛选，不进字段配置 / 数据列）：逾期三态（§24.5.1 #5）。 */
+export const BILL_FILTER_ONLY_FIELDS: ViewFieldDef<ShiguangObject>[] = [
+  {
+    key: 'overdue',
+    label: '逾期状态',
+    kind: 'derived',
+    writable: false,
+    options: BILL_OVERDUE_OPTIONS,
+    display: (obj) => billOverdueStateOf(obj as ShiguangObject),
+  },
 ];
 
 export interface BillSchemaDeps {
@@ -136,6 +179,7 @@ export function createBillSchema(deps: BillSchemaDeps = {}): ObjectViewSchema<Sh
         'span',
         {
           'data-money-strike': 'true',
+          'data-field-affix': 'money-strike',
           className: 'whitespace-nowrap tabular-nums text-ink-muted line-through',
           title: text,
         },
@@ -156,6 +200,7 @@ export function createBillSchema(deps: BillSchemaDeps = {}): ObjectViewSchema<Sh
         'span',
         {
           'data-due-tone': overdue ? 'overdue' : 'soon',
+          'data-field-affix': 'due-tone',
           className: `whitespace-nowrap tabular-nums text-body ${
             overdue ? 'font-medium text-status-danger' : 'font-medium text-accent'
           }`,
@@ -176,6 +221,7 @@ export function createBillSchema(deps: BillSchemaDeps = {}): ObjectViewSchema<Sh
     timelineField: 'due_at',
     feedField: 'updated_at',
     fields: BILL_FIELDS,
+    filterOnlyFields: BILL_FILTER_ONLY_FIELDS,
     defaultViews: ['table'],
     legacyKeyAliases: { cycle: 'billing_cycle', due: 'due_at', updated: 'updated_at' },
     groupableFields: ['status', 'billing_cycle', 'category', 'account'],

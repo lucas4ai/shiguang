@@ -111,7 +111,7 @@ export function HeaderStrip({
           {BannerIcon ? (
             <BannerIcon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${iconClass}`} aria-hidden="true" />
           ) : null}
-          <span className="min-w-0 leading-5">{banner}</span>
+          <span className="min-w-0">{banner}</span>
         </div>
       )}
     </div>

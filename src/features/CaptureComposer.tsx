@@ -980,7 +980,7 @@ export function CaptureComposer({
                   e.preventDefault();
                 }}
                 onClick={() => applySuggestion(item.template)}
-                className="inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-transparent px-2 py-0.5 text-left text-label font-normal text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink-secondary focus-visible:border-line-strong focus-visible:bg-surface focus-visible:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-7 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-transparent px-2 py-0.5 text-left text-label font-medium text-ink-muted transition-colors hover:border-line-strong hover:bg-surface hover:text-ink-secondary focus-visible:border-line-strong focus-visible:bg-surface focus-visible:text-ink-secondary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <span
                   aria-hidden="true"
@@ -1262,7 +1262,7 @@ export function CaptureComposer({
             <div
               ref={mirrorRef}
               aria-hidden="true"
-              className="sg-composer-mirror pointer-events-none invisible absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-body leading-relaxed whitespace-pre-wrap break-words font-sans"
+              className="sg-composer-mirror pointer-events-none invisible absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-body whitespace-pre-wrap break-words font-sans"
             >
               {text.slice(0, caretIdx)}
               <span ref={mirrorMarkerRef}>{'\u200b'}</span>
@@ -1272,7 +1272,7 @@ export function CaptureComposer({
           {showAnimatedHint && (
             <div
               aria-hidden="true"
-              className="sg-composer-mirror pointer-events-none select-none absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-body leading-relaxed text-ink-secondary/85 truncate"
+              className="sg-composer-mirror pointer-events-none select-none absolute left-5 sm:left-6 right-5 sm:right-6 top-5 text-body text-ink-secondary/85 truncate"
             >
               <span>{IDLE_PROMPTS[hintIdx]}</span>
             </div>
@@ -1288,7 +1288,7 @@ export function CaptureComposer({
               <div
                 aria-hidden="true"
                 data-mention-layer="true"
-                className={`sg-mention-layer sg-composer-mirror absolute inset-0 z-20 overflow-hidden text-ink leading-relaxed whitespace-pre-wrap break-words font-sans ${
+                className={`sg-mention-layer sg-composer-mirror absolute inset-0 z-20 overflow-hidden text-ink whitespace-pre-wrap break-words font-sans ${
                   isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-body'
                 }`}
               >
@@ -1400,7 +1400,7 @@ export function CaptureComposer({
               }
             }}
             placeholder={showAnimatedHint ? '' : placeholder}
-            className={`sg-composer-textarea relative z-10 w-full resize-none overflow-y-auto bg-transparent leading-relaxed placeholder:text-ink-muted focus:outline-none ${
+            className={`sg-composer-textarea relative z-10 w-full resize-none overflow-y-auto bg-transparent placeholder:text-ink-muted focus:outline-none ${
               isBottom ? 'py-0.5 sm:py-1 text-strong sm:text-body' : 'text-body'
             } ${showMentionLayer ? 'sg-mention-textarea' : 'text-ink'}`}
           />

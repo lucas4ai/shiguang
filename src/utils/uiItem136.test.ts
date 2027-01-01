@@ -76,7 +76,12 @@ test('136-A: 三对象 schema 落库 — 只读看板（无写入口 / 字段 wr
   // 枚举字段中文选项（零 raw 英文枚举展示）
   const labels = (schema: typeof billSchema, key: string) =>
     (schema.fields.find((f) => f.key === key)?.options ?? []).map((o) => o.label);
-  assert.deepEqual(labels(billSchema, 'status'), ['未支付', '已逾期', '已支付', '已取消']);
+  assert.deepEqual(labels(billSchema, 'status'), ['未支付', '已支付', '已取消']);
+  // Item 159（§24.5.1 #5）：派生「已逾期」只进 filterOnlyFields 的 overdue 三态选项
+  assert.deepEqual(
+    (billSchema.filterOnlyFields ?? []).find((f) => f.key === 'overdue')?.options?.map((o) => o.label),
+    ['已逾期', '未逾期', '无截止']
+  );
   assert.deepEqual(labels(billSchema, 'billing_cycle'), ['一次性', '每月', '每季度', '每年']);
   assert.deepEqual(labels(eventSchema, 'status'), ['已安排', '进行中', '已完成', '已取消']);
   assert.deepEqual(labels(contactSchema, 'status'), ['活跃', '已归档']);

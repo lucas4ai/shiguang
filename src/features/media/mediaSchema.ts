@@ -173,14 +173,6 @@ export const MEDIA_FIELDS: ViewFieldDef<ShiguangObject>[] = [
     display: (obj) => capturedAtOf(obj as ShiguangObject).capturedAt,
   },
   {
-    key: 'reviewed_at',
-    label: '已回看时间',
-    kind: 'datetime',
-    defaultHidden: true,
-    width: 132,
-    display: (obj) => reviewedAtOf(obj as ShiguangObject),
-  },
-  {
     key: 'location',
     label: '地点',
     kind: 'text',
@@ -205,6 +197,15 @@ export const MEDIA_FIELDS: ViewFieldDef<ShiguangObject>[] = [
 
 /** 派生 / 二进制引用字段（只进筛选、不进数据列；spec 全字段出口）。 */
 export const MEDIA_FILTER_ONLY_FIELDS: ViewFieldDef<ShiguangObject>[] = [
+  {
+    // Item 159：系统次级字段归 filterOnlyFields（§24.5.1 #1），kind 保持 datetime；
+    // 与冻结 FIELD_CONTRACT（visual 数据列清单）一致。
+    key: 'reviewed_at',
+    label: '已回看时间',
+    kind: 'datetime',
+    writable: false,
+    display: (obj) => reviewedAtOf(obj as ShiguangObject),
+  },
   {
     key: 'has_ocr',
     label: '有 OCR 文本',
@@ -398,6 +399,7 @@ export function createMediaSchema(deps: MediaSchemaDeps = {}): ObjectViewSchema<
       'span',
       {
         'data-media-kind-affix': kind,
+        'data-field-affix': 'media-kind',
         className: 'inline-flex min-w-0 items-center gap-1 text-ink-secondary',
       },
       createElement(Glyph, { className: 'h-3.5 w-3.5 shrink-0 text-ink-muted', 'aria-hidden': 'true' }),

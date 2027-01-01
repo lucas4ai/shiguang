@@ -1,0 +1,137 @@
+{
+  "generatedAt": "2027-01-01T03:24:05.909Z",
+  "hoverProbe": {
+    "geom": {
+      "viewport": {
+        "w": 1024,
+        "h": 640
+      },
+      "row": {
+        "x": 97,
+        "w": 2464,
+        "cx": 1329,
+        "cy": 270.5
+      },
+      "rowHasDragAttr": true,
+      "handleFound": true,
+      "initialOpacity": "0"
+    },
+    "atRowCenterOutOfViewport": {
+      "moves": [],
+      "opacity": "0"
+    },
+    "atVisiblePointOfSameRow": {
+      "moves": [
+        [
+          317,
+          270
+        ]
+      ],
+      "opacity": "1"
+    },
+    "focusPathOpacity": "1",
+    "note": "整行宽 > 2×视口 → 行矩形中心 x 落在视口外：CDP 不产生任何 mousemove 事件（moves=[]），无法触发 :hover；同一行可见点 hover 即 opacity=1；focus 路径 1。"
+  },
+  "noteContentProbe": {
+    "btnProbe": {
+      "row": true,
+      "firstButton": {
+        "cls": "sg-drag-handle",
+        "aria": "拖拽移动 行「验收排版样本笔记」",
+        "text": "",
+        "isDragHandle": true
+      },
+      "buttons": [
+        {
+          "cls": "sg-drag-handle",
+          "aria": "拖拽移动 行「验收排版样本笔记」",
+          "text": "",
+          "isDragHandle": true
+        },
+        {
+          "cls": "flex min-w-0 flex-1 flex-col gap-0.5 py-1 text-left focus-vi",
+          "aria": null,
+          "text": "验收排版样本笔记已发布设计Markdow",
+          "isDragHandle": false
+        }
+      ]
+    },
+    "afterScriptClick": {
+      "hasKatex": false,
+      "sgMd": false,
+      "backBar": false
+    },
+    "afterMainButtonClick": {
+      "sgMd": true,
+      "katexCount": 3,
+      "katexFontSizes": [
+        "14px"
+      ]
+    }
+  },
+  "inlineEditProbe": {
+    "firstRowNoSort": {
+      "rowId": "acc_todo_open",
+      "statusText": "未开始"
+    },
+    "editorOpen": {
+      "hasEditor": true,
+      "tag": "SELECT",
+      "value": "open"
+    },
+    "persistedAfterEnter": "done",
+    "reloadRowProbe": {
+      "matches": [
+        {
+          "tag": "DIV",
+          "cls": "flex items-stretch bg-surface",
+          "hasStatusTd": false
+        },
+        {
+          "tag": "TR",
+          "cls": "cursor-pointer border-b border-line/70 transit",
+          "hasStatusTd": true
+        }
+      ],
+      "firstMatchYieldedByQ": {
+        "tag": "DIV",
+        "hasStatusTd": false
+      },
+      "desktopTrStatusCell": null
+    },
+    "cellAfterReload": null,
+    "persistedAfterEsc": "done",
+    "sortCycle": [
+      {
+        "step": "initial",
+        "ariaSort": "none",
+        "firstRowId": "acc_todo_open",
+        "firstRowStatus": "已完成"
+      },
+      {
+        "step": "click1",
+        "ariaSort": "ascending",
+        "firstRowId": "acc_todo_open",
+        "firstRowStatus": "已完成"
+      },
+      {
+        "step": "click2-script-reset",
+        "ariaSort": "descending",
+        "firstRowId": "acc_todo_done",
+        "firstRowStatus": "已完成"
+      },
+      {
+        "step": "afterReload",
+        "ariaSort": "descending",
+        "firstRowId": "acc_todo_done",
+        "firstRowStatus": "已完成"
+      },
+      {
+        "step": "click3-sort-cleared",
+        "ariaSort": "none",
+        "firstRowId": "acc_todo_open",
+        "firstRowStatus": "已完成"
+      }
+    ]
+  }
+}

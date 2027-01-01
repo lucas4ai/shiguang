@@ -71,7 +71,9 @@ test('billSchema: fieldDisplay 中文状态 / 周期 / 金额 / 日期（零 raw
   const field = (key: string) => BILL_FIELDS.find((f) => f.key === key)!;
   const show = (obj: ShiguangObject, key: string) => displayOf(billSchema, field(key), obj, CTX);
 
-  assert.equal(show(overdue, 'status').text, '已逾期');
+  // Item 159（design.md §24.5.1 #5 / §24.8.1）：status 只展示存储态（unpaid/paid/cancelled）；
+  // 逾期不再混入 status（派生「已逾期」走 filterOnlyFields 的 overdue 三态筛选）。
+  assert.equal(show(overdue, 'status').text, '未支付');
   assert.equal(show(paid, 'status').text, '已支付');
   assert.equal(show(cancelled, 'status').text, '已取消');
   assert.equal(show(makeBill({ title: 'x', amount: 1, status: 'unpaid' }), 'status').text, '未支付');

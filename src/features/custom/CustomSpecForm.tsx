@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import type { SpecDefinition } from '@shiguang/core';
 import {
   CUSTOM_FIELD_TYPES,
@@ -181,7 +181,7 @@ export function CustomSpecForm({
                 title="删除字段"
                 className="rounded-md p-1.5 text-ink-muted hover:text-red-600 hover:bg-surface-muted disabled:opacity-30"
               >
-                ⨯
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           ))}

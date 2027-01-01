@@ -120,7 +120,7 @@ export function FilterSelect({
               }
             }
           }}
-          className={`${CONTROL_TOKENS.trigger} w-full justify-between px-2.5 font-normal ${
+          className={`${CONTROL_TOKENS.trigger} w-full justify-between px-2.5 ${
             open ? 'border-accent/60 bg-accent-soft text-ink' : ''
           }`}
         >

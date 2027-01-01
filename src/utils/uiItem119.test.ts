@@ -200,9 +200,9 @@ test('119-D: 页面标题层级（design.md §3/§6）— 内容页 18/600 · �
   // 弹窗标题 16/600
   assert.match(UI_DIALOG.title, /text-section font-semibold/);
   assert.match(read('src/features/ObjectFormModal.tsx'), /<h2 className="text-section font-semibold text-ink">/);
-  // 卡片标题 14/21
+  // 卡片标题 14/500/24（Item 159 按 design.md §21.3.1 同角色唯一档位收敛；原 text-title 16 已降档）
   assert.match(UI_TYPOGRAPHY.title, /text-title font-medium/);
-  assert.match(DESIGN_TYPE_SCALE.cardTitle, /text-title font-medium/);
+  assert.match(DESIGN_TYPE_SCALE.cardTitle, /text-body font-medium/);
   // 旧 17/22/28 档残留清零（扫描 TSX 中的裸字号类）
   for (const rel of ['src/features/SettingsView.tsx', 'src/features/SearchView.tsx', 'src/features/PendingReviewView.tsx', 'src/features/HistoryView.tsx']) {
     const src = read(rel);

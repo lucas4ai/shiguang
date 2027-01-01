@@ -1,11 +1,12 @@
 /**
  * 对象总览卡（design.md v3.0 §26.3 · Item 142 · 修 R31 P2-5）。
  *
- * 密度：单卡高 ≤88（目标 76–88）、内边距 12、3 行紧凑（meta 12/17 + 标题 14/20 + 摘要 14/20）；
+ * 密度：单卡高 ≤88（目标 76–88）、内边距 12/8（§21.1.1 标题 14/24 + 3 行禁止超 88）、
+ *       3 行紧凑（meta 12/17 + 标题 14/500/24 + 摘要 14/400/24）；
  * 网格由 `App.tsx` 对象总览页提供：≥1280 三列 / 1024–1279 两列 / <768 单列，gap 12。
  *
  * Anatomy：① meta 行（对象类型 12/400 + 时间 12/400 tabular，单行；标签并入右缘，前 2 个）
- *          ② 标题 14/500（单行截断 + title） ③ 摘要 14/400 ink-secondary（1 行截断）。
+ *          ② 标题 14/500/24（单行截断 + title） ③ 摘要 14/400/24 ink-secondary（1 行截断）。
  * 交互：整卡 `role="button" tabIndex=0`，Enter / Space 打开；hover `surface-2` + hairline-strong；
  *      focus-visible 2px accent 50% 环。
  */
@@ -128,7 +129,7 @@ export function ObjectOverviewCard({ obj, onSelect }: ObjectOverviewCardProps) {
       aria-label={`${specLabel}「${title}」`}
       onClick={() => onSelect(obj)}
       onKeyDown={handleKeyDown}
-      className="flex cursor-pointer flex-col gap-0.5 rounded-lg border border-line bg-surface p-3 transition-colors hover:border-line-strong hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+      className="flex cursor-pointer flex-col gap-0.5 rounded-lg border border-line bg-surface px-3 py-2 transition-colors hover:border-line-strong hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
     >
       <div
         data-overview-meta
@@ -148,7 +149,7 @@ export function ObjectOverviewCard({ obj, onSelect }: ObjectOverviewCardProps) {
       <h3
         data-overview-title
         title={title}
-        className="truncate text-body font-medium leading-5 text-ink"
+        className="truncate text-body font-medium text-ink"
       >
         {title}
       </h3>
@@ -156,7 +157,7 @@ export function ObjectOverviewCard({ obj, onSelect }: ObjectOverviewCardProps) {
         <p
           data-overview-summary
           title={summary}
-          className="truncate text-body leading-5 text-ink-secondary"
+          className="truncate text-body text-ink-secondary"
         >
           {summary}
         </p>

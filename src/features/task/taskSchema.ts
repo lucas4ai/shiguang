@@ -167,7 +167,9 @@ export function createTaskSchema(deps: TaskSchemaDeps = {}): ObjectViewSchema<Sh
       'span',
       {
         'data-title-closed': 'true',
-        className: 'inline-block min-w-0 max-w-full truncate text-ink-muted line-through',
+        // Item 159：完成态只改颜色/线（弱化），字重仍为表格主列 14/500（§21.3.1）。
+        'data-field-affix': 'title-closed',
+        className: 'inline-block min-w-0 max-w-full truncate font-medium text-ink-muted line-through',
         title,
       },
       title
