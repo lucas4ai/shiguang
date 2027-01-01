@@ -32,11 +32,33 @@ const NOTE_STATUS_TONES: Record<NoteStatus, 'neutral' | 'info' | 'success' | 'mu
   archived: 'muted',
 };
 
-export const NOTE_STATUS_OPTIONS = NOTE_STATUSES.map((status) => ({
-  value: status,
-  label: NOTE_STATUS_LABELS[status] ?? status,
-  tone: NOTE_STATUS_TONES[status],
-}));
+/**
+ * Item 159（B 线口径）：core 规范枚举 `NoteStatus = draft/writing/done/archived`；
+ * 旧数据 / 冻结 seed 里存在曾用别名 `published`（旧「已发布」）。按「别名写进 options」裁定：
+ * `published` 保留为可读、可分组、可筛选的独立状态（不静默回退成 draft）。
+ */
+export const NOTE_STATUS_ALIAS_OPTIONS = [
+  { value: 'published', label: '已发布', tone: 'success' as const },
+];
+
+export const NOTE_STATUS_OPTIONS = [
+  ...NOTE_STATUSES.map((status) => ({
+    value: status,
+    label: NOTE_STATUS_LABELS[status] ?? status,
+    tone: NOTE_STATUS_TONES[status],
+  })),
+  ...NOTE_STATUS_ALIAS_OPTIONS,
+];
+
+/** 状态展示值：规范枚举原样；曾用别名 `published` 保留；其它非法值回退 `draft`（同 getNoteMeta）。 */
+export function noteStatusOf(obj: ShiguangObject): string {
+  const raw = obj.payload?.status;
+  if (typeof raw === 'string') {
+    if ((NOTE_STATUSES as readonly string[]).includes(raw)) return raw;
+    if (raw === 'published') return 'published';
+  }
+  return getNoteMeta(obj).status;
+}
 
 export const NOTE_RENDER_MODE_OPTIONS = [
   { value: 'markdown', label: 'Markdown', tone: 'info' as const },
@@ -56,7 +78,7 @@ export const NOTE_FIELDS: ViewFieldDef<ShiguangObject>[] = [
     label: '状态',
     kind: 'status',
     options: NOTE_STATUS_OPTIONS,
-    display: (obj) => getNoteMeta(obj as ShiguangObject).status,
+    display: (obj) => noteStatusOf(obj as ShiguangObject),
   },
   {
     key: 'category',

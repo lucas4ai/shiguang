@@ -281,7 +281,11 @@ export function createEventSchema(deps: EventSchemaDeps = {}): ObjectViewSchema<
           : 'text-ink-muted';
     return createElement(
       'span',
-      { 'data-priority-affix': option.value, className: `inline-flex items-center gap-1 ${toneClass}` },
+      {
+        'data-priority-affix': option.value,
+        'data-field-affix': 'priority',
+        className: `inline-flex items-center gap-1 ${toneClass}`,
+      },
       createElement('span', { className: 'h-1.5 w-1.5 shrink-0 rounded-full bg-current', 'aria-hidden': 'true' }),
       createElement('span', { className: 'min-w-0 truncate' }, option.label)
     );

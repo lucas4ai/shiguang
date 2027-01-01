@@ -14,7 +14,7 @@ import path from 'node:path';
  * - 推荐区容器不得有 border / 卡片底 / 圆角卡片观感（外层永远不做卡片）；
  * - chip 不得是卡片：只有 1px hairline（border-line）+ rounded-lg，无常驻底色，
  *   hover / focus-visible 才出现轻填充；
- * - 文案走 12/17（Item 117：筛选标签/小按钮档 --text-label）+ font-normal（400），不新增字号/字重；
+ * - 文案走 12/17/500（design.md §21.3.1：28 高按钮 = 12/17/500；Item 159 由旧 font-normal 收口），不新增字号档；
  * - primary 不做主按钮式高亮分支；
  * - 位置、aria/测试钩子、点击填模板不提交、R9 移动端 32px 视觉 + 44px 热区保持不变。
  */
@@ -78,12 +78,12 @@ test('R12: chip = 发丝线小胶囊 —— 仅 1px hairline、无常驻底色�
   assert.ok(!/<(CheckSquare|Wallet|CalendarDays|FileText|Lightbulb|Cpu|Bookmark|ImageIcon)\b/.test(block), 'chip 不得内嵌大图标（只保留小圆点）');
 });
 
-test('R12: 小字 + 双色调层级 —— label 12/17 档 / 400 / 两段同源文案', () => {
+test('R12: 小字 + 双色调层级 —— label 12/17 档 / 500 / 两段同源文案', () => {
   const block = suggestionBlock();
   const chipClassLine = block.split('\n').find((line) => line.includes('className=') && line.includes('text-label')) ?? '';
   assert.ok(/\btext-label\b/.test(chipClassLine), 'chip 文案必须走 12/17 档 text-label');
-  assert.ok(/\bfont-normal\b/.test(chipClassLine), 'chip 文案必须常规字重 400');
-  assert.ok(!/\bfont-(medium|semibold|bold)\b/.test(block), '推荐区任何位置不得加粗');
+  assert.ok(/\bfont-medium\b/.test(chipClassLine), 'chip 按钮 28 高 → 12/17/500（§21.3.1）');
+  assert.ok(!/\bfont-(semibold|bold)\b/.test(block), '推荐区任何位置不得加粗到 600+');
   assert.ok(/\btext-ink-muted\b/.test(chipClassLine), 'chip 基准文字色为弱化 token');
   assert.ok(!/text-\[[^\]]*px\]/.test(block), '不得出现 text-[Npx] 硬编码字号');
   assert.ok(/text-left/.test(chipClassLine), 'chip 文案保持左对齐');

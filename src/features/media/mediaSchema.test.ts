@@ -47,7 +47,6 @@ test('mediaSchema: 字段口径 + 默认画廊 + 时间线粒度键兼容', () =
       'caption:longtext',
       'ocr_text:longtext',
       'captured_at:datetime',
-      'reviewed_at:datetime',
       'location:text',
       'duration_s:text',
       'tags:tags',
@@ -56,7 +55,7 @@ test('mediaSchema: 字段口径 + 默认画廊 + 时间线粒度键兼容', () =
   );
   assert.equal(
     MEDIA_FIELDS.filter((f) => f.defaultHidden).map((f) => f.key).join('|'),
-    'ocr_text|reviewed_at|location|duration_s|updated_at'
+    'ocr_text|location|duration_s|updated_at'
   );
   // 媒体类型 options 中文标签；看板默认只读分组字段 writable=false
   const kindDef = MEDIA_FIELDS.find((f) => f.key === 'media_kind')!;
@@ -64,7 +63,7 @@ test('mediaSchema: 字段口径 + 默认画廊 + 时间线粒度键兼容', () =
   assert.deepEqual(kindDef.options?.map((o) => o.label).join('/'), '白板/票据/照片/音频/视频/文档');
   assert.equal(
     (mediaSchema.filterOnlyFields ?? []).map((f) => `${f.key}:${f.kind}`).join('|'),
-    'has_ocr:derived|captured_month:text|media_refs:refs|timestamps:text|extracted_meta:text'
+    'reviewed_at:datetime|has_ocr:derived|captured_month:text|media_refs:refs|timestamps:text|extracted_meta:text'
   );
 });
 
@@ -99,7 +98,7 @@ test('mediaSchema: 展示经 fieldDisplay — 媒体类型中文 / 回看状态 
       assert.ok(!/\b20\d\d-\d\d-\d\dT\d\d/.test(text), `${def.key} 输出 raw ISO: ${text}`);
     }
   }
-  const hasOcr = mediaSchema.filterOnlyFields![0]!.display!;
+  const hasOcr = mediaSchema.filterOnlyFields!.find((f) => f.key === 'has_ocr')!.display!;
   assert.equal(hasOcr(receipt), true);
   assert.equal(hasOcr(photo), false);
 });

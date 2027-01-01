@@ -217,17 +217,24 @@ export function createTodoSchema(deps: TodoSchemaDeps = {}): ObjectViewSchema<Sh
       );
     }
     children.push(
-      createElement(ObjectCheckbox, {
-        key: 'todo-check',
-        checked: status === 'done',
-        ariaLabel: closed ? `重新打开待办「${title}」` : `完成待办「${title}」`,
-        disabled: !write,
-        className: status === 'cancelled' ? 'opacity-60' : '',
-        onChange: () => {
-          if (!write) return;
-          void write(raw, nextTodoStatusFromCheckbox(status));
+      createElement(
+        'span',
+        {
+          key: 'todo-check',
+          'data-title-check': 'true',
+          className: 'inline-flex shrink-0 items-center',
         },
-      })
+        createElement(ObjectCheckbox, {
+          checked: status === 'done',
+          ariaLabel: closed ? `重新打开待办「${title}」` : `完成待办「${title}」`,
+          disabled: !write,
+          className: status === 'cancelled' ? 'opacity-60' : '',
+          onChange: () => {
+            if (!write) return;
+            void write(raw, nextTodoStatusFromCheckbox(status));
+          },
+        })
+      )
     );
     return createElement(
       'span',
@@ -250,7 +257,9 @@ export function createTodoSchema(deps: TodoSchemaDeps = {}): ObjectViewSchema<Sh
         'span',
         {
           'data-title-closed': 'true',
-          className: 'relative inline-block min-w-0 max-w-full truncate text-ink-muted line-through',
+          // Item 159：完成态只改颜色/线（弱化），字重仍为表格主列 14/500（§21.3.1）。
+          'data-field-affix': 'title-closed',
+          className: 'relative inline-block min-w-0 max-w-full truncate font-medium text-ink-muted line-through',
           title,
         },
         title
@@ -267,6 +276,7 @@ export function createTodoSchema(deps: TodoSchemaDeps = {}): ObjectViewSchema<Sh
         'span',
         {
           'data-due-tone': tone,
+          'data-field-affix': 'due-tone',
           className: `whitespace-nowrap tabular-nums ${
             tone === 'overdue' ? 'font-medium text-status-danger' : 'font-medium text-accent'
           }`,
@@ -283,6 +293,7 @@ export function createTodoSchema(deps: TodoSchemaDeps = {}): ObjectViewSchema<Sh
         'span',
         {
           'data-recurrence-cell': 'true',
+          'data-field-affix': 'recurrence',
           className: 'inline-flex min-w-0 max-w-[260px] items-center gap-1 text-body text-ink-secondary',
         },
         createElement(Repeat, { className: 'h-3.5 w-3.5 shrink-0 text-accent', 'aria-hidden': 'true' }),

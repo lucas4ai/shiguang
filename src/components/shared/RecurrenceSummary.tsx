@@ -218,7 +218,7 @@ export function RecurrenceSummary({ payload, onSaveRule, now }: RecurrenceSummar
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-label text-ink-secondary hover:border-line-strong hover:text-ink"
+              className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-label font-medium text-ink-secondary hover:border-line-strong hover:text-ink"
             >
               <Pencil className="h-3 w-3" aria-hidden="true" />
               {info.legacyTextOnly ? '编辑' : '改规则'}

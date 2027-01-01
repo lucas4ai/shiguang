@@ -238,7 +238,7 @@ export function SemanticIndexPanel() {
           type="button"
           onClick={() => void load()}
           disabled={busy || switching}
-          className="inline-flex items-center gap-1 rounded text-label text-ink-muted hover:text-ink transition-colors disabled:opacity-60"
+          className="inline-flex items-center gap-1 rounded text-label font-medium text-ink-muted hover:text-ink transition-colors disabled:opacity-60"
         >
           刷新状态
         </button>

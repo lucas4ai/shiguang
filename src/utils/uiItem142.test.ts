@@ -320,14 +320,16 @@ test('142-B2: SidebarFlyout 子项面板 + 键盘可达 + active 2px accent 竖�
 });
 
 test('142-C: 对象总览密度 — ObjectOverviewCard ≤88 三行 + 网格 3/2/1 列（§26.3 / P2-5）', () => {
-  // 组件 anatomy：padding 12 + meta 12/17 + 标题 14/20 + 摘要 14/20（单行截断）
-  assert.match(overviewCard, /p-3/, '内边距 12');
+  // 组件 anatomy：padding 12 + meta 12/17 + 标题 14/500/24 + 摘要 14/400/24（单行截断）
+  // Item 159（§21.3.1）：去除未登记行高 leading-5（20px）→ 走 text-body 自带 14/24
+  assert.match(overviewCard, /px-3 py-2/, '内边距：水平 12 / 垂直 8（§21.1.1 14/24 行高下仍保 3 行 ≤88：实测 87）');
   assert.match(overviewCard, /text-meta text-ink-muted/, 'meta 12/400');
-  assert.match(overviewCard, /truncate text-body font-medium leading-5 text-ink/, '标题 14/500 单行 20');
-  assert.match(overviewCard, /truncate text-body leading-5 text-ink-secondary/, '摘要 14/400 单行 20');
+  assert.match(overviewCard, /truncate text-body font-medium text-ink/, '标题 14/500/24 单行');
+  assert.match(overviewCard, /truncate text-body text-ink-secondary/, '摘要 14/400/24 单行');
+  assert.ok(!/leading-5/.test(overviewCard), '不得再用未登记行高 leading-5（20px）');
   assert.ok(!/line-clamp-2/.test(overviewCard), '摘要不得 2 行以上');
   assert.ok(!/text-title/.test(overviewCard), '卡片标题不得 16');
-  assert.match(overviewCard, /rounded-lg border border-line bg-surface p-3/, 'surface-1 + hairline + 圆角 12');
+  assert.match(overviewCard, /rounded-lg border border-line bg-surface px-3 py-2/, 'surface-1 + hairline + 圆角 12');
   assert.match(overviewCard, /hover:border-line-strong hover:bg-surface-2/, 'hover surface-2 + hairline-strong');
   assert.match(overviewCard, /focus-visible:ring-2 focus-visible:ring-accent\/50/, 'focus 2px 环');
   assert.match(overviewCard, /role="button"/);

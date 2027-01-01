@@ -272,11 +272,18 @@ test('157-G: --text-tag 构建变量修复（@theme static 强制输出 11/14）
   assert.match(staticBlock, /--text-tag--line-height:\s*14px;/);
   assert.match(staticBlock, /--text-ui:\s*14px;/);
   assert.match(css, /\.sg-tag \{[\s\S]{0,700}font-size: var\(--text-tag\);/);
-  // 字段缺口：schema kind 语义正确（datetime）；8 条 align 残差源于冻结 contract.mjs 未登记两键（不改脚本）
-  const ideaReminder = ideaSchema.fields.find((f) => f.key === 'reminder_at');
-  const mediaReviewed = mediaSchema.fields.find((f) => f.key === 'reviewed_at');
+  // 字段缺口：schema kind 语义正确（datetime）；Item 159 口径裁定：两键归入 filterOnlyFields
+  // （§24.5.1 #1 系统/次级字段 → filterOnlyFields，与冻结 contract.mjs FIELD_CONTRACT 数据列清单一致）
+  const ideaReminder = [...ideaSchema.fields, ...(ideaSchema.filterOnlyFields ?? [])].find(
+    (f) => f.key === 'reminder_at'
+  );
+  const mediaReviewed = [...mediaSchema.fields, ...(mediaSchema.filterOnlyFields ?? [])].find(
+    (f) => f.key === 'reviewed_at'
+  );
   assert.equal(ideaReminder?.kind, 'datetime');
   assert.equal(mediaReviewed?.kind, 'datetime');
+  assert.equal(ideaSchema.fields.some((f) => f.key === 'reminder_at'), false);
+  assert.equal(mediaSchema.fields.some((f) => f.key === 'reviewed_at'), false);
 });
 
 test('157-H: 新交互文件不引入任意字号 / 直接 payload 直读 / 内联 HTML', () => {

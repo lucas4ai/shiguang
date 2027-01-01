@@ -255,7 +255,19 @@ export function useDataViewPrefs<T extends ShiguangObject>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, schema.specUrn, schemaKey, seed]);
 
-  const views = cache?.views[schema.specUrn] ?? fallbackViews;
+  // Item 159（A 线）：读取时收敛迁移必须在**首次渲染**就生效（此前收敛只发生在 ready 后的
+  // effect → 首访对象页仍显示迁移前的旧标签集，二次进入/刷新才正确）。
+  // 这里对缓存列表同步跑幂等的 `ensureDefaultViews`（纯函数）；与缓存不同的结果由下方
+  // effect 写回 `data_views_v2`（持久化口径不变）。
+  const cachedViews = cache?.views[schema.specUrn];
+  const views = useMemo(() => {
+    if (!cachedViews || cachedViews.length === 0) return fallbackViews;
+    const next = ensureDefaultViews(schema, cachedViews, seed, {
+      activeViewId: readSavedViewId(schema),
+    });
+    return sameViews(cachedViews, next) ? cachedViews : next;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cachedViews, schema.specUrn, schemaKey, seed]);
   const defaultViewId = schema.defaultViewId ?? defaultViewIdForSchema(schema);
 
   const [activeId, setActiveIdState] = useState<string>(() => readSavedViewId(schema));

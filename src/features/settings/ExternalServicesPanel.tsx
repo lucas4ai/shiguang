@@ -254,7 +254,7 @@ export function ExternalServicesPanel() {
                       disabled={busy}
                       data-services-check={row.id}
                       aria-label={`检测 ${row.name}`}
-                      className="inline-flex min-h-6 items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1 text-label text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors disabled:opacity-50"
+                      className="inline-flex min-h-6 items-center gap-1 rounded-md border border-line bg-surface px-2.5 py-1 text-label font-medium text-ink-secondary hover:bg-surface-muted hover:text-ink transition-colors disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3 w-3 ${busy ? 'animate-spin' : ''}`} aria-hidden="true" />
                       {busy ? '检测中' : '检测'}

@@ -488,7 +488,7 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="sg-settings-btn inline-flex items-center gap-1.5 rounded text-label text-ink-muted transition-colors hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:hover:text-red-400"
+                className="sg-settings-btn inline-flex items-center gap-1.5 rounded text-label font-medium text-ink-muted transition-colors hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 dark:hover:text-red-400"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 重置示例数据

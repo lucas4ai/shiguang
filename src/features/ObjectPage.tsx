@@ -69,14 +69,25 @@ function withContactReminderDerived(
 }
 
 /**
+ * Item 159：`+ 新建行` 创建成功后广播事件，让 App 的 objects 切片在**当前会话内**也合并新对象
+ * （此前 App 的 objects 切片需刷新才可见；事件只带最小负载，合并走 App 既有 `refreshObjectSlices`）。
+ */
+export const OBJECT_CREATED_EVENT = 'sg:object-created';
+
+export interface ObjectCreatedDetail {
+  object: ShiguangObject;
+  op: SyncOp;
+}
+
+/**
  * `+ 新建行` 弹窗创建：与 App `handleCreateObject` 同一套纯函数 + 仓储写入。
- * 返回新建对象，供本页即时显示（App 侧对象列表在下次刷新/重载时合并）。
+ * 返回新建对象 + 写入的 op，供本页即时显示与 App 切片合并（`OBJECT_CREATED_EVENT`）。
  */
 async function createObjectFromRowForm(
   specUrn: string,
   rawPayload: Record<string, unknown>,
   tags: string[]
-): Promise<ShiguangObject> {
+): Promise<{ object: ShiguangObject; op: SyncOp }> {
   const meta = (await repository.getMeta<{ device_id?: string } | null>('sync_settings')) ?? null;
   const deviceId = meta?.device_id ?? 'shiguang-web';
   const now = new Date();
@@ -129,7 +140,7 @@ async function createObjectFromRowForm(
       /* 关系写入为 best-effort */
     }
   }
-  return newObj;
+  return { object: newObj, op };
 }
 
 export function ObjectPage<T extends ShiguangObject = ShiguangObject>({
@@ -166,8 +177,16 @@ export function ObjectPage<T extends ShiguangObject = ShiguangObject>({
 
   const handleNewRowCreate = useCallback(
     async (specUrn: string, payload: Record<string, unknown>, tags: string[]) => {
-      const created = await createObjectFromRowForm(specUrn, payload, tags);
+      const { object: created, op } = await createObjectFromRowForm(specUrn, payload, tags);
       setCreatedRows((prev) => [created as unknown as T, ...prev]);
+      // Item 159：通知 App 合并 objects 切片（新行在当前会话内立即可见于详情/搜索/其它页）。
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent<ObjectCreatedDetail>(OBJECT_CREATED_EVENT, {
+            detail: { object: created, op },
+          })
+        );
+      }
     },
     []
   );
