@@ -157,5 +157,5 @@
 | `docs/design/ui-item147-baseline.md` | 新增 §6「Item 161 验收口径校准（脚本侧，非契约变更）」 |
 | 本文件 | 13 条逐条裁定 + 新暴露 2 条复裁 + 口径对照 + 历史脚本说明 + 遗留 |
 
-- 分支：`main` 工作区本地提交（未 push）。
-- 交付 commit：见本文件所在提交的 `git log -1 --format=%h`（工作提交 hash 由交付消息另附）。
+- 分支：`main` 本地提交（未 push）。
+- 交付 commit：`bf57de2`（`bf57de29045abbefabc03d7209e970e017fdc171`，主提交：脚本校准 + design.md + 基线 §6 + 本报告 + `ui-item161-shots/`）；本 hash 行由随后 `docs(item161)` 小提交补充。
