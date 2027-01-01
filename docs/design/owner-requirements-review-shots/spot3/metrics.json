@@ -1,0 +1,167 @@
+{
+  "script": "verify-v3-owner-spot3-cdp.mjs",
+  "generatedAt": "2027-01-01T06:11:49.808Z",
+  "baseUrl": "http://127.0.0.1:4153",
+  "dataDir": "E:\\ora-temp\\tmpdir\\shiguang-acc147-data-z2udfG",
+  "summary": {
+    "total": 4,
+    "pass": 1,
+    "fail": 3,
+    "byGroup": {
+      "fix3": {
+        "pass": 1,
+        "fail": 3
+      }
+    }
+  },
+  "checks": [
+    {
+      "group": "fix3",
+      "name": "media 抽屉：label 76 / 行 min-h 32 / propCount>0 / 无 stack / 面板 400",
+      "ok": false,
+      "detail": "{\"opened\":\"clicked\",\"m\":{\"found\":true,\"panelW\":1440,\"propCount\":5,\"stack\":0,\"labelBoxW\":76,\"rowMinH\":\"32px\",\"labelFont\":\"12px/17px/500\",\"valueFont\":\"14px/24px/400\",\"title\":\"16px/600/24px\",\"section\":\"12px/600/17px\"}}"
+    },
+    {
+      "group": "fix3",
+      "name": "note 抽屉：label 76 / 行 min-h 32 / propCount>0 / 无 stack / 面板 400",
+      "ok": false,
+      "detail": "{\"opened\":\"clicked\",\"m\":{\"found\":false}}"
+    },
+    {
+      "group": "fix3",
+      "name": "笔记内容页：主标题使用 18/600 档（.doc-title / 页面标题）或为 md h1 16/600",
+      "ok": true,
+      "detail": "{\"heads\":[{\"tag\":\"H1\",\"cls\":\"scroll-mt-24\",\"text\":\"验收排版样本\",\"font\":\"16px/600/22.4px\"},{\"tag\":\"H2\",\"cls\":\"scroll-mt-24\",\"text\":\"二级标题\",\"font\":\"16px/600/23.2px\"}],\"mdFirst\":{\"tag\":\"H1\",\"text\":\"验收排版样本\",\"font\":\"16px/600/22.4px\"}}"
+    },
+    {
+      "group": "fix3",
+      "name": "设置页桌面 .sg-settings-input：14/24 高 34 且聚焦时 :focus 命中并出现 2px 环",
+      "ok": false,
+      "detail": "{\"hasFocus\":true,\"out\":[{\"tag\":\"input\",\"type\":\"text\",\"fs\":\"14px\",\"lh\":\"24px\",\"h\":34,\"active\":false,\"focused\":false,\"ring\":\"none\"},{\"tag\":\"select\",\"type\":null,\"fs\":\"14px\",\"lh\":\"normal\",\"h\":34,\"active\":false,\"focused\":false,\"ring\":\"none\"},{\"tag\":\"input\",\"type\":\"text\",\"fs\":\"14px\",\"lh\":\"24px\",\"h\":34,\"active\":false,\"focused\":false,\"ring\":\"none\"},{\"tag\":\"input\",\"type\":\"url\",\"fs\":\"14px\",\"lh\":\"24px\",\"h\":34,\"active\":false,\"focused\":false,\"ring\":\"none\"}]}"
+    }
+  ],
+  "shots": [
+    {
+      "name": "spot3-drawer-media",
+      "note": "media 抽屉"
+    },
+    {
+      "name": "spot3-drawer-media",
+      "note": "media 抽屉"
+    },
+    {
+      "name": "spot3-drawer-note",
+      "note": "note 抽屉"
+    },
+    {
+      "name": "spot3-drawer-note",
+      "note": "note 抽屉"
+    },
+    {
+      "name": "spot3-settings-input-focus",
+      "note": "设置页输入聚焦"
+    },
+    {
+      "name": "spot3-settings-input-focus",
+      "note": "设置页输入聚焦"
+    }
+  ],
+  "seed": {
+    "created": 33,
+    "customSpec": "urn:shiguang:object:custom:booklist:1",
+    "noteMarkdown": "# 验收排版样本\n\n正文段落 14/24：AI 与本地优先笔记的排版统一验证，包含行内 `code` 与公式 $E = mc^2$。\n\n## 二级标题\n\n- 列表项一：code 12/18\n- 列表项二：公式块 $$\\int_0^1 x^2 dx = \\frac{1}{3}$$\n\n```js\nconst sum = (a, b) => a + b;\nconsole.log(sum(1, 2));\n```\n\n> 引用段落用于检查 Markdown 行高登记。\n\n| 列 | 值 |\n| --- | --- |\n| A | 1 |\n\n![示意图](https://example.invalid/demo.png)\n\n图注：图片说明 12/18。",
+    "keyPoints": [
+      "第一条要点：剪藏摘录主句",
+      "第二条要点：alpha-keypoint-02 可搜",
+      "第三条要点：beta-keypoint-03 可搜",
+      "第四条要点：gamma-keypoint-04 可搜",
+      "第五条要点：delta-keypoint-05 可搜",
+      "第六条要点：epsilon-keypoint-06 可搜",
+      "第七条要点：zeta-keypoint-07 可搜",
+      "第八条要点：eta-keypoint-08 可搜",
+      "第九条要点：theta-keypoint-09 可搜",
+      "第十条要点：iota-keypoint-10 可搜"
+    ]
+  },
+  "drawer_media": {
+    "found": true,
+    "panelW": 1440,
+    "propCount": 5,
+    "stack": 0,
+    "labelBoxW": 76,
+    "rowMinH": "32px",
+    "labelFont": "12px/17px/500",
+    "valueFont": "14px/24px/400",
+    "title": "16px/600/24px",
+    "section": "12px/600/17px"
+  },
+  "drawer_note": {
+    "found": false
+  },
+  "noteTitles": {
+    "heads": [
+      {
+        "tag": "H1",
+        "cls": "scroll-mt-24",
+        "text": "验收排版样本",
+        "font": "16px/600/22.4px"
+      },
+      {
+        "tag": "H2",
+        "cls": "scroll-mt-24",
+        "text": "二级标题",
+        "font": "16px/600/23.2px"
+      }
+    ],
+    "mdFirst": {
+      "tag": "H1",
+      "text": "验收排版样本",
+      "font": "16px/600/22.4px"
+    }
+  },
+  "settingsRing": {
+    "hasFocus": true,
+    "out": [
+      {
+        "tag": "input",
+        "type": "text",
+        "fs": "14px",
+        "lh": "24px",
+        "h": 34,
+        "active": false,
+        "focused": false,
+        "ring": "none"
+      },
+      {
+        "tag": "select",
+        "type": null,
+        "fs": "14px",
+        "lh": "normal",
+        "h": 34,
+        "active": false,
+        "focused": false,
+        "ring": "none"
+      },
+      {
+        "tag": "input",
+        "type": "text",
+        "fs": "14px",
+        "lh": "24px",
+        "h": 34,
+        "active": false,
+        "focused": false,
+        "ring": "none"
+      },
+      {
+        "tag": "input",
+        "type": "url",
+        "fs": "14px",
+        "lh": "24px",
+        "h": 34,
+        "active": false,
+        "focused": false,
+        "ring": "none"
+      }
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "script": "verify-v3-owner-empty-cdp.mjs",
+  "generatedAt": "2027-01-01T08:10:33.502Z",
+  "baseUrl": "http://127.0.0.1:4418",
+  "dataDir": "E:\\ora-temp\\tmpdir\\shiguang-acc147-data-vMcKYM",
+  "summary": {
+    "total": 4,
+    "pass": 4,
+    "fail": 0,
+    "byGroup": {
+      "empty": {
+        "pass": 4,
+        "fail": 0
+      }
+    }
+  },
+  "checks": [
+    {
+      "group": "empty",
+      "name": "空态：data-home-digest=empty 且内容块垂直居中",
+      "ok": true,
+      "detail": "{\"state\":\"empty\",\"digestTop\":16,\"digestBottom\":884,\"facts\":{\"top\":16,\"bottom\":653,\"h\":637},\"emptyBlock\":{\"top\":285,\"bottom\":385,\"centerY\":335},\"composerBottom\":884,\"viewportH\":900,\"mainSH\":900,\"mainCH\":900,\"blocks\":[],\"emptyTitleFont\":\"16px/600/24px\"}"
+    },
+    {
+      "group": "empty",
+      "name": "空态：composer 仍落底（bottom ≥ viewportH − 32）/ 一屏不滚动",
+      "ok": true,
+      "detail": "{\"composerBottom\":884,\"vh\":900,\"sh\":900,\"ch\":900}"
+    },
+    {
+      "group": "empty",
+      "name": "空态：主标题 16/600「今天想记点什么？」",
+      "ok": true,
+      "detail": "16px/600/24px"
+    },
+    {
+      "group": "empty",
+      "name": "空态对象页：无内联新建输入 / 无 QuickAdd 锚点 / 有空态引导",
+      "ok": true,
+      "detail": "{\"inlineInputs\":0,\"quickAdd\":0,\"emptyState\":true,\"text\":true}"
+    }
+  ],
+  "shots": [
+    {
+      "name": "spot-home-empty",
+      "note": "空态记录页 1440×900"
+    },
+    {
+      "name": "spot-home-empty",
+      "note": "空态记录页 1440×900"
+    },
+    {
+      "name": "spot-empty-todo",
+      "note": "空态待办页"
+    },
+    {
+      "name": "spot-empty-todo",
+      "note": "空态待办页"
+    }
+  ],
+  "seed": null,
+  "emptyHome": {
+    "state": "empty",
+    "digestTop": 16,
+    "digestBottom": 884,
+    "facts": {
+      "top": 16,
+      "bottom": 653,
+      "h": 637
+    },
+    "emptyBlock": {
+      "top": 285,
+      "bottom": 385,
+      "centerY": 335
+    },
+    "composerBottom": 884,
+    "viewportH": 900,
+    "mainSH": 900,
+    "mainCH": 900,
+    "blocks": [],
+    "emptyTitleFont": "16px/600/24px"
+  }
+}
