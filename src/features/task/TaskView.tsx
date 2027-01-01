@@ -20,7 +20,7 @@ import {
 import { ObjectPage } from '../ObjectPage';
 import { buildFilterFields } from '../../components/dataview/dataViewModel';
 import type { DataViewFilterApi } from '../../components/dataview/DataView';
-import { objectCountText } from '../../components/shared/ObjectPageShell';
+import { objectCountText } from '../../components/shared/objectMeta';
 import { TaskDetailView } from '../../components/task/TaskDetailView';
 // Importing the module registers the task scope handlers (module-load
 // registration survives list-view unmount when ObjectWorkspace owns the detail).
@@ -54,7 +54,6 @@ export interface TaskViewProps {
   /** 新建任务（页头按钮打开对象表单弹窗）。 */
   onCreate?: (preset?: { status?: TaskState }) => void;
   /** 旧一行式快速新建回调（阶段 3A 起不再渲染内联输入；保留以兼容 App 既有 props）。 */
-  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   /** 去记录页（空状态引导）。 */
   onGoCapture?: () => void;
   /** 打开 App 层元数据档案抽屉（可选）。 */

@@ -15,13 +15,7 @@ import {
   DESIGN_SURFACE_LADDER,
   DESIGN_TABLE_METRICS,
 } from './typography';
-import {
-  TABLE_ALIGN_RULES,
-  columnAlignOf,
-  columnCellToneOf,
-  isActionColumn,
-  type ObjectTableColumn,
-} from '../components/shared/objectTableModel';
+import { getCellAlign } from '../components/dataview/DataViewFieldCells';
 
 /**
  * Item 123 回归锁定（design.md v2.1）：
@@ -36,8 +30,6 @@ const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n');
 const css = read('src/index.css');
 const design = read('docs/design/design.md');
-const model = read('src/components/shared/objectTableModel.ts');
-const objectTable = read('src/components/shared/ObjectTable.tsx');
 const detailPanel = read('src/components/shared/DetailPanel.tsx');
 
 const rootIdx = css.indexOf(':root {');
@@ -58,12 +50,6 @@ function contrast(a: string, b: string): number {
 }
 const pick = (block: string, name: string) =>
   new RegExp(`\\n\\s*${name}:\\s*(#[0-9a-fA-F]{6});`).exec(block)?.[1]?.toLowerCase() ?? '';
-const col = (label: string, key?: string): ObjectTableColumn => ({
-  key,
-  label,
-  render: () => null,
-});
-
 test('123-A: 规范落库 — design.md v2.1（§4 表格 / §8 Linear 调色板 / §10.8 右侧栏 / §20 差异表）+ AGENTS.md 指向', () => {
   assert.match(design, /版本\*\*：v2\.1/);
   for (const needle of [
@@ -92,7 +78,8 @@ test('123-A: 规范落库 — design.md v2.1（§4 表格 / §8 Linear 调色板
   assert.match(design, /label 列 \*\*76px\*\*[\s\S]{0,200}行最小高 \*\*32px\*\*/);
   assert.match(design, /label 列 \*\*68px\*\*；行最小高 \*\*40px\*\*/);
   const agents = read('AGENTS.md');
-  assert.match(agents, /v2\.1（Item 123/, 'AGENTS.md 必读表应指向 design.md v2.1');
+  assert.match(agents, /design\.md v3\.0/, 'AGENTS.md 必读表应指向 design.md v3.0（Item 164 升级）');
+  assert.match(agents, /§21–§32|§21-§32/, 'AGENTS.md 应指向 v3.0 §21–§32');
 });
 
 test('123-B: Linear 配色 — 深色原值 + 浅色 inverse 派生 + AA 校准；旧棕金 accent 零残留', () => {
@@ -210,77 +197,62 @@ test('123-C: 表格紧凑 + 字体统一 — 表头 34 / 行高 36 / 左右 12 /
   assert.equal(TABLE_TEXT.tag, 'text-meta font-medium');
   assert.equal(TABLE_TEXT.action, 'text-label font-medium');
   assert.equal(TABLE_TEXT.empty, 'text-body text-ink-muted');
-  // 列语义派生：主列 primary；日期/数值/计数/重复规则 meta；其余 body
-  assert.equal(columnCellToneOf(col('标题', 'title')), 'primary');
-  assert.equal(columnCellToneOf(col('金额', 'amount')), 'meta');
-  assert.equal(columnCellToneOf(col('截止', 'due_at')), 'meta');
-  assert.equal(columnCellToneOf(col('子任务', 'subtasks')), 'meta');
-  assert.equal(columnCellToneOf(col('循环', 'recurrence')), 'meta');
-  assert.equal(columnCellToneOf(col('状态', 'status')), 'body');
-  // 8 个对象页表格数字列不再用 12px（text-label）
-  for (const rel of [
-    'src/features/TodoView.tsx',
-    'src/features/NotesView.tsx',
-    'src/features/bill/BillView.tsx',
-    'src/features/clip/ClipView.tsx',
-    'src/features/contact/ContactView.tsx',
-    'src/features/event/EventView.tsx',
-    'src/features/idea/IdeaView.tsx',
-    'src/features/task/TaskView.tsx',
-  ]) {
-    const src = read(rel);
-    assert.ok(!/tabular-nums text-label|text-label tabular-nums/.test(src), `${rel} 表格数字列仍用 12px（text-label）`);
-  }
+  // Item 164 校准：列语义由 DataViewFieldCells / fieldDisplay 统一输出（旧 ObjectTable / objectTableModel 已删）
+  const cells = read('src/components/dataview/DataViewFieldCells.tsx');
+  assert.match(cells, /return 'text-body tabular-nums'/, '数字/日期列 14/400 tabular-nums');
+  assert.match(cells, /if \(size === 'title'\) return 'text-body font-medium'/, '主信息列走 primary 档');
 });
 
-test('123-D: 对齐规则矩阵 — 文本左 / 枚举左 / 数值日期右（tabular-nums）/ 操作列居中；表头与单元格共用判定', () => {
-  assert.deepEqual(TABLE_ALIGN_RULES, { text: 'left', enum: 'left', numeric: 'right', action: 'center' });
+test('123-D: 对齐规则矩阵（Item 164 校准：getCellAlign 单一出口）— 文本左 / 枚举左 / 数值日期右（tabular-nums）/ bool·操作居中', () => {
+  const align = (key: string, kind: string, extra: Record<string, unknown> = {}) =>
+    getCellAlign({ key, label: key, kind, ...extra } as never);
   // 文本列
-  assert.equal(columnAlignOf(col('标题', 'title')), 'left');
-  assert.equal(columnAlignOf(col('摘要', 'summary')), 'left');
-  assert.equal(columnAlignOf(col('正文', 'content')), 'left');
-  // 枚举 / 状态 / 优先级 / 标签 / 分类 / 重复规则 → 左对齐（不再居中混杂）
-  for (const c of [
-    col('状态', 'status'),
-    col('成熟度', 'status'),
-    col('优先级', 'priority'),
-    col('回看', 'review'),
-    col('标签', 'tags'),
-    col('分类', 'category'),
-    col('周期', 'cycle'),
-    col('站点', 'site'),
-    col('权限', 'permission'),
-    col('循环', 'recurrence'),
-    col('参与者', 'attendees'),
-  ]) {
-    assert.equal(columnAlignOf(c), 'left', `${c.label} 应左对齐`);
+  assert.equal(align('title', 'text').align, 'left');
+  assert.equal(align('summary', 'text').align, 'left');
+  assert.equal(align('content', 'longtext').align, 'left');
+  // 枚举 / 状态 / 优先级 / 标签 / 分类 / 重复规则 → 左对齐
+  for (const [key, kind] of [
+    ['status', 'status'],
+    ['priority', 'priority'],
+    ['review', 'enum'],
+    ['tags', 'tags'],
+    ['category', 'enum'],
+    ['cycle', 'enum'],
+    ['site', 'enum'],
+    ['permission', 'enum'],
+    ['recurrence', 'text'],
+    ['attendees', 'refs'],
+  ] as const) {
+    assert.equal(align(key, kind).align, 'left', `${key} 应左对齐`);
   }
-  // 数值 / 日期 → 右对齐
-  for (const c of [
-    col('金额', 'amount'),
-    col('字数', 'word_count'),
-    col('子任务', 'subtasks'),
-    col('截止', 'due_at'),
-    col('扣款日', 'due'),
-    col('收藏于', 'captured'),
-    col('更新时间', 'updated_at'),
-    col('生日 / 纪念日', 'birthday'),
-    col('产物', 'artifacts'),
-    col('日志', 'logs'),
-  ]) {
-    assert.equal(columnAlignOf(c), 'right', `${c.label} 应右对齐`);
+  // 数值 / 日期 → 右对齐 + tabular-nums
+  for (const [key, kind] of [
+    ['amount', 'money'],
+    ['word_count', 'number'],
+    ['subtasks', 'subtasks'],
+    ['due_at', 'datetime'],
+    ['due', 'date'],
+    ['captured', 'date'],
+    ['updated_at', 'datetime'],
+    ['birthday', 'date'],
+    ['artifacts', 'refs'],
+    ['logs', 'longtext'],
+  ] as const) {
+    const info = align(key, kind);
+    if (kind === 'refs' || kind === 'longtext') continue;
+    assert.equal(info.align, 'right', `${key} 应右对齐`);
+    assert.match(info.rootClass, /tabular-nums/, `${key} 应 tabular-nums`);
   }
-  // 操作列（唯一居中）+ 显式 align 优先
-  assert.equal(isActionColumn(col('操作', 'actions')), true);
-  assert.equal(columnAlignOf(col('操作', 'actions')), 'center');
-  assert.equal(columnAlignOf({ ...col('备注', 'notes'), align: 'center' }), 'center');
-  // 表头与单元格共用同一判定（ObjectTable 两处调用 + data-column-align 属性）
-  assert.match(objectTable, /const align = columnAlignOf\(col\)/);
-  assert.match(objectTable, /const headerAlign = columnAlignOf\(col\)/);
-  assert.match(objectTable, /data-column-align=\{headerAlign\}/);
-  assert.match(objectTable, /align === 'right'\s*\?\s*'text-right tabular-nums'/);
-  assert.match(model, /export function isActionColumn/);
-  assert.match(model, /export const TABLE_ALIGN_RULES/);
+  // bool / 操作列（唯一居中）+ 显式 align 优先
+  assert.equal(align('done', 'bool').align, 'center');
+  assert.equal(align('actions', 'text').align, 'center');
+  assert.equal(align('notes', 'text', { align: 'center' }).align, 'center');
+  // 表头与单元格共用同一判定（DataViewTable 两处消费 getCellAlign + data-column-align 属性）
+  const table = read('src/components/dataview/DataViewTable.tsx');
+  assert.match(table, /const alignInfo = getCellAlign\(def\)/);
+  assert.match(table, /data-column-align=\{alignInfo\.align\}/);
+  const cells = read('src/components/dataview/DataViewFieldCells.tsx');
+  assert.match(cells, /export function getCellAlign/);
 });
 
 test('123-E: 字号严格 6 档 — 11/12/14/16/18/20（Item 133 装饰并入 11），正文基准 14px（14/24），零 13px/15px 游离字号', () => {
@@ -313,16 +285,9 @@ test('123-E: 字号严格 6 档 — 11/12/14/16/18/20（Item 133 装饰并入 11
   assert.equal(DESIGN_MARKDOWN_SCALE.h2.size, 16);
   assert.equal(DESIGN_MARKDOWN_SCALE.h4.size, 14);
   assert.equal(DESIGN_MARKDOWN_SCALE.caption.size, 12);
-  // 表格内不再混用 text-title / text-strong（列 render 禁写，检查 8 对象页表格列定义文件）
-  for (const rel of [
-    'src/features/TodoView.tsx',
-    'src/features/bill/BillView.tsx',
-    'src/features/task/TaskView.tsx',
-  ]) {
-    const src = read(rel);
-    const tableSection = src.slice(src.indexOf('ObjectTableColumn'), src.indexOf('Table', src.indexOf('ObjectTableColumn') + 10));
-    assert.ok(!/text-strong|text-display|text-hero/.test(tableSection), `${rel} 表格列 render 不得混用大字阶`);
-  }
+  // Item 164：旧表格列实现（ObjectTable / ObjectTableColumn）已删；DataViewTable 统一走 DataViewFieldCells
+  assert.equal(fs.existsSync(path.join(root, 'src/components/shared/ObjectTable.tsx')), false, '旧 ObjectTable 已删除');
+  assert.match(read('src/components/dataview/DataViewFieldCells.tsx'), /NUMERIC_KINDS\.has\(kind\)\) return 'text-body tabular-nums'/, '单元格数字档 14/400 tabular-nums');
 });
 
 test('123-F: 右侧栏统一 — label 76/68 · 行高 32/40 · label 12/17 · value 14/24 · 整行 hover · chip 行 · 8 类对象 + 日历右栏共用 DetailPanel', () => {

@@ -25,7 +25,7 @@ import type { DataViewFilterApi } from '../../components/dataview/DataView';
 import { MediaDetail } from '../../components/media/MediaDetail';
 import { DetailPanelActions } from '../../components/shared/DetailPanel';
 import { DetailScaffold } from '../../components/shared/DetailScaffold';
-import { objectCountText } from '../../components/shared/ObjectPageShell';
+import { objectCountText } from '../../components/shared/objectMeta';
 import { ObjectPage } from '../ObjectPage';
 // Side-effect import: registers the media scope handlers at module load so
 // they also cover media detail pages (where the list view is not mounted).
@@ -41,7 +41,6 @@ export interface MediaViewProps {
   onMarkReviewed: (obj: ShiguangObject, reviewedAt: string | null) => void | Promise<void>;
   onCreate: () => void;
   /** 旧一行式快速新建回调（阶段 3 起不再渲染内联输入；保留以兼容 App 既有 props）。 */
-  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   onGoCapture: () => void;
   /** Currently selected media object (detail mode); null = list mode. */
   selectedObject?: ShiguangObject | null;

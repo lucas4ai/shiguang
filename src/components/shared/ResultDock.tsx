@@ -6,9 +6,9 @@
  *   `MAX_VISIBLE_TOASTS` 只约束右下角浮层的非撤销类通知（toastState.
  *   `appendToastWithPin`）；一份结果两个呈现位，用 `dockToastIds` 隐藏
  *   浮层里的对应卡，避免双份。
- * - Item 114（P0-5）：每日结算 / 到点提醒的只读事实行已迁到 `HomeDigestPanel`
- *   「刚刚替你处理好的」（单一来源），本组件只负责撤销窗口内的批次，不再重复
- *   「今日推进」行 —— 记录页「今日结算」只出现一次。
+ * - Item 114（P0-5）：每日结算 / 到点提醒的只读事实行已迁到记录页（原 `HomeDigestPanel`，
+ *   Item 164 后由 `RecordPage` / `useHomeFacts` 承担，单一来源），本组件只负责撤销窗口内的批次，
+ *   不再重复「今日推进」行 —— 记录页「今日结算」只出现一次。
  * - 30s 撤销 / 「查看」/ 反馈语义零变化：复用 ToastCard 的整批拒绝链
  *   （`onReject` / `onViewObject` / `onExpire` 与浮层共用）。
  *

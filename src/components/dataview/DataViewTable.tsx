@@ -178,8 +178,10 @@ export function DataViewTable<T extends ShiguangObject>({
       : undefined);
   const canMutate = !readOnly && Boolean(mutate);
 
-  // ── Item 157 交互状态：选择 / inline 编辑 / 列菜单 / 右键菜单 ───────────────
-  const [selectionOn, setSelectionOn] = useState(true);
+  // ── Item 157 / Item 164 交互状态：选择 / inline 编辑 / 列菜单 / 右键菜单 ──────
+  // Item 164（design.md §24.6.1 #1 / §24.15）：行选择列缺省关闭，开启状态写 `view.selection`
+  // 持久化到 `data_views_v2`（表格与移动卡片同一开关）；关闭时清空已选。
+  const selectionOn = view.selection === true;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const anchorIdRef = useRef<string | null>(null);
   const selectAllRef = useRef<HTMLInputElement | null>(null);
@@ -740,11 +742,9 @@ export function DataViewTable<T extends ShiguangObject>({
   }, []);
 
   const toggleSelectionOn = useCallback(() => {
-    setSelectionOn((prev) => {
-      if (prev) clearSelection();
-      return !prev;
-    });
-  }, [clearSelection]);
+    if (selectionOn) clearSelection();
+    onViewChange({ selection: !selectionOn });
+  }, [clearSelection, onViewChange, selectionOn]);
 
   // ── 超宽横向滚动渐隐提示（表宽 max(100%, totalWidth)；body 为横向滚动容器） ──
   const [overflowX, setOverflowX] = useState(false);
@@ -1048,7 +1048,7 @@ export function DataViewTable<T extends ShiguangObject>({
       data-row-height={rowHeight}
       className="relative min-w-0"
     >
-      {/* Item 157：行选择工具条（选择开关 + 已选计数 + 清除；缺省开启以配合冻结验收） */}
+      {/* Item 157 / Item 164：行选择工具条（选择开关 + 已选计数 + 清除；缺省关闭，开关持久化到 view.selection） */}
       <div
         data-dataview-selection-bar
         className="mb-1.5 flex h-7 min-w-0 items-center justify-between gap-2"

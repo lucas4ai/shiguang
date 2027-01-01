@@ -280,14 +280,14 @@ test('134-E: ObjectPage 通用壳 + TodoView 试点瘦身（无内联输入 / �
   assert.match(qf, /aria-pressed=\{active\}/);
   assert.match(qf, /name="todo-priority-quick"/);
   assert.match(qf, /api\.clearFilters/);
-  // 旧文件保留（阶段 3 前不删，便于回退）
+  // Item 164：旧实现死文件已删除（Owner 批准）
   for (const old of [
     'src/components/todo/TodoQuickAdd.tsx',
     'src/components/todo/TodoBoardConfigControl.tsx',
     'src/components/shared/ObjectTable.tsx',
     'src/features/views/AppFlowyViewContent.tsx',
   ]) {
-    assert.ok(exists(old), `旧文件应保留可回退：${old}`);
+    assert.ok(!exists(old), `Item 164：旧文件应已删除：${old}`);
   }
 });
 

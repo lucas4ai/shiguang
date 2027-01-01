@@ -16,7 +16,8 @@ const todoView = read('src/features/todo/TodoView.tsx');
 const dataViewTable = read('src/components/dataview/DataViewTable.tsx');
 const checkbox = read('src/components/shared/ObjectCheckbox.tsx');
 const todoRow = read('src/components/todo/TodoRow.tsx');
-const home = read('src/features/home/HomeDigestPanel.tsx');
+const home = read('src/features/home/RecordPage.tsx');
+const homeFacts = read('src/features/home/useHomeFacts.ts');
 const layer = read('src/components/shared/CompletionFeedbackLayer.tsx');
 const feedbackPanel = read('src/features/settings/FeedbackPanel.tsx');
 const settingsView = read('src/features/SettingsView.tsx');
@@ -41,17 +42,14 @@ test('A1: 待办勾选 —— 小勾扩散 / 划线淡出（TodoRow / 卡片 / �
   assert.match(css, /\.sg-row-fade/);
 });
 
-test('A2: 今日完成计数滚数 +1 + 进度条平滑推进（首页三秒面板）', () => {
-  assert.match(home, /computeTodayTodoProgress/);
-  assert.match(home, /data-today-progress/);
-  assert.match(home, /data-today-done-count/);
-  assert.match(home, /sg-count-bump/);
-  assert.match(home, /data-today-progress-fill/);
-  assert.match(home, /transition-\[width\]/);
-  assert.match(home, /role="progressbar"/);
-  // 首页布局铁律不变：composer 仍是 shrink-0 最后成员
-  const childrenIdx = home.indexOf('<div className="shrink-0">{children}</div>');
+test('A2: 今日完成计数 + 进度（Item 164 校准：RecordPage 今日状态块 + useHomeFacts 纯函数）', () => {
+  assert.match(homeFacts, /computeTodayTodoProgress/);
+  assert.match(home, /data-home-today-progress/);
+  assert.match(home, /facts\.today\.doneToday/);
+  // 首页布局铁律不变：composer 仍是 shrink-0 最后成员（内容区之后）
+  const childrenIdx = home.indexOf('<div data-home-composer');
   assert.ok(childrenIdx > home.indexOf('data-home-digest-facts'));
+  assert.match(home, /<div data-home-composer className="shrink-0">/);
 });
 
 test('A3: 对象状态流转 —— 状态 chip 过渡 + 行/卡片/详情成功色描边脉冲（300ms 回落）', () => {

@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { expiryActionLabel, expiryRuleLabel } from './expiryPolicy';
-import { buildHomeDigestRecentLines } from '../features/home/homeDigestRows';
-import type { ActivityLog } from '@shiguang/core';
+import { buildHomeFacts } from '../features/home/useHomeFacts';
 import type { DailySweepSummary } from './dailySweep';
 
 /**
@@ -22,7 +21,8 @@ const css = read('src/index.css');
 const app = read('src/App.tsx');
 const dock = read('src/components/shared/MobileComposerDock.tsx');
 const resultDock = read('src/components/shared/ResultDock.tsx');
-const home = read('src/features/home/HomeDigestPanel.tsx');
+const recordPage = read('src/features/home/RecordPage.tsx');
+const homeFacts = read('src/features/home/useHomeFacts.ts');
 const pending = read('src/features/PendingReviewView.tsx');
 const policy = read('src/utils/expiryPolicy.ts');
 const settings = read('src/features/SettingsView.tsx');
@@ -38,7 +38,7 @@ test('114-A: 待确认可刷新恢复 — INITIAL_VIEW_IDS 含 pending', () => {
   assert.match(initialSet, /'pending'/, "INITIAL_VIEW_IDS 必须包含 'pending'");
 });
 
-test('114-B: 记录页「今日结算」单一来源 — 提醒计数并入 HomeDigestPanel，ResultDock 不再渲染今日推进', () => {
+test('114-B: 记录页「今日结算」单一来源 —— AI 结果块（useHomeFacts）唯一展示，ResultDock 不再渲染今日推进', () => {
   assert.ok(!resultDock.includes('今日推进：'), 'ResultDock 不再重复「今日推进」行');
   assert.ok(!resultDock.includes('dailySweepSummary'), 'ResultDock 不再接收每日结算摘要');
   assert.ok(!resultDock.includes('data-result-dock-advance'));
@@ -61,38 +61,17 @@ test('114-B: 记录页「今日结算」单一来源 — 提醒计数并入 Home
     skipped: [],
     text: '今日结算：已归档 2 个日程 · 1 个待办已逾期',
   };
-  const reminderLog = (id: string, createdAt: string): ActivityLog => ({
-    log_id: id,
-    kind: 'system',
-    created_at: createdAt,
-    actor_kind: 'system',
-    text: `提醒：对象 ${id}`,
-    scope: 'due_reminder',
-    hit_count: 1,
-    object_ids: [id],
+  const facts = buildHomeFacts({
+    objects: [],
+    activityLogs: [],
+    dailySweepSummary: summary,
+    now: new Date('2026-12-31T02:00:00.000Z'),
   });
-  const sweepLog: ActivityLog = {
-    log_id: 'sweep-log',
-    kind: 'system',
-    created_at: '2026-12-30T21:00:00.000Z',
-    actor_kind: 'system',
-    text: summary.text,
-    scope: 'daily_sweep',
-    hit_count: 1,
-    object_ids: [],
-  };
-  const lines = buildHomeDigestRecentLines(summary, [reminderLog('r1', '2026-12-30T22:00:00.000Z'), sweepLog]);
-  const joined = lines.map((l) => l.text).join(' | ');
-  assert.equal(joined.split('今日结算').length - 1, 1, '今日结算只出现一次');
-  assert.match(lines[0]!.text, /1 条提醒已响/, '提醒计数并入结算摘要行');
-  assert.ok(!lines.some((l) => l.key.startsWith('log:sweep-log')), 'daily_sweep 日志不重复渲染');
-
-  // 没有结算事实时仍展示提醒计数
-  const onlyReminders = buildHomeDigestRecentLines(null, [
-    reminderLog('r1', '2026-12-30T22:00:00.000Z'),
-    reminderLog('r2', '2026-12-30T22:10:00.000Z'),
-  ]);
-  assert.equal(onlyReminders[0]!.text, '2 条提醒已响');
+  const sweepRows = facts.aiResults.filter((r) => r.title === '今日结算');
+  assert.equal(sweepRows.length, 1, '今日结算只出现一次（AI 结果块单一来源）');
+  assert.match(sweepRows[0]!.detail, /今日结算：已归档 2 个日程/, '结算摘要文案原样展示');
+  assert.equal(facts.today.settled, true, '今日状态块同步「已结算」');
+  assert.match(homeFacts, /title: '今日结算'/);
 });
 
 test('114-C: 对象页 composer 距底统一 16px（单一来源）', () => {
@@ -168,19 +147,17 @@ test('114-E: 待确认 — 去内部 ID、升级项置顶、移动操作行可�
   assert.ok(!/\[data-pending-actions\][\s\S]{0,160}flex-wrap:\s*nowrap/.test(css), '操作行不再强制 nowrap');
 });
 
-test('114-F: 记录页层级 — 行标题 title 档、系统长句两行、进度并入表头（≤3 信息块）', () => {
-  assert.match(home, /truncate text-title font-medium text-ink/);
-  assert.match(home, /line-clamp-2/);
-  assert.ok(!home.includes('truncate">{line.text}'));
-  // 进度条并入「今天要处理的」表头 section，不再是独立 section
-  assert.equal((home.match(/data-home-digest-today /g) ?? []).length, 1);
-  assert.equal((home.match(/data-today-progress(?!-fill)/g) ?? []).length, 1);
-  assert.equal(
-    (home.match(/<section /g) ?? []).length,
-    2,
-    '事实区只剩 今天要处理的 / 刚刚替你处理好的 两个 section（+ 你随时能问标题 = 3 块）'
-  );
-  // 区块标题 12/17 600（Item 117 design.md label 档）
-  assert.match(home, /id="home-digest-today-title"[\s\S]{0,80}text-label font-semibold text-ink-muted/);
-  assert.match(home, /id="home-digest-recent-title"[\s\S]{0,80}text-label font-semibold text-ink-muted/);
+test('114-F: 记录页层级（Item 164 校准：RecordPage 4 块信息架构）— 块标题 label 档、行标题 14/500、≤4 块', () => {
+  assert.match(recordPage, /data-home-block="today"/);
+  assert.match(recordPage, /data-home-block="pending"/);
+  assert.match(recordPage, /data-home-block="ai"/);
+  assert.match(recordPage, /data-home-block="activity"/);
+  assert.match(recordPage, /text-label font-semibold/, '块标题 12/600 label 档');
+  assert.match(recordPage, /text-body font-medium/, '行标题 14/500');
+  // 行标题 14/500 单行截断（ROW_TITLE_CLASS）
+  assert.match(recordPage, /ROW_TITLE_CLASS = 'min-w-0 flex-1 truncate text-body font-medium text-ink'/);
+  assert.match(homeFacts, /MAX_PENDING_REVIEWS = 2/);
+  assert.match(homeFacts, /MAX_OVERDUE_TODOS = 2/);
+  assert.match(homeFacts, /MAX_AI_RESULTS = 2/);
+  assert.match(homeFacts, /MAX_ACTIVITY_ROWS = 4/);
 });

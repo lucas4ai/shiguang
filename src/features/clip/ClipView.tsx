@@ -15,7 +15,7 @@ import { Bookmark, Download } from 'lucide-react';
 import { type ShiguangObject } from '@shiguang/core';
 import { ClipDetailView } from '../../components/clip/ClipDetailView';
 import type { DataViewFilterApi } from '../../components/dataview/DataView';
-import { objectCountText } from '../../components/shared/ObjectPageShell';
+import { objectCountText } from '../../components/shared/objectMeta';
 import { DENSITY } from '../../design';
 import { triggerFileDownload } from '../../utils/format';
 import { ObjectPage } from '../ObjectPage';
@@ -48,7 +48,6 @@ export interface ClipViewProps {
   /** 新建剪藏（页头按钮 → 打开 ObjectFormModal）。 */
   onCreate?: () => void;
   /** 旧一行式快速新建回调（阶段 3 起不再渲染内联输入；保留以兼容 App 既有 props）。 */
-  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   /** 去记录页（空状态引导）。 */
   onGoCapture?: () => void;
 }

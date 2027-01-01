@@ -13,7 +13,7 @@
 import { useMemo } from 'react';
 import { Boxes } from 'lucide-react';
 import { getSpec, type ShiguangObject } from '@shiguang/core';
-import { objectCountText } from '../../components/shared/ObjectPageShell';
+import { objectCountText } from '../../components/shared/objectMeta';
 import { ObjectPage } from '../ObjectPage';
 import { buildCustomSchema, customSpecSignature } from './customSchema';
 
@@ -23,7 +23,6 @@ export interface GenericObjectViewProps {
   onSelect: (obj: ShiguangObject) => void;
   onCreate?: () => void;
   /** 旧一行式快速新建回调（阶段 3 起不再渲染内联输入；保留以兼容 App 既有 props）。 */
-  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   onGoCapture?: () => void;
 }
 

@@ -12,7 +12,7 @@ export interface ObjectCheckboxProps {
 }
 
 /**
- * 全站对象勾选框（R7 / Item 89 v4）：可见方框 16px（与 12–13px 正文同量级、不再外圈发虚），
+ * 全站对象勾选框（R7 / Item 89 v4）：可见方框 16px（与 14px 正文同量级、不再外圈发虚），
  * 外层 20px 占位（PC 16px），手机用绝对定位 ::after 扩 40px 热区（不挤压内容）。
  */
 export function ObjectCheckbox({

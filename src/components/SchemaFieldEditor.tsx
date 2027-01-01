@@ -304,7 +304,7 @@ export function SchemaFieldEditor({
   // Item 105 / Item 133（design.md v3.0 §21）：表单字段输入统一到 body 14/24（与详情侧栏字段框同一档）。
   const inputClass =
     'w-full rounded-md border border-line bg-canvas px-2.5 py-1.5 text-body text-ink focus:border-accent focus:outline-none read-only:opacity-70';
-  // Markdown 源码编辑与笔记正文源码编辑器（NoteBodyPanel）同一档：等宽 + 13/1.7 阅读正文档（design.md v1.1 §6）。
+  // Markdown 源码编辑与笔记正文源码编辑器（NoteBodyPanel）同一档：等宽 + 14/24 阅读正文档（design.md v3.0 §21）。
   const markdownInputClass =
     'w-full rounded-md border border-line bg-canvas px-3 py-2 font-mono text-reading text-ink focus:border-accent focus:outline-none read-only:opacity-70 resize-y';
 

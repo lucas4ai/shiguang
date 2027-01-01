@@ -705,6 +705,10 @@ export async function seedAcceptance(baseUrl) {
   await put('/api/repo/meta/data_views_v2', { value: null }).catch(() => null);
   await put('/api/repo/meta/appflowy_views_v1', { value: null }).catch(() => null);
 
+  // Item 164：固定种子数据确定性 —— 预置 daily_sweep_last_at，避免应用启动自动结算（ADR-012）
+  // 在「当前时刻已过日程结束 + 6h 宽限」时把 acc_event_today 归档为 done（时间相关 flake）。
+  await put('/api/repo/meta/daily_sweep_last_at', { value: new Date().toISOString() }).catch(() => null);
+
   const existingRes = await fetch(`${baseUrl}/api/repo/objects`);
   const existing = existingRes.ok ? await existingRes.json() : [];
   const existingIds = new Set((Array.isArray(existing) ? existing : []).map((o) => o.object_id));

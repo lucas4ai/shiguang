@@ -12,6 +12,7 @@
  *  - tag 11/14（移动不覆盖行高）；AI 输入框桌面 14/24、手机 16/24（full/bottom 一致）；
  *  - 同角色：卡片/列表/表格标题 14/500、总览卡标题 14/500（不再 16/500）、
  *    按钮 28 高 12/17/500、32/34 高 14/24/500、占位符 == 实值字号；
+ *  - 笔记阅读页主标题 `.doc-title` 存在且 computed 18/600/24（Item 164）；
  *  - katex 绝对档（∈ 6 档，无 em 相对字号 → 14.84 判违规）。
  *
  * 用法：node scripts/verify-v3-typography-cdp.mjs [--fail-baseline]
@@ -169,6 +170,31 @@ const katexProbe = await browser.evaluate(KATEX_PROBE);
 report.writeExtra('katex', katexProbe);
 await browser.shot('typo-note-content-desktop', '笔记内容页 Markdown + katex');
 report.check('surfaces', 'note-content:desktop：笔记内容页可达', noteRowClicked === true && katexProbe.found === true, `clicked=${noteRowClicked} katex=${JSON.stringify(katexProbe.items?.slice(0, 2) ?? [])}`);
+// Item 164（§21.3.1 / §21.4）：笔记阅读页主标题 `.doc-title` 存在且 computed 18/600/24
+const docTitleProbe = await browser.evaluate(`(() => {
+  const el = __q('[data-detail-note-header] .doc-title') || __q('.doc-title');
+  if (!el) return { found: false, count: __qa('.doc-title').length };
+  const cs = getComputedStyle(el);
+  return {
+    found: true,
+    count: __qa('.doc-title').length,
+    tag: el.tagName,
+    fontSize: cs.fontSize,
+    fontWeight: cs.fontWeight,
+    lineHeight: cs.lineHeight,
+    text: String(el.value ?? el.textContent ?? '').trim().slice(0, 32),
+  };
+})()`);
+report.writeExtra('docTitle', docTitleProbe);
+report.check(
+  'roles',
+  'note-content:desktop：笔记阅读页主标题 .doc-title 存在且 computed 18/600/24',
+  docTitleProbe.found === true &&
+    docTitleProbe.fontSize === '18px' &&
+    docTitleProbe.fontWeight === '600' &&
+    Math.abs(parseFloat(docTitleProbe.lineHeight) - 24) <= 0.6,
+  JSON.stringify(docTitleProbe)
+);
 
 // 8) 日历：月 / 周 / 右栏
 await browser.openNavItem('calendar', '日历');

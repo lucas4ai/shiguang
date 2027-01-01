@@ -28,7 +28,7 @@ import {
   DetailPanelSection,
 } from '../../components/shared/DetailPanel';
 import { DetailPanelResizeHandle } from '../../components/shared/DetailPanelResizer';
-import { StatusCell } from '../../components/shared/ObjectTable';
+import { StatusCell } from '../../components/shared/statusCell';
 import { groupEntriesBySpec } from '../../components/calendar/calendarAdapter';
 import {
   CELL_SPEC_ORDER,

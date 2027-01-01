@@ -124,15 +124,15 @@ export const UI_PROGRESS = {
 } as const;
 
 export const UI_TYPOGRAPHY = {
-  /** 行标题 / 卡片标题：14/21（design.md title 档）medium。 */
+  /** 卡片 / 区块标题：design.md v3.0 §21（text-title 16/24）medium。 */
   title: 'text-title font-medium text-ink',
-  /** 小节标题：16/24（design.md section 档）medium。 */
+  /** 小节标题：16/24（design.md v3.0 §21 section 档）medium。 */
   section: 'text-section font-medium text-ink',
-  /** 长文阅读：13/22（与正文同 13，行高 1.7），行高由 text-reading 档自带。 */
+  /** 长文阅读：14/24（design.md v3.0 §21，行高由 text-reading 档自带）。 */
   reading: 'text-reading text-ink-secondary',
-  /** 密度正文（表格 / 看板 / 字段值）：13/22（design.md 正文基准 13/1.7）。 */
+  /** 密度正文（表格 / 看板 / 字段值）：14/24（design.md v3.0 §21 正文基准 14）。 */
   dense: 'text-body text-ink-secondary',
-  /** 辅助元信息（Metadata / Count / Helper）：11/16。 */
+  /** 辅助元信息（Metadata / Count / Helper）：12/17。 */
   meta: 'text-meta text-ink-muted',
   /** 表头 / 次级说明 / 筛选标签 / 错误警告：12/17。 */
   label: 'text-label text-ink-muted',

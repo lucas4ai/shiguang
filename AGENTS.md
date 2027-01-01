@@ -26,14 +26,18 @@
 | [docs/schema-inventory.md](docs/schema-inventory.md) | 改七对象字段清单 / `custom_specs` 注册机制 |
 | [docs/api-contract.md](docs/api-contract.md) | 改 HTTP API、错误码、Origin 白名单、E2E 场景；`/api/repo/*` 数据面见 §5 |
 | [docs/adr/008-server-side-persistence.md](docs/adr/008-server-side-persistence.md) | 改仓储 / 持久化 / `SHIGUANG_DATA_DIR` / `/api/repo` / 仓储选择与迁移 |
-| [docs/design/design.md](docs/design/design.md) | **改任何 UI / 字号 / 间距 / 圆角 / 颜色 / 主题 / Markdown 渲染 —— design.md v2.1（Item 123：Linear 调色板 + 表格紧凑/对齐/字体统一 + 右侧栏统一）是唯一权威：13px 基准、字阶、字体栈（含 mono ui-monospace/Menlo）、语义 token、浅深调色板与 AA 校准、四层表面阶梯 / hairline 三级 / 2px accent 50% 焦点环、组件 token 目录（button/text-input/status-badge/pill toggle/卡片/导航）、表格 §4（紧凑档：表头 36 / 行高 40 / 左右 12；§4.3 对齐矩阵；§4.4 字体统一）与控件 28/32/34、响应式断点与触控 40/44、§16 落地页可选档；全文 `[S]`/`[L]`/`[M]` 标注来源（§0 来源与优先级）** |
+| [docs/design/design.md](docs/design/design.md) | **改任何 UI / 字号 / 间距 / 圆角 / 颜色 / 主题 / Markdown 渲染 —— design.md v3.0（Item 164 收尾；v3.0 新增 §21–§32 全章）是唯一权威：Linear 调色板（§8）、严格 6 档字阶 11/12/14/16/18/20 + 行高唯一映射（§21–§22）、全场景字阶登记（§21.3）、右侧栏统一与字段拖拽（§23）、DataView 六视图 / 默认视图 / 字段完整性 / Notion 交互 / 拖拽 / 对齐（§24）、日历（§25）、记录页 4 块与对象内内联输入移除（§26）、左侧栏（§27）、移动端（§28）、可访问性（§29）、token 总表（§30）、R31 验收矩阵（§31）、v2.1→v3.0 差异表（§32）；表格紧凑档 34·36·12·6；全文 `[S]`/`[L]`/`[M]` 标注来源（§0 来源与优先级）** |
 | [docs/object-ui-contract.md](docs/object-ui-contract.md) | **改任何 UI / 布局 / 共享组件（§4.4 布局铁律是权威；字号 / 颜色数值一律回到 design.md）** |
+| [docs/design/architecture-v3.md](docs/design/architecture-v3.md) | 改 DataView 基座 / 共享组件边界 / 阶段 8 收尾与旧实现清理（§2 共享组件、§4 数据流、§5 阶段表） |
+| [docs/design/owner-requirements-review.md](docs/design/owner-requirements-review.md) | 需求逐条验收对照 / R31 关闭矩阵 / 阶段 8 收尾清单（Item 138 基线，Item 164 收口） |
 
-> `docs/design/typography.md` 与 `docs/design/detail-panel.md` 已被 design.md v2.1 取代，仅保留历史沿革与工程契约补充。
-> v2.1 相对 v2.0 新增的硬约束：**Linear 调色板**（§8；旧棕金 accent 退出、on-primary 白字、ink-tertiary 仅装饰）、**表格紧凑 36/40/12** + 对齐矩阵（文本左/枚举左/数值日期右/操作居中）+ 字阶单一来源（§4.4）、**右侧栏统一**（§10.8 `DetailPanel` token）。
-> v2.0 相对 v1.1 新增的硬约束：**表面层级不跳档**（canvas → surface-1..4）、**hairline 三级 1px**、**焦点环统一 2px accent 50%**、
-> **强调色只用于品牌字标 / 主 CTA / 焦点环 / 链接**（Tab 与 pill toggle 选中态 = surface-2 抬升 + ink 文字）、**主 CTA 不用 pill 圆角**、
-> **不用渐变 / spotlight / 装饰性投影**；Linear 的 80px display / 负字距 / `#010102` 营销画布 / lavender 主色**不进应用内**（见 design.md §16 附录）。
+> **验收命令（v3.0 冻结口径）**：`pnpm check`（`tsc --noEmit` + 全名单测 + `vite build`）；`pnpm build` 后
+> `node scripts/acceptance/run-all.mjs --strict`（DataView/排版五脚本：`verify-v3-viewset / fields / group / align / typography`，
+> 独立端口 + 隔离 `SHIGUANG_DATA_DIR`）；移动端 `node scripts/verify-item162-cdp.mjs`；记录页/左栏/总览 `node scripts/verify-item142-cdp.mjs`；
+> 阶段 8 收尾 `node scripts/verify-item164-cdp.mjs`。临时目录 `TEMP=E:\ora-temp`（不写 C 盘、不碰 3000 预览与 `~/.shiguang/data`）。
+>
+> `docs/design/typography.md` 与 `docs/design/detail-panel.md` 已被 design.md v2.1/v3.0 取代，仅保留历史沿革与工程契约补充。
+> v3.0 硬约束：**严格 6 档字阶 11/12/14/16/18/20**（正文基准 14px）+ 行高唯一映射（§21.1.1）；**Linear 调色板**（§8，旧棕金 accent 退出、on-primary 白字、ink-tertiary 仅装饰）；表面层级不跳档（canvas → surface-1..4）、hairline 三级 1px、焦点环 2px accent 50%；强调色只用于品牌字标 / 主 CTA / 焦点环 / 链接；**右侧栏统一**（§10.8/§23 `DetailPanel`）；**DataView 单一表格实现**（§24 `src/components/dataview/DataViewTable.tsx`，默认视图集 / 字段完整性 / Notion 交互 / 六视图）；**移动端 §28**（设置页 / FAB / Sheet / chips）。Linear 的 80px display / 负字距 / `#010102` 营销画布 / lavender 主色**不进应用内**（见 design.md §16 附录）。
 
 ## 布局铁律（§4.4，改 UI 必看）
 
@@ -58,7 +62,7 @@
 - **`pnpm check` 必须全绿**（`tsc --noEmit` + 全部单测 + `vite build`）。提交前自己先跑。
 - **零新依赖（唯一例外：表格库）**：只用 React 19、Tailwind CSS 4、现有 `lucide-react` 与 `@shiguang/core`。
   例外（Owner 2026-12-29 授权、ADR-022 / R12）：表格能力允许且仅允许 `@tanstack/react-table`（v8 exact，headless / MIT，见
-  `src/components/shared/ObjectTable.tsx`）；仍禁止引入组件库、状态库、测试框架或自带强样式的重型 DataGrid。
+  `src/components/dataview/DataViewTable.tsx`；旧 `ObjectTable.tsx` 已由 Item 164 删除）；仍禁止引入组件库、状态库、测试框架或自带强样式的重型 DataGrid。
 - **AI 测试禁 mock**：`server/ai/*.test.ts` 走真实端点，端点不可达时自动 skip，不要写 mock。
 - 共享层与 `src/App.tsx` 导航骨架不允许被对象 worker 随意改写（见 object-ui-contract §6）。
 - `@ 引用`：输入框内呈现为可移除 chip（`src/utils/mentionSegments.ts` + `CaptureComposer` 镜像层），

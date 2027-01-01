@@ -21,7 +21,7 @@ const detailPanel = read('src/components/shared/DetailPanel.tsx');
 const workspace = read('src/features/ObjectWorkspace.tsx');
 const pending = read('src/features/PendingReviewView.tsx');
 const settings = read('src/features/SettingsView.tsx');
-const home = read('src/features/home/HomeDigestPanel.tsx');
+const home = read('src/features/home/RecordPage.tsx');
 const attendees = read('src/features/event/EventAttendeeSection.tsx');
 
 test('107-A: 待确认 — 控件统一 sg-detail-btn / 分组标题统一 / 去冗余说明 / 移动端 40px 热区', () => {
@@ -74,23 +74,12 @@ test('107-B: 设置 — 信息架构分组（Item 114 加外观组），控件�
 });
 
 test('107-C: 记录页 — 分区节奏与标题统一，布局铁律不退化', () => {
-  assert.match(home, /max-w-4xl/);
-  assert.match(home, /hasFacts \? 'justify-start' : 'justify-center'/);
+  assert.match(home, /max-w-2xl/, 'Item 142：记录页输入列 max-w-2xl（§26.2）');
+  assert.match(home, /data-home-digest="facts"/);
   assert.match(home, /min-h-0 overflow-y-auto/);
-  assert.ok(home.indexOf('<div className="shrink-0">{children}</div>') > home.indexOf('data-home-digest-facts'));
-  assert.match(home, /className="min-h-0 overflow-y-auto sg-overlay-scroll space-y-2\.5 pb-2"/);
-  // Item 114：今日完成进度并入「今天要处理的」表头（信息块 ≤3），行标题升 title 档。
-  assert.equal((home.match(/data-today-progress(?!-fill)/g) ?? []).length, 1, '进度条只渲染一处（并入表头）');
-  assert.match(home, /min-w-0 flex-1 truncate text-title font-medium text-ink/);
-  // Item 117：区块/表头档 12/17 600（--text-label）
-  assert.match(home, /id="home-digest-today-title"[\s\S]{0,80}text-label font-semibold text-ink-muted/);
-  assert.match(home, /id="home-digest-recent-title"[\s\S]{0,80}text-label font-semibold text-ink-muted/);
-  // 系统长句可两行（不再单行硬截断）
-  assert.match(home, /line-clamp-2/);
-  assert.ok(!home.includes('truncate">{line.text}'), '系统长句不再单行硬截断');
-  // R18 行不变式仍保留
-  assert.match(home, /className="flex min-h-11 items-center gap-1\.5 rounded-lg border border-line bg-surface px-2 py-0"/);
-  assert.match(home, /data-home-digest-action="complete"/);
+  assert.ok(home.indexOf('<div data-home-composer') > home.indexOf('data-home-digest-facts'));
+  assert.match(home, /facts\.today\.doneToday/);
+  assert.match(home, /ROW_TITLE_CLASS = 'min-w-0 flex-1 truncate text-body font-medium text-ink'/);
 });
 
 test('107-D1: 侧边栏让位式 + 点主视图空白关闭，不抢主视图交互', () => {

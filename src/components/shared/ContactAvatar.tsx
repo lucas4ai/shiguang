@@ -81,7 +81,7 @@ export function ContactAvatar({
         backgroundColor: `hsl(${hue} 48% 38%)`,
         color: 'hsl(0 0% 100%)',
       }}
-      className={`${base} inline-flex select-none items-center justify-center font-semibold leading-none ring-1 ring-inset ring-black/10 dark:ring-white/15`}
+      className={`${base} inline-flex select-none items-center justify-center font-medium leading-none ring-1 ring-inset ring-black/10 dark:ring-white/15`}
     >
       {contactInitial(name)}
     </span>

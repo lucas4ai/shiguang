@@ -72,11 +72,11 @@ test('82-3: 底部导航无条件渲染、位于主列最后一位——滚动/�
 });
 
 test('82-4: 所有移动端底部 Sheet 共用 MobileSheet——同类页面同一修复', () => {
+  // Item 164：旧 ListTools / TableConfigControl 已删；共享 Sheet 仍由以下页面复用
   const consumers = [
     'src/components/calendar/Calendar.tsx',
-    'src/components/shared/ListTools.tsx',
     'src/components/shared/MobileComposerDock.tsx',
-    'src/components/shared/TableConfigControl.tsx',
+    'src/components/shared/ObjectDetailDrawer.tsx',
     'src/features/SearchView.tsx',
   ];
   for (const rel of consumers) {

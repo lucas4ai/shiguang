@@ -16,9 +16,7 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const todoRow = read('src/components/todo/TodoRow.tsx');
 const todoView = read('src/features/todo/TodoView.tsx');
 const objectCard = read('src/components/ObjectCard.tsx');
-const boardCard = read('src/components/todo/TodoBoardCard.tsx');
 const workspace = read('src/features/ObjectWorkspace.tsx');
-const homePanel = read('src/features/home/HomeDigestPanel.tsx');
 
 test('TodoRow: 「完成」快捷动作只对活跃待办提供（终态只给重新打开）', () => {
   assert.match(todoRow, /if \(!isClosed\) quickActions\.push\(\{ key: 'done', label: '完成'/);
@@ -34,9 +32,10 @@ test('TodoView: 待办页改由 DataView 渲染后，终态重开语义由共享
   assert.doesNotMatch(todoView, /sg-todo-check/);
 });
 
-test('ObjectCard / TodoBoardCard: 勾选框对终态统一走 nextTodoStatusFromCheckbox', () => {
+test('ObjectCard: 勾选框对终态统一走 nextTodoStatusFromCheckbox（旧 TodoBoardCard 已删）', () => {
   assert.match(objectCard, /nextTodoStatusFromCheckbox\(status\)/);
-  assert.match(boardCard, /nextTodoStatusFromCheckbox\(status\)/);
+  assert.equal(fs.existsSync(path.join(root, 'src/components/todo/TodoBoardCard.tsx')), false, '旧 TodoBoardCard 已删');
+  assert.match(read('src/features/todo/todoSchema.ts'), /nextTodoStatusFromCheckbox\(status\)/, 'DataView 行内勾选（schema renderTitleLeading）同一出口');
 });
 
 test('ObjectWorkspace 详情 hero: 已取消待办显示「重新打开待办」，不显示「完成待办」', () => {
@@ -46,7 +45,7 @@ test('ObjectWorkspace 详情 hero: 已取消待办显示「重新打开待办」
   assert.doesNotMatch(workspace, /aria-label=\{done \? '重新打开待办' : '完成待办'\}/);
 });
 
-test('HomeDigestPanel: 「今天要处理的」行构建已抽到可单测的 homeDigestRows 模块', () => {
-  assert.match(homePanel, /from '\.\/homeDigestRows'/);
-  assert.match(homePanel, /buildHomeDigestRows\(reminders, objects, new Date\(\)\)/);
+test('记录页：待处理行构建由纯函数 buildHomeFacts（useHomeFacts）承担（Item 164：旧 HomeDigestPanel/homeDigestRows 已删）', () => {
+  assert.match(read('src/features/home/useHomeFacts.ts'), /export function buildHomeFacts/);
+  assert.match(read('src/features/home/RecordPage.tsx'), /data-home-block="pending"/);
 });

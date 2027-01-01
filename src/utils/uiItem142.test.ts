@@ -153,8 +153,9 @@ test('142-A2: 记录页 4 块信息架构 + 布局铁律锚点（§26.2 / P0-4�
   assert.match(record, /查看全部/);
 });
 
-test('142-A3: 旧 HomeDigestPanel 保留不引用；App capture 分支改挂 RecordPage（P0-4）', () => {
-  assert.ok(fs.existsSync(path.join(root, 'src/features/home/HomeDigestPanel.tsx')), '旧 HomeDigestPanel 保留');
+test('142-A3: 旧 HomeDigestPanel 已删（Item 164 死文件清理）；App capture 分支改挂 RecordPage（P0-4）', () => {
+  assert.equal(fs.existsSync(path.join(root, 'src/features/home/HomeDigestPanel.tsx')), false, '旧 HomeDigestPanel 已删除');
+  assert.equal(fs.existsSync(path.join(root, 'src/features/home/homeDigestRows.ts')), false, '旧 homeDigestRows 已删除');
   assert.ok(!app.includes('HomeDigestPanel'), 'App.tsx 不再引用 HomeDigestPanel');
   assert.match(app, /import \{ RecordPage \} from '\.\/features\/home\/RecordPage'/);
   assert.match(app, /<RecordPage[\s\S]{0,400}pendingReviews=\{pendingReviews\}/);

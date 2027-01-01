@@ -231,7 +231,7 @@ test('139-C: 内联 QuickAdd 引用归零（src/features + App.tsx），旧文�
   assert.deepEqual(hits, [], `以下文件仍引用内联 QuickAdd：${hits.join(', ')}`);
   // 待办页同样不再渲染内联输入
   assert.ok(!read('src/features/todo/TodoView.tsx').includes('QuickAdd'));
-  // 旧组件文件保留（留给收尾 item 物理清理）
+  // Item 164：旧组件文件已物理清理（Owner 批准删除）
   for (const legacy of [
     'src/components/shared/ObjectTable.tsx',
     'src/components/shared/ObjectPageShell.tsx',
@@ -246,14 +246,14 @@ test('139-C: 内联 QuickAdd 引用归零（src/features + App.tsx），旧文�
     'src/features/views/AppFlowyViewControls.tsx',
     'src/features/views/useAppFlowyViews.ts',
   ]) {
-    assert.ok(exists(legacy), `${legacy} 旧文件保留（留给收尾 item）`);
+    assert.ok(!exists(legacy), `${legacy} 已由 Item 164 删除`);
   }
-  // 对象页实现文件不再引用旧 AppFlowy 视图（旧文件自身除外）
+  // 对象页实现文件不再引用旧 AppFlowy 视图
   for (const [viewFile, , label] of ALL_VIEWS) {
     assert.ok(!read(viewFile).includes('AppFlowyView'), `${label}页不再引用 AppFlowyView`);
   }
-  // App 仍只传可选 onQuickCreate（向后兼容 props；页面不再渲染内联输入）
-  assert.ok((read('src/App.tsx').match(/onQuickCreate=\{quickCreateForType\}/g) ?? []).length >= 9);
+  // App 残留 onQuickCreate 传参已清（Item 164）
+  assert.ok(!read('src/App.tsx').includes('onQuickCreate'), 'App 不再传 onQuickCreate');
 });
 
 test('139-D: 三批 CDP 验收证据复用 + item139 验收文档 + 规范记录落库', () => {

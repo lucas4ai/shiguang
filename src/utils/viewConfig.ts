@@ -84,6 +84,11 @@ export interface ViewConfig {
   /** 看板列折叠（兼容旧 `shiguang_board_<urn>`）。 */
   collapsedColumns?: string[];
   /**
+   * 行选择列开关（Item 164 · design.md §24.6.1 #1 / §24.15）：**缺省关闭**（省略 = false），
+   * 用户显式开启后写入 `data_views_v2`（按视图持久化，表格与移动卡片同一开关）。
+   */
+  selection?: boolean;
+  /**
    * 分组折叠（Item 146 · design.md §24.4 / §24.8.1）：按**组值**存，不按组序号；
    * 与 `groupBy` 字段解耦（换分组字段时旧值保留但不命中）；table/list/gallery 持久化。
    */
@@ -227,9 +232,11 @@ export function normalizeViewConfig(raw: unknown, fallbackSchemaUrn = ''): ViewC
     dateField: normalizeNullableKey(rec.dateField),
     pageSize,
   };
+  const selection = rec.selection === true;
   if (manualOrder.length > 0) view.manualOrder = manualOrder;
   if (collapsedColumns.length > 0) view.collapsedColumns = collapsedColumns;
   if (collapsedGroups.length > 0) view.collapsedGroups = collapsedGroups;
+  if (selection) view.selection = true;
   return view;
 }
 

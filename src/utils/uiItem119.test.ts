@@ -12,7 +12,7 @@ import {
   UNIFIED_SIZE_TOKENS,
 } from '../design/designTokens';
 import { UI_BUTTON, UI_DIALOG, UI_INPUT, UI_TABS, UI_TOOLTIP, UI_TYPOGRAPHY } from '../design/uiKit';
-import { columnCellToneOf, columnAlignOf, isMetaCellColumn } from '../components/shared/objectTableModel';
+import { getCellAlign } from '../components/dataview/DataViewFieldCells';
 import { DESIGN_CONTROL_HEIGHTS, DESIGN_TABLE_METRICS } from './typography';
 
 /**
@@ -30,8 +30,6 @@ import { DESIGN_CONTROL_HEIGHTS, DESIGN_TABLE_METRICS } from './typography';
 const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n');
 const css = read('src/index.css');
-const objectTable = read('src/components/shared/ObjectTable.tsx');
-const model = read('src/components/shared/objectTableModel.ts');
 const todo = read('src/features/todo/TodoView.tsx');
 const dataViewFieldCells = read('src/components/dataview/DataViewFieldCells.tsx');
 const dataViewTable = read('src/components/dataview/DataViewTable.tsx');
@@ -60,23 +58,6 @@ test('119-A: 表格规范（design.md §4，Item 123 紧凑档 / Item 150 行高
   // Item 123（Owner 2026-12-31）：表格内数字（日期/计数/进度/重复规则）统一 14/400 tabular-nums（原 12）
   assert.match(TABLE_TEXT.meta, /text-body tabular-nums/);
   assert.match(TABLE_TEXT.empty, /text-body text-ink-muted/);
-  assert.match(objectTable, /OBJECT_SPACING\.tableHeadY/);
-  assert.match(objectTable, /OBJECT_SPACING\.tableCellX/);
-  assert.match(objectTable, /sg-table-row/);
-  assert.match(objectTable, /TABLE_TEXT\.primary/);
-  assert.match(objectTable, /TABLE_TEXT\.meta/);
-  assert.match(objectTable, /TABLE_TEXT\.body/);
-  assert.match(objectTable, /columnCellToneOf\(col\)/);
-  // 表头颜色走 ink-muted（dark #8a8f98 / light #63666f，AA；Item 123）
-  assert.match(css, /\[data-object-table\] thead th\s*\{[\s\S]*?color:\s*var\(--sg-ink-muted\)/);
-  assert.ok(!/\[data-object-table\] tbody td\s*\{[\s\S]{0,40}height:\s*40px/.test(css), '行高不再硬编码 40px');
-  assert.ok(!/\[data-object-table\] tbody td:first-child/.test(css), '首列不再一刀切 ink/500');
-  // 主信息单行省略 + 悬停看全文（title 由 cellTitle 驱动）
-  assert.match(objectTable, /min-w-0 \$\{col\.align === 'right' \? '' : 'truncate'\}/);
-  assert.match(objectTable, /col\.cellTitle\?\.\(obj\)/);
-  // 紧凑表格图标 14px（排序指示）
-  assert.match(objectTable, /ArrowUp className="h-3\.5 w-3\.5"/);
-  assert.match(objectTable, /ChevronsUpDown className="h-3\.5 w-3\.5/);
   // tag 胶囊 11/14/500 圆角 999（--text-tag，§21.1.1 硬规则 4）
   assert.match(css, /\.sg-tag\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?font-size:\s*var\(--text-tag\);[\s\S]*?font-weight:\s*500;/);
   // 各对象视图日期 / 计数 / 重复规则列掉到 14/400（text-body + tabular-nums），不再用 12px / 11px
@@ -92,38 +73,28 @@ test('119-A: 表格规范（design.md §4，Item 123 紧凑档 / Item 150 行高
   assert.ok(!/tabular-nums text-label/.test(todo) && !/text-label tabular-nums/.test(notes), '表格数字列不再用 12px（text-label）');
 });
 
-test('119-B: 表格列语义派生 — 日期/计数/重复规则 → meta 档；主列 → primary；其余 → body', () => {
-  const col = (label: string, key?: string) => ({
-    key,
-    label,
-    render: () => null,
-  });
-  // 主列
-  assert.equal(columnCellToneOf(col('标题')) as string, 'primary');
-  assert.equal(columnCellToneOf(col('名称')) as string, 'primary');
-  // 日期 / 计数 / 重复规则
-  for (const c of [
-    col('截止', 'due'),
-    col('更新时间', 'updated'),
-    col('字数', 'word_count'),
-    col('子任务', 'subtasks'),
-    col('循环', 'recurrence'),
-    col('重复规则'),
-    col('扣款日', 'due'),
-    col('收藏于', 'captured'),
-    col('参与者', 'attendees'),
-  ]) {
-    assert.equal(columnCellToneOf(c) as string, 'meta', `${c.label} 应走 meta 档（14/400 tabular-nums）`);
-    assert.ok(isMetaCellColumn(c), `${c.label} 应命中 meta 单元格判定`);
+test('119-B: 列对齐派生（Item 164 校准：fieldDisplay / getCellAlign 单一出口）— 日期/数值/子任务右对齐，文本/枚举左，bool/操作居中', () => {
+  const align = (key: string, kind: string) => getCellAlign({ key, label: key, kind } as never).align;
+  for (const [key, kind] of [
+    ['due', 'date'],
+    ['updated_at', 'datetime'],
+    ['word_count', 'number'],
+    ['subtasks', 'subtasks'],
+    ['captured', 'date'],
+    ['attendees', 'refs'],
+  ] as const) {
+    const expected = kind === 'refs' ? 'left' : 'right';
+    assert.equal(align(key, kind), expected, `${key} (${kind}) 应对齐 ${expected}`);
   }
-  // 普通字段 stays body
-  for (const c of [col('状态', 'status'), col('优先级', 'priority'), col('分类', 'category'), col('标签', 'tags')]) {
-    assert.equal(columnCellToneOf(c) as string, 'body', `${c.label} 应为普通字段 13/400`);
-  }
-  // 对齐判定不受影响（数值/日期右对齐，主列左对齐）
-  assert.equal(columnAlignOf(col('截止', 'due')), 'right');
-  assert.equal(columnAlignOf(col('标题')), 'left');
-  assert.match(model, /export function columnCellToneOf/);
+  assert.equal(align('title', 'text'), 'left');
+  assert.equal(align('status', 'status'), 'left');
+  assert.equal(align('tags', 'tags'), 'left');
+  assert.equal(align('bool_x', 'bool'), 'center');
+  assert.equal(align('actions', 'text'), 'center');
+  const cells = read('src/components/dataview/DataViewFieldCells.tsx');
+  assert.match(cells, /export function getCellAlign/);
+  const table = read('src/components/dataview/DataViewTable.tsx');
+  assert.match(table, /const alignInfo = getCellAlign\(def\)/, '表头与单元格共用 getCellAlign');
 });
 
 test('119-C: 控件尺寸（design.md §7）— 28 / 32 / 34 走 token；13/500 常规；13/34 主操作与单行 Input；AI 输入 14/88', () => {
@@ -173,7 +144,6 @@ test('119-C: 控件尺寸（design.md §7）— 28 / 32 / 34 走 token；13/500 
   // 图标 16（工具条触发）/ 紧凑表格 14（上文已锁）；可交互热区 ≥32（checkbox ::after 外扩 16+2×8=32）
   assert.match(css, /\.sg-checkbox::after\s*\{[\s\S]*?inset:\s*-8px;/);
   assert.match(read('src/components/shared/ObjectCheckbox.tsx'), /sg-checkbox inline-flex h-5 w-5/);
-  assert.match(read('src/components/shared/ListTools.tsx'), /SlidersHorizontal className="h-4 w-4"/);
   // 手机紧凑分段：保留 32 视觉 / 40 热区；Tab 文案 14/24 由组件 text-body 全站同档（§21.5 #4 禁断点覆盖字号/行高）
   assert.match(css, /\.sg-segment \.sg-segment__item\s*\{[\s\S]*?height:\s*32px;[\s\S]*?min-height:\s*32px;[\s\S]*?min-width:\s*40px;/);
   assert.ok(!/\.sg-segment \.sg-segment__item\s*\{[^}]*font-size:/.test(css), '断点不得覆盖 .sg-segment__item 字号（§21.5 #4）');
@@ -213,14 +183,12 @@ test('119-D: 页面标题层级（design.md §3/§6）— 内容页 18/600 · �
 test('119-E: 辅助字段语义（design.md §5）— Count 11/500 · Error 12/400 · Warning 12/500 · Filter Label 12/500 · Table Header 12/600 · Empty 13', () => {
   // Count 11/500
   assert.match(css, /\.sg-count\s*\{[\s\S]*?font-size:\s*var\(--sg-text-meta\);[\s\S]*?line-height:\s*var\(--sg-leading-meta\);[\s\S]*?font-weight:\s*500;[\s\S]*?font-variant-numeric:\s*tabular-nums;/);
-  assert.match(read('src/components/shared/ObjectPageShell.tsx'), /sg-count hidden items-center gap-1 whitespace-nowrap text-ink-muted/);
   assert.match(read('src/components/shared/SectionGroup.tsx'), /<span className="sg-count text-ink-muted">\{count\}<\/span>/);
   assert.match(read('src/features/PendingReviewView.tsx'), /className="sg-count text-ink-muted" data-pending-count/);
   // Error 12/400 · Warning 12/500
   assert.match(css, /\.sg-error-text\s*\{[\s\S]*?font-size:\s*var\(--sg-text-label\);[\s\S]*?font-weight:\s*var\(--weight-regular\);[\s\S]*?color:\s*var\(--sg-status-danger\);/);
   assert.match(css, /\.sg-warning-text\s*\{[\s\S]*?font-size:\s*var\(--sg-text-label\);[\s\S]*?font-weight:\s*500;[\s\S]*?color:\s*var\(--sg-status-warning\);/);
   assert.match(read('src/components/shared/RecurrenceSummary.tsx'), /text-label font-medium text-status-warning/);
-  assert.match(read('src/components/shared/QuickAddShell.tsx'), /role="alert" className="sg-error-text"/);
   // Filter Label 12/500
   assert.match(css, /\.sg-field-label\s*\{[\s\S]*?font-size:\s*var\(--sg-text-label\);[\s\S]*?font-weight:\s*500;/);
   // Table Header 12/600
@@ -239,7 +207,7 @@ test('119-E: 辅助字段语义（design.md §5）— Count 11/500 · Error 12/4
   assert.match(TABLE_TEXT.empty, /text-body text-ink-muted/);
   // Item 123：StatusCell / CategoryChip 走 TABLE_TEXT.tag（11/500 徽标档）
   assert.match(TABLE_TEXT.tag, /text-meta font-medium/);
-  assert.match(objectTable, /\$\{TABLE_TEXT\.tag\} text-ink-secondary/);
+  assert.match(read('src/components/shared/statusCell.tsx'), /\$\{TABLE_TEXT\.tag\} text-ink-secondary/);
 });
 
 test('119-F: 圆角与间距收敛 + 日历模块零改动（item 118 并行）', () => {
