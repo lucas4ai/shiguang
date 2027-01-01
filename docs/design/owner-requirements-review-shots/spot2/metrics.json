@@ -1,0 +1,550 @@
+{
+  "script": "verify-v3-owner-spot2-cdp.mjs",
+  "generatedAt": "2027-01-01T06:09:44.830Z",
+  "baseUrl": "http://127.0.0.1:4219",
+  "dataDir": "E:\\ora-temp\\tmpdir\\shiguang-acc147-data-05FTS6",
+  "summary": {
+    "total": 18,
+    "pass": 10,
+    "fail": 8,
+    "byGroup": {
+      "fix": {
+        "pass": 10,
+        "fail": 8
+      }
+    }
+  },
+  "checks": [
+    {
+      "group": "fix",
+      "name": "笔记默认视图 = list（列表渲染且含标题文本）",
+      "ok": true,
+      "detail": "{\"listPresent\":true,\"rows\":3,\"titles\":[\"验收排版样本笔记已发布设计Markdown 标题 / 代码 / katex / \",\"验收草稿笔记草稿技术默认视图 list + gallery 的列表项。\",\"验收已发布笔记已发布设计画廊卡片标题 14/500。\"],\"text\":\"验收排版样本笔记已发布设计Markdown 标题 / 代码 / katex / 表格排版样本。验收草稿笔记草稿技术默认视图 list + gallery 的列表项。验收已发布笔记已发布设计画廊卡片标题 14/500。\"}"
+    },
+    {
+      "group": "fix",
+      "name": "待办字段配置：15 个数据字段齐全、无 overdue 派生项",
+      "ok": false,
+      "detail": "[\"title\",\"status\",\"priority\",\"due_at\",\"subtasks\",\"recurrence\",\"tags\",\"location\",\"notes\",\"reminder_at\",\"started_at\",\"completed_at\",\"cancelled_at\",\"recurrence_rule\",\"updated_at\"]"
+    },
+    {
+      "group": "fix",
+      "name": "同列按对齐方向比较：th 与 td 同侧内容边差 ≤1px",
+      "ok": true,
+      "detail": "[{\"key\":\"title\",\"alignDir\":\"left\",\"delta\":0,\"thText\":\"标题\",\"tdText\":\"验收基线：整理默认视图集合\"},{\"key\":\"status\",\"alignDir\":\"left\",\"delta\":0,\"thText\":\"状态\",\"tdText\":\"未开始\"},{\"key\":\"priority\",\"alignDir\":\"left\",\"delta\":0,\"thText\":\"优先级\",\"tdText\":\"高\"},{\"key\":\"due_at\",\"alignDir\":\"right\",\"delta\":0,\"thText\":\"截止时间\",\"tdText\":\"已逾期 1 天\"},{\"key\":\"subtasks\",\"alignDir\":\"right\",\"delta\":0,\"thText\":\"子任务\",\"tdText\":\"1/2\"},{\"key\":\"recurrence\",\"alignDir\":\"left\",\"delta\":0,\"thText\":\"循环\",\"tdText\":\"每周同一天\"},{\"key\":\"tags\",\"alignDir\":\"left\",\"delta\":0.1,\"thText\":\"标签\",\"tdText\":\"# 验收\"},{\"key\":\"location\",\"alignDir\":\"left\",\"delta\":0,\"thText\":\"地点\",\"tdText\":\"—\"}]"
+    },
+    {
+      "group": "fix",
+      "name": "日期列不截断（无省略号且 scrollWidth ≤ clientWidth）",
+      "ok": true,
+      "detail": "[{\"scrollW\":173,\"clientW\":173,\"text\":\"已逾期 1 天\",\"title\":null},{\"scrollW\":173,\"clientW\":173,\"text\":\"明天 18:00\",\"title\":null},{\"scrollW\":173,\"clientW\":173,\"text\":\"2026-12-27 10:00\",\"title\":null},{\"scrollW\":173,\"clientW\":173,\"text\":\"01-07 09:00\",\"title\":null}]"
+    },
+    {
+      "group": "fix",
+      "name": "inline 编辑：真实双击可写 status 单元格出现编辑器",
+      "ok": true,
+      "detail": "{\"pre\":{\"found\":true,\"editableKeys\":[\"status\",\"status\",\"status\",\"status\",\"status\"],\"rect\":{\"x\":476,\"y\":252,\"w\":116,\"h\":37},\"text\":\"未开始\"},\"post\":{\"editor\":{\"tag\":\"select\",\"value\":\"open\",\"opts\":[\"open\",\"in_progress\",\"done\",\"cancelled\"]},\"editingCells\":1}}"
+    },
+    {
+      "group": "fix",
+      "name": "inline 编辑：改值 + Enter 写回单元格",
+      "ok": true,
+      "detail": "before=未开始 after=进行中"
+    },
+    {
+      "group": "fix",
+      "name": "9 类抽屉：label 76 / 行 min-h 32 / 无 stack / propCount>0 / 面板 400",
+      "ok": false,
+      "detail": "[{\"k\":\"media\",\"found\":false},{\"k\":\"note\",\"found\":false}]"
+    },
+    {
+      "group": "fix",
+      "name": "抽屉标题 16/600/24 · 分组标题 12/17/600",
+      "ok": false,
+      "detail": "[{\"k\":\"bill\",\"title\":\"16px/600/24px\",\"section\":\"12px/600/17px\"},{\"k\":\"event\",\"title\":\"16px/600/24px\",\"section\":\"12px/600/17px\"},{\"k\":\"contact\",\"title\":\"16px/600/24px\",\"section\":\"12px/600/17px\"},{\"k\":\"task\",\"title\":\"16px/600/24px\",\"section\":\"12px/600/17px\"},{\"k\":\"idea\",\"title\":\"16px/600/24px\",\"section\":\"12px/600/17px\"},{\"k\":\"media\"},{\"k\":\"note\"},{\"k\":\"todo\",\"title\":\"16px/600/24px\",\"section\":\"12px/600/17px\"},{\"k\":\"custom\",\"title\":\"16px/600/24px\",\"section\":\"12px/600/17px\"}]"
+    },
+    {
+      "group": "fix",
+      "name": "笔记内容页：文档标题 18/600（.doc-title）",
+      "ok": false,
+      "detail": "{\"md\":true,\"docTitle\":{\"tag\":\"H1\",\"cls\":\"scroll-mt-24\",\"font\":\"16px/600/22.4px\"},\"titles\":[]}"
+    },
+    {
+      "group": "fix",
+      "name": "设置页桌面输入：14px 高≥34 + 聚焦出现 2px 环（box-shadow/outline）",
+      "ok": false,
+      "detail": "[{\"tag\":\"select\",\"cls\":\"mt-1 w-full rounded-md border border-line bg\",\"fs\":\"14px\",\"lh\":\"normal\",\"h\":37,\"minH\":\"34px\",\"ring\":\"none\",\"outline\":\"none 3px\"},{\"tag\":\"input\",\"cls\":\"sg-settings-input sg-settings-field w-40 fon\",\"fs\":\"14px\",\"lh\":\"24px\",\"h\":34,\"minH\":\"34px\",\"ring\":\"none\",\"outline\":\"none 3px\"},{\"tag\":\"select\",\"cls\":\"sg-settings-input sg-settings-field text-ink\",\"fs\":\"14px\",\"lh\":\"normal\",\"h\":34,\"minH\":\"34px\",\"ring\":\"none\",\"outline\":\"none 3px\"},{\"tag\":\"input\",\"cls\":\"sg-settings-input sg-settings-field font-mon\",\"fs\":\"14px\",\"lh\":\"24px\",\"h\":34,\"minH\":\"34px\",\"ring\":\"none\",\"outline\":\"none 3px\"}]"
+    },
+    {
+      "group": "fix",
+      "name": "日历：右键今天日期格 → 选中该日 + 展开右栏（宽 400）",
+      "ok": true,
+      "detail": "{\"key\":\"2027-01-01\",\"afterRight\":{\"panel\":true,\"width\":400,\"pressed\":\"true\"}}"
+    },
+    {
+      "group": "fix",
+      "name": "日历：面板展开时方向键移动焦点 → 选中日与面板同步",
+      "ok": true,
+      "detail": "{\"focused\":\"2027-01-02\",\"pressed\":\"true\",\"selected\":\"2027-01-02\",\"panelOpen\":true,\"panelDay\":\"关闭1 月 2 日 · 周六休农历冬月廿五 · \"}"
+    },
+    {
+      "group": "fix",
+      "name": "日历：Esc 关闭面板 / 点击日期格展开 / 点空白关闭",
+      "ok": true,
+      "detail": "esc=false open=true blankClose=false"
+    },
+    {
+      "group": "fix",
+      "name": "记录页块标题 h2 = 12/600/17 uppercase",
+      "ok": true,
+      "detail": "{\"blockTitle\":\"12px/600/17px/uppercase\",\"rows\":6}"
+    },
+    {
+      "group": "fix",
+      "name": "手机设置反馈行：视觉读序「文案 → 状态 → 开关」（textX<spanX<inputX）",
+      "ok": false,
+      "detail": "[{\"label\":\"动效\",\"inputX\":323,\"spanX\":23,\"textX\":167,\"readingOrder\":\"未定\"},{\"label\":\"提示音\",\"inputX\":323,\"spanX\":23,\"textX\":161,\"readingOrder\":\"未定\"}]"
+    },
+    {
+      "group": "fix",
+      "name": "手机设置「每日结算」标题单行 + 开关不溢出卡片",
+      "ok": false,
+      "detail": "{\"titleW\":16,\"titleH\":96,\"cbRight\":389,\"cardRight\":378,\"overflow\":11}"
+    },
+    {
+      "group": "fix",
+      "name": "手机设置按钮最小高度 ≥40",
+      "ok": false,
+      "detail": "[38,40]"
+    },
+    {
+      "group": "fix",
+      "name": "左侧栏 flyout 位于覆盖层右缘 +4 且与父项顶对齐（±2）",
+      "ok": true,
+      "detail": "{\"flyout\":{\"left\":220,\"top\":244,\"w\":180},\"surfaceW\":216,\"parentTop\":244}"
+    }
+  ],
+  "shots": [
+    {
+      "name": "spot2-note-list",
+      "note": "笔记默认列表视图"
+    },
+    {
+      "name": "spot2-note-list",
+      "note": "笔记默认列表视图"
+    },
+    {
+      "name": "spot2-inline-edit",
+      "note": "inline 编辑编辑器"
+    },
+    {
+      "name": "spot2-inline-edit",
+      "note": "inline 编辑编辑器"
+    },
+    {
+      "name": "spot2-drawer-bill",
+      "note": "bill 抽屉"
+    },
+    {
+      "name": "spot2-drawer-bill",
+      "note": "bill 抽屉"
+    },
+    {
+      "name": "spot2-drawer-event",
+      "note": "event 抽屉"
+    },
+    {
+      "name": "spot2-drawer-event",
+      "note": "event 抽屉"
+    },
+    {
+      "name": "spot2-drawer-contact",
+      "note": "contact 抽屉"
+    },
+    {
+      "name": "spot2-drawer-contact",
+      "note": "contact 抽屉"
+    },
+    {
+      "name": "spot2-note-content",
+      "note": "笔记内容页"
+    },
+    {
+      "name": "spot2-note-content",
+      "note": "笔记内容页"
+    },
+    {
+      "name": "spot2-calendar-rightclick",
+      "note": "日历右键展开"
+    },
+    {
+      "name": "spot2-calendar-rightclick",
+      "note": "日历右键展开"
+    },
+    {
+      "name": "spot2-calendar-keyboard-sync",
+      "note": "日历键盘移动焦点同步选中"
+    },
+    {
+      "name": "spot2-calendar-keyboard-sync",
+      "note": "日历键盘移动焦点同步选中"
+    },
+    {
+      "name": "spot2-mobile-settings",
+      "note": "手机设置页 390"
+    },
+    {
+      "name": "spot2-mobile-settings",
+      "note": "手机设置页 390"
+    }
+  ],
+  "seed": {
+    "created": 33,
+    "customSpec": "urn:shiguang:object:custom:booklist:1",
+    "noteMarkdown": "# 验收排版样本\n\n正文段落 14/24：AI 与本地优先笔记的排版统一验证，包含行内 `code` 与公式 $E = mc^2$。\n\n## 二级标题\n\n- 列表项一：code 12/18\n- 列表项二：公式块 $$\\int_0^1 x^2 dx = \\frac{1}{3}$$\n\n```js\nconst sum = (a, b) => a + b;\nconsole.log(sum(1, 2));\n```\n\n> 引用段落用于检查 Markdown 行高登记。\n\n| 列 | 值 |\n| --- | --- |\n| A | 1 |\n\n![示意图](https://example.invalid/demo.png)\n\n图注：图片说明 12/18。",
+    "keyPoints": [
+      "第一条要点：剪藏摘录主句",
+      "第二条要点：alpha-keypoint-02 可搜",
+      "第三条要点：beta-keypoint-03 可搜",
+      "第四条要点：gamma-keypoint-04 可搜",
+      "第五条要点：delta-keypoint-05 可搜",
+      "第六条要点：epsilon-keypoint-06 可搜",
+      "第七条要点：zeta-keypoint-07 可搜",
+      "第八条要点：eta-keypoint-08 可搜",
+      "第九条要点：theta-keypoint-09 可搜",
+      "第十条要点：iota-keypoint-10 可搜"
+    ]
+  },
+  "alignFix": {
+    "out": [
+      {
+        "key": "title",
+        "alignDir": "left",
+        "delta": 0,
+        "thText": "标题",
+        "tdText": "验收基线：整理默认视图集合"
+      },
+      {
+        "key": "status",
+        "alignDir": "left",
+        "delta": 0,
+        "thText": "状态",
+        "tdText": "未开始"
+      },
+      {
+        "key": "priority",
+        "alignDir": "left",
+        "delta": 0,
+        "thText": "优先级",
+        "tdText": "高"
+      },
+      {
+        "key": "due_at",
+        "alignDir": "right",
+        "delta": 0,
+        "thText": "截止时间",
+        "tdText": "已逾期 1 天"
+      },
+      {
+        "key": "subtasks",
+        "alignDir": "right",
+        "delta": 0,
+        "thText": "子任务",
+        "tdText": "1/2"
+      },
+      {
+        "key": "recurrence",
+        "alignDir": "left",
+        "delta": 0,
+        "thText": "循环",
+        "tdText": "每周同一天"
+      },
+      {
+        "key": "tags",
+        "alignDir": "left",
+        "delta": 0.1,
+        "thText": "标签",
+        "tdText": "# 验收"
+      },
+      {
+        "key": "location",
+        "alignDir": "left",
+        "delta": 0,
+        "thText": "地点",
+        "tdText": "—"
+      }
+    ],
+    "dates": [
+      {
+        "scrollW": 173,
+        "clientW": 173,
+        "text": "已逾期 1 天",
+        "title": null
+      },
+      {
+        "scrollW": 173,
+        "clientW": 173,
+        "text": "明天 18:00",
+        "title": null
+      },
+      {
+        "scrollW": 173,
+        "clientW": 173,
+        "text": "2026-12-27 10:00",
+        "title": null
+      },
+      {
+        "scrollW": 173,
+        "clientW": 173,
+        "text": "01-07 09:00",
+        "title": null
+      },
+      {
+        "scrollW": 173,
+        "clientW": 173,
+        "text": "2026-12-25 09:00",
+        "title": null
+      }
+    ]
+  },
+  "inlinePre": {
+    "found": true,
+    "editableKeys": [
+      "status",
+      "status",
+      "status",
+      "status",
+      "status"
+    ],
+    "rect": {
+      "x": 476,
+      "y": 252,
+      "w": 116,
+      "h": 37
+    },
+    "text": "未开始"
+  },
+  "drawers": {
+    "bill": {
+      "found": true,
+      "panelW": 1440,
+      "propCount": 10,
+      "stack": 0,
+      "labelBoxW": 76,
+      "rowMinH": "32px",
+      "labelFont": "12px/17px/500",
+      "valueFont": "14px/24px/400",
+      "title": "16px/600/24px",
+      "section": "12px/600/17px",
+      "topbarH": null,
+      "closeBtn": 30
+    },
+    "event": {
+      "found": true,
+      "panelW": 1440,
+      "propCount": 12,
+      "stack": 0,
+      "labelBoxW": 76,
+      "rowMinH": "32px",
+      "labelFont": "12px/17px/500",
+      "valueFont": "14px/24px/400",
+      "title": "16px/600/24px",
+      "section": "12px/600/17px",
+      "topbarH": null,
+      "closeBtn": 30
+    },
+    "contact": {
+      "found": true,
+      "panelW": 1440,
+      "propCount": 13,
+      "stack": 0,
+      "labelBoxW": 76,
+      "rowMinH": "32px",
+      "labelFont": "12px/17px/500",
+      "valueFont": "14px/24px/400",
+      "title": "16px/600/24px",
+      "section": "12px/600/17px",
+      "topbarH": null,
+      "closeBtn": 30
+    },
+    "task": {
+      "found": true,
+      "panelW": 1440,
+      "propCount": 4,
+      "stack": 0,
+      "labelBoxW": 76,
+      "rowMinH": "32px",
+      "labelFont": "12px/17px/500",
+      "valueFont": "14px/24px/400",
+      "title": "16px/600/24px",
+      "section": "12px/600/17px",
+      "topbarH": null,
+      "closeBtn": 30
+    },
+    "idea": {
+      "found": true,
+      "panelW": 1440,
+      "propCount": 3,
+      "stack": 0,
+      "labelBoxW": 76,
+      "rowMinH": "32px",
+      "labelFont": "12px/17px/500",
+      "valueFont": "14px/24px/400",
+      "title": "16px/600/24px",
+      "section": "12px/600/17px",
+      "topbarH": null,
+      "closeBtn": 30
+    },
+    "media": {
+      "found": false
+    },
+    "note": {
+      "found": false
+    },
+    "todo": {
+      "found": true,
+      "panelW": 1440,
+      "propCount": 5,
+      "stack": 0,
+      "labelBoxW": 76,
+      "rowMinH": "32px",
+      "labelFont": "12px/17px/500",
+      "valueFont": "14px/24px/400",
+      "title": "16px/600/24px",
+      "section": "12px/600/17px",
+      "topbarH": null,
+      "closeBtn": 30
+    },
+    "custom": {
+      "found": true,
+      "panelW": 1440,
+      "propCount": 9,
+      "stack": 0,
+      "labelBoxW": 76,
+      "rowMinH": "32px",
+      "labelFont": "12px/17px/500",
+      "valueFont": "14px/24px/400",
+      "title": "16px/600/24px",
+      "section": "12px/600/17px",
+      "topbarH": null,
+      "closeBtn": 30
+    }
+  },
+  "notePage": {
+    "md": true,
+    "docTitle": {
+      "tag": "H1",
+      "cls": "scroll-mt-24",
+      "font": "16px/600/22.4px"
+    },
+    "titles": []
+  },
+  "settingsInputs": {
+    "count": 6,
+    "samples": [
+      {
+        "tag": "select",
+        "cls": "mt-1 w-full rounded-md border border-line bg",
+        "fs": "14px",
+        "lh": "normal",
+        "h": 37,
+        "minH": "34px",
+        "ring": "none",
+        "outline": "none 3px"
+      },
+      {
+        "tag": "input",
+        "cls": "sg-settings-input sg-settings-field w-40 fon",
+        "fs": "14px",
+        "lh": "24px",
+        "h": 34,
+        "minH": "34px",
+        "ring": "none",
+        "outline": "none 3px"
+      },
+      {
+        "tag": "select",
+        "cls": "sg-settings-input sg-settings-field text-ink",
+        "fs": "14px",
+        "lh": "normal",
+        "h": 34,
+        "minH": "34px",
+        "ring": "none",
+        "outline": "none 3px"
+      },
+      {
+        "tag": "input",
+        "cls": "sg-settings-input sg-settings-field font-mon",
+        "fs": "14px",
+        "lh": "24px",
+        "h": 34,
+        "minH": "34px",
+        "ring": "none",
+        "outline": "none 3px"
+      },
+      {
+        "tag": "input",
+        "cls": "sg-settings-input sg-settings-field font-mon",
+        "fs": "14px",
+        "lh": "24px",
+        "h": 34,
+        "minH": "34px",
+        "ring": "none",
+        "outline": "none 3px"
+      },
+      {
+        "tag": "input",
+        "cls": "sg-settings-input sg-settings-field font-mon",
+        "fs": "14px",
+        "lh": "24px",
+        "h": 34,
+        "minH": "34px",
+        "ring": "none",
+        "outline": "none 3px"
+      }
+    ]
+  },
+  "homeBlockTitle": {
+    "blockTitle": "12px/600/17px/uppercase",
+    "rows": 6
+  },
+  "mobileFix": {
+    "feedback": [
+      {
+        "label": "动效",
+        "inputX": 323,
+        "spanX": 23,
+        "textX": 167,
+        "readingOrder": "未定"
+      },
+      {
+        "label": "提示音",
+        "inputX": 323,
+        "spanX": 23,
+        "textX": 161,
+        "readingOrder": "未定"
+      }
+    ],
+    "sweep": {
+      "titleW": 16,
+      "titleH": 96,
+      "cbRight": 389,
+      "cardRight": 378,
+      "overflow": 11
+    },
+    "btnHeights": [
+      38,
+      40
+    ],
+    "minBtn": 38
+  },
+  "flyout": {
+    "flyout": {
+      "left": 220,
+      "top": 244,
+      "w": 180
+    },
+    "surfaceW": 216,
+    "parentTop": 244
+  }
+}

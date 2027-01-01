@@ -1,0 +1,1276 @@
+{
+  "script": "verify-v3-fields-cdp.mjs",
+  "generatedAt": "2027-01-01T08:29:02.912Z",
+  "baseUrl": "http://127.0.0.1:4380",
+  "dataDir": "E:\\ora-temp\\tmpdir\\shiguang-acc147-data-7COU27",
+  "summary": {
+    "total": 52,
+    "pass": 52,
+    "fail": 0,
+    "byGroup": {
+      "fields": {
+        "pass": 27,
+        "fail": 0
+      },
+      "search": {
+        "pass": 18,
+        "fail": 0
+      },
+      "aliases": {
+        "pass": 7,
+        "fail": 0
+      }
+    }
+  },
+  "checks": [
+    {
+      "group": "fields",
+      "name": "待办：defaultHidden 不隐藏 owner 点名可见字段",
+      "ok": true,
+      "detail": "checked=title,status,priority,due_at,subtasks,recurrence,tags,location"
+    },
+    {
+      "group": "fields",
+      "name": "待办：字段清单可达（config/table/filter 出口 ⊇ 契约）",
+      "ok": true,
+      "detail": "15 项全部可达"
+    },
+    {
+      "group": "fields",
+      "name": "待办：派生筛选项「overdue」可用且选项完整",
+      "ok": true,
+      "detail": "opts=[overdue, upcoming, none] expected=[overdue, upcoming, none]"
+    },
+    {
+      "group": "fields",
+      "name": "任务：defaultHidden 不隐藏 owner 点名可见字段",
+      "ok": true,
+      "detail": "checked=title,status,permission_scope,artifacts,logs,content,updated_at,tags"
+    },
+    {
+      "group": "fields",
+      "name": "任务：字段清单可达（config/table/filter 出口 ⊇ 契约）",
+      "ok": true,
+      "detail": "17 项全部可达"
+    },
+    {
+      "group": "fields",
+      "name": "灵感：defaultHidden 不隐藏 owner 点名可见字段",
+      "ok": true,
+      "detail": "checked=title,status,content,trigger_context,tags,updated_at"
+    },
+    {
+      "group": "fields",
+      "name": "灵感：字段清单可达（config/table/filter 出口 ⊇ 契约）",
+      "ok": true,
+      "detail": "9 项全部可达"
+    },
+    {
+      "group": "fields",
+      "name": "笔记：defaultHidden 不隐藏 owner 点名可见字段",
+      "ok": true,
+      "detail": "checked=title,status,category,summary,tags,word_count,updated_at"
+    },
+    {
+      "group": "fields",
+      "name": "笔记：字段清单可达（config/table/filter 出口 ⊇ 契约）",
+      "ok": true,
+      "detail": "19 项全部可达"
+    },
+    {
+      "group": "fields",
+      "name": "视觉：defaultHidden 不隐藏 owner 点名可见字段",
+      "ok": true,
+      "detail": "checked=title,media_kind,review,caption,captured_at,tags"
+    },
+    {
+      "group": "fields",
+      "name": "视觉：字段清单可达（config/table/filter 出口 ⊇ 契约）",
+      "ok": true,
+      "detail": "10 项全部可达"
+    },
+    {
+      "group": "fields",
+      "name": "视觉：派生筛选项「has_ocr」可用",
+      "ok": true,
+      "detail": "has_ocr"
+    },
+    {
+      "group": "fields",
+      "name": "账单：defaultHidden 不隐藏 owner 点名可见字段",
+      "ok": true,
+      "detail": "checked=title,status,amount,currency,billing_cycle,category,account,due_at,tags"
+    },
+    {
+      "group": "fields",
+      "name": "账单：字段清单可达（config/table/filter 出口 ⊇ 契约）",
+      "ok": true,
+      "detail": "13 项全部可达"
+    },
+    {
+      "group": "fields",
+      "name": "日程：defaultHidden 不隐藏 owner 点名可见字段",
+      "ok": true,
+      "detail": "checked=title,status,time,start_at,priority,recurrence,location,attendees,tags"
+    },
+    {
+      "group": "fields",
+      "name": "日程：字段清单可达（config/table/filter 出口 ⊇ 契约）",
+      "ok": true,
+      "detail": "19 项全部可达"
+    },
+    {
+      "group": "fields",
+      "name": "日程：派生筛选项「time_bucket」可用且选项完整",
+      "ok": true,
+      "detail": "opts=[today, upcoming, past] expected=[today, upcoming, past]"
+    },
+    {
+      "group": "fields",
+      "name": "联系人：defaultHidden 不隐藏 owner 点名可见字段",
+      "ok": true,
+      "detail": "checked=title,status,category,phone,email,organization,location,birthday,tags"
+    },
+    {
+      "group": "fields",
+      "name": "联系人：字段清单可达（config/table/filter 出口 ⊇ 契约）",
+      "ok": true,
+      "detail": "17 项全部可达"
+    },
+    {
+      "group": "fields",
+      "name": "联系人：派生筛选项「upcoming_celebration」可用",
+      "ok": true,
+      "detail": "upcoming_celebration"
+    },
+    {
+      "group": "fields",
+      "name": "剪藏：defaultHidden 不隐藏 owner 点名可见字段",
+      "ok": true,
+      "detail": "checked=title,review,site_name,excerpt,archive,tags,captured_at,source_url,progress"
+    },
+    {
+      "group": "fields",
+      "name": "剪藏：字段清单可达（config/table/filter 出口 ⊇ 契约）",
+      "ok": true,
+      "detail": "13 项全部可达"
+    },
+    {
+      "group": "fields",
+      "name": "剪藏：派生筛选项「has_excerpt」可用",
+      "ok": true,
+      "detail": "has_excerpt"
+    },
+    {
+      "group": "fields",
+      "name": "书单：defaultHidden 不隐藏 owner 点名可见字段",
+      "ok": true,
+      "detail": "checked=title,author,rating,price,read,genre,published_at,tags,numbers,notes"
+    },
+    {
+      "group": "fields",
+      "name": "书单：字段清单可达（config/table/filter 出口 ⊇ 契约）",
+      "ok": true,
+      "detail": "11 项全部可达"
+    },
+    {
+      "group": "fields",
+      "name": "书单：派生筛选项「has_tags」可用",
+      "ok": true,
+      "detail": "has_tags"
+    },
+    {
+      "group": "fields",
+      "name": "书单：非 string array 字段「numbers」保留为可读列",
+      "ok": true,
+      "detail": "{\"inHeaders\":true,\"cell\":{\"found\":true,\"text\":\"# 11# 22+1\"}}"
+    },
+    {
+      "group": "search",
+      "name": "待办：标题搜索命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "任务：产物名「设计稿输出-终版」命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "任务：日志「读取字段契约」命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "任务：权限 local_write 命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "剪藏：第 2 个 key_point 命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "剪藏：第 10 个 key_point 命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "视觉：payload.text 命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "账单：billing_cycle 中文「每月」命中",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "group": "search",
+      "name": "自定义：数字 4.5 命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "自定义：布尔关键字「是」命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "自定义：枚举「技术」命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "自定义：日期 03-15 命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "自定义：非 string array 元素 22 命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "待办：备注 notes 命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "日程：备注 notes/content 命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "笔记：aliases 中文命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "灵感：触发场景命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "search",
+      "name": "联系人：组织搜索命中",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "aliases",
+      "name": "任务：旧列键别名迁移后列顺序保留（shiguang_columns_task）",
+      "ok": true,
+      "detail": "headers=[title, permission_scope, artifacts, logs, content, updated_at, status, tags, created_at, completed_at, reminder_at, requested_by, estimate_minutes, runtime, approval_reasons, error_message] expected=[title, permission_scope, artifacts, logs, content, updated_at] storedOrder=[title, permission_scope, artifacts, logs, content, updated_at, status, tags, created_at, summary, completed_at, reminder_at, requested_by, estimate_minutes, runtime, approval_reasons, error_message]"
+    },
+    {
+      "group": "aliases",
+      "name": "任务：旧列隐藏项保留",
+      "ok": true,
+      "detail": "hidden=[summary] expectedSubset=[summary]"
+    },
+    {
+      "group": "aliases",
+      "name": "账单：旧列键别名迁移后列顺序保留（shiguang_columns_bill）",
+      "ok": true,
+      "detail": "headers=[title, status, amount, billing_cycle, account, due_at, currency, category, tags, auto_renew, reminder_at, notes, updated_at] expected=[title, status, amount, billing_cycle, account, due_at] storedOrder=[title, status, amount, billing_cycle, account, due_at, currency, category, tags, auto_renew, reminder_at, notes, updated_at]"
+    },
+    {
+      "group": "aliases",
+      "name": "账单：旧列隐藏项保留",
+      "ok": true,
+      "detail": "hidden=[] expectedSubset=[]"
+    },
+    {
+      "group": "aliases",
+      "name": "灵感：旧列键别名迁移后列顺序保留（shiguang_columns_idea）",
+      "ok": true,
+      "detail": "headers=[title, status, trigger_context, content, updated_at, tags, created_at, pinned_at, next_question] expected=[title, status, trigger_context, content, updated_at] storedOrder=[title, status, trigger_context, content, updated_at, tags, created_at, pinned_at, next_question]"
+    },
+    {
+      "group": "aliases",
+      "name": "灵感：旧列隐藏项保留",
+      "ok": true,
+      "detail": "hidden=[] expectedSubset=[]"
+    },
+    {
+      "group": "aliases",
+      "name": "任务：旧筛选键 permission → permission_scope 保留并生效",
+      "ok": true,
+      "detail": "storedFilter={\"combinator\":\"and\",\"conditions\":[{\"id\":\"fc_perm\",\"field\":\"permission_scope\",\"op\":\"eq\",\"value\":\"local_write\"}]} badge=1 rows=1"
+    }
+  ],
+  "shots": [
+    {
+      "name": "fields-todo-all-visible",
+      "note": "待办 字段配置全展开表格"
+    },
+    {
+      "name": "fields-todo-all-visible",
+      "note": "待办 字段配置全展开表格"
+    },
+    {
+      "name": "fields-task-all-visible",
+      "note": "任务 字段配置全展开表格"
+    },
+    {
+      "name": "fields-task-all-visible",
+      "note": "任务 字段配置全展开表格"
+    },
+    {
+      "name": "fields-idea-all-visible",
+      "note": "灵感 字段配置全展开表格"
+    },
+    {
+      "name": "fields-idea-all-visible",
+      "note": "灵感 字段配置全展开表格"
+    },
+    {
+      "name": "fields-note-all-visible",
+      "note": "笔记 字段配置全展开表格"
+    },
+    {
+      "name": "fields-note-all-visible",
+      "note": "笔记 字段配置全展开表格"
+    },
+    {
+      "name": "fields-media-all-visible",
+      "note": "视觉 字段配置全展开表格"
+    },
+    {
+      "name": "fields-media-all-visible",
+      "note": "视觉 字段配置全展开表格"
+    },
+    {
+      "name": "fields-bill-all-visible",
+      "note": "账单 字段配置全展开表格"
+    },
+    {
+      "name": "fields-bill-all-visible",
+      "note": "账单 字段配置全展开表格"
+    },
+    {
+      "name": "fields-event-all-visible",
+      "note": "日程 字段配置全展开表格"
+    },
+    {
+      "name": "fields-event-all-visible",
+      "note": "日程 字段配置全展开表格"
+    },
+    {
+      "name": "fields-contact-all-visible",
+      "note": "联系人 字段配置全展开表格"
+    },
+    {
+      "name": "fields-contact-all-visible",
+      "note": "联系人 字段配置全展开表格"
+    },
+    {
+      "name": "fields-clip-all-visible",
+      "note": "剪藏 字段配置全展开表格"
+    },
+    {
+      "name": "fields-clip-all-visible",
+      "note": "剪藏 字段配置全展开表格"
+    },
+    {
+      "name": "fields-custom-all-visible",
+      "note": "书单 字段配置全展开表格"
+    },
+    {
+      "name": "fields-custom-all-visible",
+      "note": "书单 字段配置全展开表格"
+    },
+    {
+      "name": "fields-task-search-artifact",
+      "note": "任务搜索产物名命中（目标态）"
+    },
+    {
+      "name": "fields-task-search-artifact",
+      "note": "任务搜索产物名命中（目标态）"
+    },
+    {
+      "name": "fields-alias-filter",
+      "note": "旧筛选键别名迁移后（permission_scope 生效）"
+    },
+    {
+      "name": "fields-alias-filter",
+      "note": "旧筛选键别名迁移后（permission_scope 生效）"
+    }
+  ],
+  "seed": {
+    "created": 33,
+    "customSpec": "urn:shiguang:object:custom:booklist:1",
+    "noteMarkdown": "# 验收排版样本\n\n正文段落 14/24：AI 与本地优先笔记的排版统一验证，包含行内 `code` 与公式 $E = mc^2$。\n\n## 二级标题\n\n- 列表项一：code 12/18\n- 列表项二：公式块 $$\\int_0^1 x^2 dx = \\frac{1}{3}$$\n\n```js\nconst sum = (a, b) => a + b;\nconsole.log(sum(1, 2));\n```\n\n> 引用段落用于检查 Markdown 行高登记。\n\n| 列 | 值 |\n| --- | --- |\n| A | 1 |\n\n![示意图](https://example.invalid/demo.png)\n\n图注：图片说明 12/18。",
+    "keyPoints": [
+      "第一条要点：剪藏摘录主句",
+      "第二条要点：alpha-keypoint-02 可搜",
+      "第三条要点：beta-keypoint-03 可搜",
+      "第四条要点：gamma-keypoint-04 可搜",
+      "第五条要点：delta-keypoint-05 可搜",
+      "第六条要点：epsilon-keypoint-06 可搜",
+      "第七条要点：zeta-keypoint-07 可搜",
+      "第八条要点：eta-keypoint-08 可搜",
+      "第九条要点：theta-keypoint-09 可搜",
+      "第十条要点：iota-keypoint-10 可搜"
+    ]
+  },
+  "fieldsByObject": {
+    "todo": {
+      "configKeys": [
+        "title",
+        "status",
+        "priority",
+        "due_at",
+        "subtasks",
+        "recurrence",
+        "tags",
+        "location",
+        "notes",
+        "reminder_at",
+        "started_at",
+        "completed_at",
+        "cancelled_at",
+        "recurrence_rule",
+        "updated_at"
+      ],
+      "headers": [
+        "title",
+        "status",
+        "priority",
+        "due_at",
+        "subtasks",
+        "recurrence",
+        "tags",
+        "location",
+        "notes",
+        "reminder_at",
+        "started_at",
+        "completed_at",
+        "cancelled_at",
+        "recurrence_rule",
+        "updated_at"
+      ],
+      "filterKeys": [
+        "title",
+        "status",
+        "priority",
+        "due_at",
+        "subtasks",
+        "recurrence",
+        "tags",
+        "location",
+        "notes",
+        "reminder_at",
+        "started_at",
+        "completed_at",
+        "cancelled_at",
+        "recurrence_rule",
+        "updated_at",
+        "overdue"
+      ],
+      "allEnabled": true,
+      "missing": []
+    },
+    "task": {
+      "configKeys": [
+        "title",
+        "status",
+        "permission_scope",
+        "artifacts",
+        "logs",
+        "content",
+        "updated_at",
+        "tags",
+        "created_at",
+        "summary",
+        "completed_at",
+        "reminder_at",
+        "requested_by",
+        "estimate_minutes",
+        "runtime",
+        "approval_reasons",
+        "error_message"
+      ],
+      "headers": [
+        "title",
+        "status",
+        "permission_scope",
+        "artifacts",
+        "logs",
+        "content",
+        "updated_at",
+        "tags",
+        "created_at",
+        "summary",
+        "completed_at",
+        "reminder_at",
+        "requested_by",
+        "estimate_minutes",
+        "runtime",
+        "approval_reasons",
+        "error_message"
+      ],
+      "filterKeys": [
+        "title",
+        "status",
+        "permission_scope",
+        "artifacts",
+        "logs",
+        "content",
+        "updated_at",
+        "tags",
+        "created_at",
+        "summary",
+        "completed_at",
+        "reminder_at",
+        "requested_by",
+        "estimate_minutes",
+        "runtime",
+        "approval_reasons",
+        "error_message"
+      ],
+      "allEnabled": true,
+      "missing": []
+    },
+    "idea": {
+      "configKeys": [
+        "title",
+        "status",
+        "content",
+        "trigger_context",
+        "tags",
+        "updated_at",
+        "created_at",
+        "pinned_at",
+        "next_question"
+      ],
+      "headers": [
+        "title",
+        "status",
+        "content",
+        "trigger_context",
+        "tags",
+        "updated_at",
+        "created_at",
+        "pinned_at",
+        "next_question"
+      ],
+      "filterKeys": [
+        "title",
+        "status",
+        "content",
+        "trigger_context",
+        "tags",
+        "updated_at",
+        "created_at",
+        "pinned_at",
+        "next_question",
+        "reminder_at"
+      ],
+      "allEnabled": true,
+      "missing": []
+    },
+    "note": {
+      "configKeys": [
+        "title",
+        "status",
+        "category",
+        "summary",
+        "tags",
+        "word_count",
+        "updated_at",
+        "created_at",
+        "pinned_at",
+        "aliases",
+        "content",
+        "key_points",
+        "render_mode",
+        "reading_minutes",
+        "reviewed_at",
+        "reminder_at",
+        "last_edited_at"
+      ],
+      "headers": [
+        "title",
+        "status",
+        "category",
+        "summary",
+        "tags",
+        "word_count",
+        "updated_at",
+        "created_at",
+        "pinned_at",
+        "aliases",
+        "content",
+        "key_points",
+        "render_mode",
+        "reading_minutes",
+        "reviewed_at",
+        "reminder_at",
+        "last_edited_at"
+      ],
+      "filterKeys": [
+        "title",
+        "status",
+        "category",
+        "summary",
+        "tags",
+        "word_count",
+        "updated_at",
+        "created_at",
+        "pinned_at",
+        "aliases",
+        "content",
+        "key_points",
+        "render_mode",
+        "reading_minutes",
+        "reviewed_at",
+        "reminder_at",
+        "last_edited_at",
+        "cover_ref",
+        "media_refs"
+      ],
+      "allEnabled": true,
+      "missing": []
+    },
+    "media": {
+      "configKeys": [
+        "title",
+        "media_kind",
+        "review",
+        "caption",
+        "ocr_text",
+        "captured_at",
+        "location",
+        "duration_s",
+        "tags",
+        "updated_at"
+      ],
+      "headers": [
+        "title",
+        "media_kind",
+        "review",
+        "caption",
+        "ocr_text",
+        "captured_at",
+        "location",
+        "duration_s",
+        "tags",
+        "updated_at"
+      ],
+      "filterKeys": [
+        "title",
+        "media_kind",
+        "review",
+        "caption",
+        "ocr_text",
+        "captured_at",
+        "location",
+        "duration_s",
+        "tags",
+        "updated_at",
+        "reviewed_at",
+        "has_ocr",
+        "captured_month",
+        "media_refs",
+        "timestamps",
+        "extracted_meta"
+      ],
+      "allEnabled": true,
+      "missing": []
+    },
+    "bill": {
+      "configKeys": [
+        "title",
+        "status",
+        "amount",
+        "currency",
+        "billing_cycle",
+        "category",
+        "account",
+        "due_at",
+        "tags",
+        "auto_renew",
+        "reminder_at",
+        "notes",
+        "updated_at"
+      ],
+      "headers": [
+        "title",
+        "status",
+        "amount",
+        "currency",
+        "billing_cycle",
+        "category",
+        "account",
+        "due_at",
+        "tags",
+        "auto_renew",
+        "reminder_at",
+        "notes",
+        "updated_at"
+      ],
+      "filterKeys": [
+        "title",
+        "status",
+        "amount",
+        "currency",
+        "billing_cycle",
+        "category",
+        "account",
+        "due_at",
+        "tags",
+        "auto_renew",
+        "reminder_at",
+        "notes",
+        "updated_at",
+        "overdue"
+      ],
+      "allEnabled": true,
+      "missing": []
+    },
+    "event": {
+      "configKeys": [
+        "title",
+        "status",
+        "time",
+        "start_at",
+        "end_at",
+        "priority",
+        "recurrence",
+        "location",
+        "attendees",
+        "tags",
+        "all_day",
+        "reminder_at",
+        "content",
+        "key_points",
+        "recurrence_rule",
+        "captured_at",
+        "reviewed_at",
+        "updated_at"
+      ],
+      "headers": [
+        "title",
+        "status",
+        "time",
+        "start_at",
+        "end_at",
+        "priority",
+        "recurrence",
+        "location",
+        "attendees",
+        "tags",
+        "all_day",
+        "reminder_at",
+        "content",
+        "key_points",
+        "recurrence_rule",
+        "captured_at",
+        "reviewed_at",
+        "updated_at"
+      ],
+      "filterKeys": [
+        "title",
+        "status",
+        "time",
+        "start_at",
+        "end_at",
+        "priority",
+        "recurrence",
+        "location",
+        "attendees",
+        "tags",
+        "all_day",
+        "reminder_at",
+        "content",
+        "key_points",
+        "recurrence_rule",
+        "captured_at",
+        "reviewed_at",
+        "updated_at",
+        "time_bucket",
+        "media_refs"
+      ],
+      "allEnabled": true,
+      "missing": []
+    },
+    "contact": {
+      "configKeys": [
+        "title",
+        "status",
+        "category",
+        "phone",
+        "email",
+        "organization",
+        "location",
+        "birthday",
+        "tags",
+        "summary",
+        "reminder_at",
+        "updated_at",
+        "is_self",
+        "nicknames",
+        "content",
+        "anniversaries"
+      ],
+      "headers": [
+        "title",
+        "status",
+        "category",
+        "phone",
+        "email",
+        "organization",
+        "location",
+        "birthday",
+        "tags",
+        "summary",
+        "reminder_at",
+        "updated_at",
+        "is_self",
+        "nicknames",
+        "content",
+        "anniversaries"
+      ],
+      "filterKeys": [
+        "title",
+        "status",
+        "category",
+        "phone",
+        "email",
+        "organization",
+        "location",
+        "birthday",
+        "tags",
+        "summary",
+        "reminder_at",
+        "updated_at",
+        "is_self",
+        "nicknames",
+        "content",
+        "anniversaries",
+        "upcoming_celebration",
+        "avatar_ref",
+        "media_refs",
+        "key_points"
+      ],
+      "allEnabled": true,
+      "missing": []
+    },
+    "clip": {
+      "configKeys": [
+        "title",
+        "review",
+        "site_name",
+        "excerpt",
+        "archive",
+        "tags",
+        "captured_at",
+        "source_url",
+        "progress",
+        "key_points",
+        "content",
+        "reviewed_at",
+        "updated_at"
+      ],
+      "headers": [
+        "title",
+        "review",
+        "site_name",
+        "excerpt",
+        "archive",
+        "tags",
+        "captured_at",
+        "source_url",
+        "progress",
+        "key_points",
+        "content",
+        "reviewed_at",
+        "updated_at"
+      ],
+      "filterKeys": [
+        "title",
+        "review",
+        "site_name",
+        "excerpt",
+        "archive",
+        "tags",
+        "captured_at",
+        "source_url",
+        "progress",
+        "key_points",
+        "content",
+        "reviewed_at",
+        "updated_at",
+        "has_excerpt"
+      ],
+      "allEnabled": true,
+      "missing": []
+    },
+    "custom": {
+      "configKeys": [
+        "title",
+        "author",
+        "rating",
+        "price",
+        "read",
+        "genre",
+        "published_at",
+        "tags",
+        "numbers",
+        "notes",
+        "updated_at"
+      ],
+      "headers": [
+        "title",
+        "author",
+        "rating",
+        "price",
+        "read",
+        "genre",
+        "published_at",
+        "tags",
+        "numbers",
+        "notes",
+        "updated_at"
+      ],
+      "filterKeys": [
+        "title",
+        "author",
+        "rating",
+        "price",
+        "read",
+        "genre",
+        "published_at",
+        "tags",
+        "numbers",
+        "notes",
+        "updated_at",
+        "has_tags"
+      ],
+      "allEnabled": true,
+      "missing": []
+    }
+  },
+  "search": {
+    "待办：标题搜索命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "验收基线：整理默认视图集合未开始高已逾期 1 天1/2每周同一天· 下次 01-08 09:00# 验收# viewse"
+      ]
+    },
+    "任务：产物名「设计稿输出-终版」命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "产物与日志检索测试已完成本地写入12产物名和日志行都要能被页内搜索命中。2026-12-30 10:00# 验收2026"
+      ]
+    },
+    "任务：日志「读取字段契约」命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "产物与日志检索测试已完成本地写入12产物名和日志行都要能被页内搜索命中。2026-12-30 10:00# 验收2026"
+      ]
+    },
+    "任务：权限 local_write 命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "产物与日志检索测试已完成本地写入12产物名和日志行都要能被页内搜索命中。2026-12-30 10:00# 验收2026"
+      ]
+    },
+    "剪藏：第 2 个 key_point 命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "剪藏：Notion 数据库表设计解析未回看少数派第一条要点：剪藏摘录主句 (+9)已存档# 验收# 剪藏2026-12-"
+      ]
+    },
+    "剪藏：第 10 个 key_point 命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "剪藏：Notion 数据库表设计解析未回看少数派第一条要点：剪藏摘录主句 (+9)已存档# 验收# 剪藏2026-12-"
+      ]
+    },
+    "视觉：payload.text 命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "十一月白板照片白板未回看白板上的分组草图2026-11-18 17:30# 验收# 视觉"
+      ]
+    },
+    "账单：billing_cycle 中文「每月」命中": {
+      "opened": "clicked",
+      "count": 2,
+      "texts": [
+        "设计工具订阅已支付¥320CNY每月工具招商银行已逾期 10 天# 验收# 账单———2026-12-30 10:00",
+        "云服务器月费未支付¥1,280CNY每月订阅招商银行2 天后# 验收# 账单是明天 09:00每月自动扣款2026-12"
+      ]
+    },
+    "自定义：数字 4.5 命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "设计中的设计原研哉4.5¥68.80是技术2026-03-15# 认知# 设计# 11# 22+1这本书记录了设计方法论"
+      ]
+    },
+    "自定义：布尔关键字「是」命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "设计中的设计原研哉4.5¥68.80是技术2026-03-15# 认知# 设计# 11# 22+1这本书记录了设计方法论"
+      ]
+    },
+    "自定义：枚举「技术」命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "设计中的设计原研哉4.5¥68.80是技术2026-03-15# 认知# 设计# 11# 22+1这本书记录了设计方法论"
+      ]
+    },
+    "自定义：日期 03-15 命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "设计中的设计原研哉4.5¥68.80是技术2026-03-15# 认知# 设计# 11# 22+1这本书记录了设计方法论"
+      ]
+    },
+    "自定义：非 string array 元素 22 命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "设计中的设计原研哉4.5¥68.80是技术2026-03-15# 认知# 设计# 11# 22+1这本书记录了设计方法论"
+      ]
+    },
+    "待办：备注 notes 命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "验收基线：整理默认视图集合未开始高已逾期 1 天1/2每周同一天· 下次 01-08 09:00# 验收# viewse"
+      ]
+    },
+    "日程：备注 notes/content 命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "今天的设计评审已安排12:00–13:30今天 12:00今天 13:30高weekly会议室 A—# 验收# 日程否今"
+      ]
+    },
+    "笔记：aliases 中文命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "验收排版样本笔记已发布设计Markdown 标题 / 代码 / katex / 表格排版样本。# 验收# 排版1,680"
+      ]
+    },
+    "灵感：触发场景命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "置顶灵感：数据视图的默认收敛孵化中默认视图只给最少集合，其余靠 + 新增视图。来自 owner 五次反馈# 验收# 灵感"
+      ]
+    },
+    "联系人：组织搜索命中": {
+      "opened": "clicked",
+      "count": 1,
+      "texts": [
+        "张三张活跃同事13800000001zhangsan@example.com拾光实验室上海生日 · 还有 2 天# 验收"
+      ]
+    }
+  },
+  "aliases": {
+    "taskColumns": {
+      "headers": [
+        "title",
+        "permission_scope",
+        "artifacts",
+        "logs",
+        "content",
+        "updated_at",
+        "status",
+        "tags",
+        "created_at",
+        "completed_at",
+        "reminder_at",
+        "requested_by",
+        "estimate_minutes",
+        "runtime",
+        "approval_reasons",
+        "error_message"
+      ],
+      "hidden": [
+        "summary"
+      ],
+      "stored": {
+        "id": "table",
+        "name": "表格",
+        "type": "table",
+        "schemaUrn": "urn:shiguang:object:task:1",
+        "sort": [],
+        "filter": null,
+        "groupBy": null,
+        "fields": {
+          "order": [
+            "title",
+            "permission_scope",
+            "artifacts",
+            "logs",
+            "content",
+            "updated_at",
+            "status",
+            "tags",
+            "created_at",
+            "summary",
+            "completed_at",
+            "reminder_at",
+            "requested_by",
+            "estimate_minutes",
+            "runtime",
+            "approval_reasons",
+            "error_message"
+          ],
+          "hidden": [
+            "summary"
+          ],
+          "widths": {}
+        },
+        "density": "default",
+        "cardSize": "m",
+        "dateField": null,
+        "pageSize": 60
+      }
+    },
+    "billColumns": {
+      "headers": [
+        "title",
+        "status",
+        "amount",
+        "billing_cycle",
+        "account",
+        "due_at",
+        "currency",
+        "category",
+        "tags",
+        "auto_renew",
+        "reminder_at",
+        "notes",
+        "updated_at"
+      ],
+      "hidden": [],
+      "stored": {
+        "id": "table",
+        "name": "表格",
+        "type": "table",
+        "schemaUrn": "urn:shiguang:object:bill:1",
+        "sort": [],
+        "filter": null,
+        "groupBy": null,
+        "fields": {
+          "order": [
+            "title",
+            "status",
+            "amount",
+            "billing_cycle",
+            "account",
+            "due_at",
+            "currency",
+            "category",
+            "tags",
+            "auto_renew",
+            "reminder_at",
+            "notes",
+            "updated_at"
+          ],
+          "hidden": [],
+          "widths": {}
+        },
+        "density": "default",
+        "cardSize": "m",
+        "dateField": null,
+        "pageSize": 60
+      }
+    },
+    "ideaColumns": {
+      "headers": [
+        "title",
+        "status",
+        "trigger_context",
+        "content",
+        "updated_at",
+        "tags",
+        "created_at",
+        "pinned_at",
+        "next_question"
+      ],
+      "hidden": [],
+      "stored": {
+        "id": "table",
+        "name": "表格",
+        "type": "table",
+        "schemaUrn": "urn:shiguang:object:idea:1",
+        "sort": [],
+        "filter": null,
+        "groupBy": null,
+        "fields": {
+          "order": [
+            "title",
+            "status",
+            "trigger_context",
+            "content",
+            "updated_at",
+            "tags",
+            "created_at",
+            "pinned_at",
+            "next_question"
+          ],
+          "hidden": [],
+          "widths": {}
+        },
+        "density": "default",
+        "cardSize": "m",
+        "dateField": null,
+        "pageSize": 60
+      }
+    }
+  }
+}
