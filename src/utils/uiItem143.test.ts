@@ -42,9 +42,9 @@ test('143-A: P1-1 — dark:text-slate-950 全仓清零（src/** 测试文件除�
   };
   walk('src');
   assert.deepEqual(offenders, [], `dark:text-slate-950 残留：${offenders.join(', ')}`);
-  const controls = read('src/features/views/AppFlowyViewControls.tsx');
-  assert.ok(!/dark:text-slate-950/.test(controls), 'AppFlowyViewControls 深色 CTA 统一 text-white');
-  assert.match(controls, /bg-accent-solid text-white/);
+  // Item 164：旧 AppFlowyViewControls 已删（曾出现 dark:text-slate-950）；现行主 CTA 仍统一白字
+  assert.equal(fs.existsSync(path.join(root, 'src/features/views/AppFlowyViewControls.tsx')), false, '旧 AppFlowyViewControls 已删');
+  assert.match(read('src/components/dataview/DataViewToolbar.tsx'), /accent-solid|bg-accent/);
   // uiItem123 扩展全仓扫描
   const item123 = read('src/utils/uiItem123.test.ts');
   assert.match(item123, /全仓扫描（src\/\*\* 测试文件除外）`dark:text-slate-950` 为 0/);

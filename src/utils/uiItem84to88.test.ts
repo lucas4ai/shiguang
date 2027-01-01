@@ -3,12 +3,6 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { normalizeTodoPriority, TODO_PRIORITIES } from '@shiguang/core';
-import {
-  isColumnSortable,
-  isLongContentColumn,
-  tableSortValue,
-  type ObjectTableColumn,
-} from '../components/shared/objectTableModel';
 
 /**
  * Items 84–88 回归锁定（Owner 一批交互统一与简化改造）：
@@ -24,12 +18,9 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 const app = read('src/App.tsx');
 const drawer = read('src/components/shared/ObjectDetailDrawer.tsx');
 const scaffold = read('src/components/shared/DetailScaffold.tsx');
-const listTools = read('src/components/shared/ListTools.tsx');
-const tableConfig = read('src/components/shared/TableConfigControl.tsx');
 const filters = read('src/components/shared/useObjectFilters.tsx');
 const settings = read('src/features/SettingsView.tsx');
 const priority = read('src/components/shared/PriorityFlag.tsx');
-const objectTable = read('src/components/shared/ObjectTable.tsx');
 const todoSchema = read('src/features/todo/todoSchema.ts');
 const dvFieldCells = read('src/components/dataview/DataViewFieldCells.tsx');
 
@@ -56,36 +47,26 @@ test('84: 笔记/剪藏走整页；其余对象统一右侧侧边栏（PC drawer
   assert.match(css, /\.sg-mobile-sheet\.sg-detail-sheet\s*\{/);
 });
 
-test('85: 所有字段可点击排序，仅很长的内容类字段除外', () => {
-  const col = (key: string, label: string): ObjectTableColumn => ({ key, label, render: () => null });
-  assert.equal(isColumnSortable(col('status', '状态')), true);
-  assert.equal(isColumnSortable(col('priority', '优先级')), true);
-  assert.equal(isColumnSortable(col('tags', '标签')), true);
-  assert.equal(isColumnSortable(col('amount', '金额')), true);
-  assert.equal(isColumnSortable(col('content', '正文')), false);
-  assert.equal(isColumnSortable(col('summary', '摘要')), false);
-  assert.equal(isColumnSortable(col('excerpt', '摘录')), false);
-  assert.equal(isColumnSortable(col('ocr_text', 'OCR / 转写文本')), false);
-  assert.equal(isLongContentColumn(col('content', '内容')), true);
-  assert.equal(isLongContentColumn(col('title', '标题')), false);
-  // payload 同名字段兜底排序值（含优先级三档权重）
-  assert.equal(tableSortValue({ key: 'priority', label: '优先级', render: () => null }, { payload: { priority: 'high' } } as never), 0);
-  assert.equal(tableSortValue({ key: 'priority', label: '优先级', render: () => null }, { payload: { priority: 'normal' } } as never), 1);
-  assert.equal(tableSortValue({ key: 'priority', label: '优先级', render: () => null }, { payload: { priority: 'low' } } as never), 2);
-  assert.equal(tableSortValue({ key: 'amount', label: '金额', render: () => null }, { payload: { amount: 12 } } as never), 12);
-  // 表头按钮对可排序列统一渲染
-  assert.match(objectTable, /const sortable = column\.getCanSort\(\)/);
-  assert.match(objectTable, /data-sort-button=\{column\.id\}/);
-  // 表格设置面板去掉冗余提示
-  assert.ok(!tableConfig.includes('点击表头排序'));
+test('85: 所有字段可点击排序（Item 164 校准：DataView 排序面板 + 列头菜单 + schema 字段单一来源）', () => {
+  const sortPanel = read('src/components/dataview/DataViewSortPanel.tsx');
+  const columnMenu = read('src/components/dataview/DataViewColumnMenu.tsx');
+  const model = read('src/components/dataview/dataViewModel.ts');
+  assert.match(sortPanel, /data-sort-add|onViewChange/, 'DataView 排序面板按 schema 字段排序');
+  assert.match(columnMenu, /sort-asc/);
+  assert.match(columnMenu, /sort-desc/);
+  assert.match(model, /export function applyViewSort/);
+  // 排序规则最多 3 级（VIEW_CONFIG_LIMITS.maxSortRules）
+  assert.match(read('src/utils/viewConfig.ts'), /maxSortRules: 3/);
+  // 表头排序按钮在 DataViewTable 统一渲染（data-column-sort）
+  assert.match(read('src/components/dataview/DataViewTable.tsx'), /data-column-sort/);
 });
 
 test('86: 筛选入口回到工具条 Popover（不再占右侧侧边栏）+ 侧边栏文案精简', () => {
-  assert.ok(!listTools.includes('dock="right"'), '筛选不再 dock 到右侧侧边栏');
-  assert.match(listTools, /side="bottom"/);
-  assert.match(listTools, /align="end"/);
-  assert.match(listTools, /data-list-tools-popover/);
-  assert.match(listTools, /className="sg-popover flex w-72 flex-col"/);
+  // Item 164：旧 ListTools 已删；筛选面板统一在 DataViewToolbar popover
+  assert.equal(fs.existsSync(path.join(root, 'src/components/shared/ListTools.tsx')), false, '旧 ListTools 已删');
+  const toolbar = read('src/components/dataview/DataViewToolbar.tsx');
+  assert.match(toolbar, /data-dataview-toolbar-btn="filter"/);
+  assert.match(toolbar, /<DataViewFilterPanel/);
   assert.ok(!filters.includes('还没有筛选条件。添加后可即时生效。'));
   assert.match(filters, /暂无筛选条件/);
   // 详情侧边栏清理冗余说明
@@ -127,14 +108,12 @@ test('88: 待办优先级三档旗标识（高/中/低，默认中档，旧值�
   assert.match(priority, /PriorityFlagPicker/);
   assert.match(priority, /import \{ Flag \} from 'lucide-react'/);
   // 列表行 / 卡片 / 表格字段 / 详情 / 新建编辑入口统一用旗标识
-  assert.match(objectTable, /PriorityFlagBadge/);
   // Item 134：待办表格/看板优先级旗标由 kind='priority' 的 fieldDisplay 渲染（Flag + 中文标签，高/中/低）
   assert.match(todoSchema, /key: 'priority'[\s\S]{0,120}kind: 'priority'/);
   assert.match(dvFieldCells, /kind === 'priority'/);
   assert.match(dvFieldCells, /Flag/);
   assert.match(todoSchema, /value: 'high', label: '高'/);
   assert.match(read('src/components/todo/TodoRow.tsx'), /PriorityFlagBadge/);
-  assert.match(read('src/components/todo/TodoBoardCard.tsx'), /PriorityFlagBadge/);
   assert.match(read('src/components/ObjectCard.tsx'), /PriorityFlagBadge/);
   assert.match(read('src/features/ObjectWorkspace.tsx'), /<PriorityFlagPicker/);
   assert.match(read('src/components/SchemaFieldEditor.tsx'), /<PriorityFlagPicker/);

@@ -22,7 +22,7 @@ import {
 import { ObjectPage } from '../ObjectPage';
 import { buildFilterFields } from '../../components/dataview/dataViewModel';
 import type { DataViewFilterApi } from '../../components/dataview/DataView';
-import { objectCountText } from '../../components/shared/ObjectPageShell';
+import { objectCountText } from '../../components/shared/objectMeta';
 import { SubtaskList, subtasksOfObject } from '../../components/todo/SubtaskList';
 // Side-effect import: registers the todo scope handlers at module load so
 // they also cover todo detail pages (where the list view is not mounted).
@@ -42,7 +42,6 @@ export interface TodoViewProps {
   /** 顶栏「新建待办」→ 打开 ObjectFormModal。 */
   onCreate: () => void;
   /** 旧一行式快速新建回调（阶段 2 起不再渲染内联输入；保留以兼容 App 既有 props）。 */
-  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   onGoCapture: () => void;
 }
 

@@ -2,6 +2,35 @@
 
 本文件记录用户可见变更。格式参考 Keep a Changelog；版本随主应用 `package.json`。
 
+## [Unreleased] — v3.0 阶段 8 收尾 + v3 用户可见变更摘要（item 164，2027-01-01）
+
+### Added（v3 用户可见变更摘要 · 阶段 1–8）
+
+- **Linear 风格统一**：线性调色板（浅/深 token）、四层表面阶梯、三级 hairline、统一 2px accent 50% 焦点环；全站正文基准 **14px**、严格 **6 档字阶（11/12/14/16/18/20）** 与行高唯一映射（§21）。
+- **右侧栏统一与字段拖拽（§23）**：9 类对象抽屉 + 日历右栏同一 `DetailPanel` 组件族（label 76/32、label 12/17/500、value 14/24、默认 400 单列、≥520 两列）；字段拖拽排序手柄 + 实时落位指示 + 键盘 + `shiguang_field_order_v1` 持久化 + 恢复默认；<1280 抽屉改为覆盖层（不压缩主区）。
+- **DataView 六视图基座（§24）**：9 类对象 + 自定义统一表格 / 看板 / 画廊 / 列表 / 动态 / 时间线；默认视图集（每对象 1–2 个，其余手动新增）；字段完整性 + 旧偏好幂等迁移（`data_views_v2`）；字段恢复（tags/progress/priority/start_at/生日/封面/勾选/徽标）；分组 + 折叠持久化（table/list/gallery/board，只读对象也可分组）；Notion 交互（行选择 / `+ 新建行` / 表头列菜单 / 右键菜单 / 单元格 inline 编辑 / 分组折叠）；四类拖拽（列重排 / 列宽 / 行排序 / 看板跨列）；逐单元格对齐矩阵（文本左 / 枚举左 / 数值日期右 tabular / bool·操作居中、同起点、占位符同档、日期不截、sticky 表头）；手机卡片降级。
+- **记录页 4 块信息架构（§26）**：今日状态 / 待处理 / AI 结果 / 最近活动；有事实从顶排、空态垂直居中、composer 恒落底一屏不滚动；对象内联新建输入全量移除（仅保留 `+ 新建行` 弹窗 / 底部 AI composer）。
+- **左侧栏（§27）**：折叠 rail 64 恒定、hover 展开覆盖层不透明、垂直位不变、flyout 子项、键盘可达；active 2px accent 竖条。
+- **日历（§25）**：右上角对象图例移除；右栏与对象侧栏同源（400 / `DetailPanel`）；点击 / 右键 / 键盘开合；面板展开让位收缩 7 列零遮挡；周视图首屏工作时段 / 事件两行 / 金额缩写 / `<1280` 面板覆盖层（1024×640 列宽 ≥64）。
+- **移动端（§28）**：设置页收口（每日结算单行、开关不溢出、读序「文案→状态→开关」、按钮 ≥40 / 输入 16·24 高 44）；FAB 右下且与 Tab 零相交 / Sheet 打开隐藏 FAB / Sheet ≤92dvh 内滚；推荐 chips 单行横滑 + 右缘 24px 渐隐 + 视觉高 **24** / 热区 40；详情 Sheet 长文本空值淡 placeholder；底部 Tab Bar 12/400。
+- **设置页（§28.3 / §30）**：桌面按钮 {28,34}、输入 14/24 高 34 + 2px 焦点环、四组信息架构（外观 / 数据与存储 / 自动化 / 高级折叠）；无内部 URN / 绝对路径默认暴露。
+- **笔记阅读页主标题 `.doc-title`**：笔记阅读态主标题 18/600/24（§21.3.1/§21.4）。
+
+### Changed
+
+- **行选择列缺省关闭（Item 164 · §24.6.1 #1）**：`ViewConfig.selection?: boolean` 缺省 `false`（持久化到 `data_views_v2`）；`DataViewTable`（含移动卡片）由原先常显改为选择工具条开关开启后显示，刷新保持；全选 / indeterminate / Ctrl·Cmd / Shift / 已选计数 / 清除能力保留。
+- **手机推荐 chips 视觉高 32 → 24（Item 164 · §22.5）**：伪元素外扩改为 -10px 维持 44px 热区（≥40 下限），横滑 / 右缘 24px 渐隐保持。
+- **`ContactAvatar` xs 字重 600 → 500**（对齐 §21 `--fs-11` 500）。
+- **阶段 8 文档 / 注释收尾（Item 164）**：`AGENTS.md` 必读表升级 design.md v3.0（§21–§32 / DataView·Schema 规范 / run-all 验收命令）；design.md §27.2 flyout 取值（展开层右缘 + 4，实测 220）、§23.6 待办 hero 三行拖拽豁免、§25.6 / §24.15 变更记录；4 处陈旧注释清理（`uiKit.ts` / `MarkdownRenderer.tsx` / `ObjectCheckbox.tsx` / `SchemaFieldEditor.tsx`）。
+
+### Removed
+
+- **旧组件 / 死文件清理（Item 164 · Owner 批准）**：`ObjectTable.tsx` / `objectTableModel.ts` / `FieldConfigDialog.tsx` / `Board.tsx` / `boardUtils.ts` / `CardView.tsx` / `AppFlowyViewContent.tsx` / `AppFlowyViewControls.tsx` / `useAppFlowyViews.ts` / `appFlowyViewModel.ts` / `QuickAddShell.tsx` / `ObjectQuickAdd.tsx` / `TodoQuickAdd.tsx` / `ObjectPageShell.tsx` / `ListTools.tsx` / `TableConfigControl.tsx` / `TaskBoard.tsx` / `TodoBoardConfigControl.tsx` / `todoBoardPrefs.ts` / `TodoBoardCard.tsx` / `TaskBoardCard.tsx` / `IdeaBoardCard.tsx` / `HomeDigestPanel.tsx` / `homeDigestRows.ts` 及对应旧单测；`StatusCell` → `shared/statusCell.tsx`、`objectCountText` → `shared/objectMeta.ts`；清 `App.tsx` / 各 View 残留 `onQuickCreate` 与 `shared/index.ts` 旧导出。
+
+### 验证
+
+- `pnpm check` 全绿；`pnpm build` 后 `node scripts/acceptance/run-all.mjs --strict` fail=0；`verify-item162-cdp.mjs` / `verify-item142-cdp.mjs` / `verify-v3-typography-cdp.mjs`（含 `.doc-title` 存在性）全绿；`scripts/verify-item164-cdp.mjs` 实测通过；证据 `docs/design/ui-item164-acceptance.md` + `docs/design/ui-item164-shots/`。
+
 ## [Unreleased] — 待办看板独立配置 + 卡片规整；待办表格 / 新建对象残留修复（item 105，2026-12-30）
 
 ### Added

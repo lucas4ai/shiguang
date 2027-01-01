@@ -18,7 +18,7 @@ import {
   type ShiguangObject,
 } from '@shiguang/core';
 import { ObjectPage } from '../ObjectPage';
-import { objectCountText } from '../../components/shared/ObjectPageShell';
+import { objectCountText } from '../../components/shared/objectMeta';
 import { readSortValue } from '../../components/shared/SortSelect';
 // Side-effect import: registers the event scope handlers at module load.
 import './scopeHandler';
@@ -34,7 +34,6 @@ export interface EventViewProps {
   onSelect: (obj: ShiguangObject) => void;
   onCreate?: () => void;
   /** 旧一行式快速新建回调（阶段 3B 起不再渲染内联输入；保留以兼容 App 既有 props）。 */
-  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   onGoCapture?: () => void;
   /** 既有状态快捷入口（只读看板口径：日程无通用状态写入口，保留 props 兼容 App）。 */
   onSetStatus?: (obj: ShiguangObject, next: string) => void | Promise<void>;

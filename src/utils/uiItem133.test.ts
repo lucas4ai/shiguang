@@ -221,7 +221,7 @@ test('133-E/F: 输入统一 + 陈旧注释清理 + design.md §30/§32 进度', 
   assert.match(css, /\.sg-settings-btn\s*\{[\s\S]*?min-height:\s*var\(--sg-settings-btn-min-h\);/);
   assert.match(css, /--sg-settings-btn-min-h:\s*28px;/);
   assert.match(read('src/components/shared/SearchInput.tsx'), /text-body text-ink placeholder:text-ink-muted/);
-  assert.match(read('src/components/shared/QuickAddShell.tsx'), /focus-within:shadow-\[var\(--sg-shadow-focus\)\]/);
+  assert.match(read('src/features/ObjectFormModal.tsx'), /focus:border-accent|focus-visible:ring-2/);
   // 陈旧注释清理（P2-3）
   const tokensTs = read('src/design/designTokens.ts');
   assert.ok(!/13px 正文基准/.test(tokensTs), 'designTokens 陈旧注释已清理');

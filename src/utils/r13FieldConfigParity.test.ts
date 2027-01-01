@@ -62,11 +62,11 @@ test('applyFieldConfigToFields: 配置里没有的视图派生列保持相对顺
   assert.equal(resolved.find((field) => field.key === 'tags')?.label, '标签');
 });
 
-test('R13: CardView 读取数据级字段配置（specUrn → applyFieldConfigToFields）', () => {
-  const cardView = read('src/components/shared/CardView.tsx');
-  assert.match(cardView, /useObjectFieldConfig\(specUrn\)/, 'CardView 通过 specUrn 读同一份配置');
-  assert.match(cardView, /applyFieldConfigToFields\(fieldConfig,/);
-  assert.match(cardView, /specUrn\?: string/);
+test('R13: 数据级字段配置被详情 / 表单消费（Item 164：旧 CardView 已删，配置链路仍单一来源）', () => {
+  assert.equal(fs.existsSync(path.join(root, 'src/components/shared/CardView.tsx')), false, '旧 CardView 已删除');
+  assert.match(read('src/features/ObjectWorkspace.tsx'), /useObjectFieldConfig\(obj\.spec_urn\)/, '详情通过 specUrn 读同一份配置');
+  assert.match(read('src/features/ObjectFormModal.tsx'), /useObjectFieldConfig\(specUrn\)/, '新建/编辑表单通过 specUrn 读同一份配置');
+  assert.match(read('src/utils/objectFieldConfig.ts'), /export function applyFieldConfigToFields/);
   // Item 137：自定义对象页迁移 DataView（字段标签取配方 property title；视图字段顺序走 view.fields.order）
   const generic = read('src/features/custom/GenericObjectView.tsx');
   assert.match(generic, /buildCustomSchema\(/);

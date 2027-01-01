@@ -16,12 +16,10 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const css = read('src/index.css');
 const app = read('src/App.tsx');
-const listTools = read('src/components/shared/ListTools.tsx');
 const search = read('src/features/SearchView.tsx');
 const calendar = read('src/components/calendar/Calendar.tsx');
 const calendarPage = read('src/features/GlobalCalendarView.tsx');
-const shell = read('src/components/shared/ObjectPageShell.tsx');
-const home = read('src/features/home/HomeDigestPanel.tsx');
+const home = read('src/features/home/RecordPage.tsx');
 const settings = read('src/features/SettingsView.tsx');
 const todo = read('src/features/todo/TodoView.tsx');
 const dvTable = read('src/components/dataview/DataViewTable.tsx');
@@ -119,13 +117,15 @@ test('R16: 导航 — 底部 4 项「记录 / 检索 / 日历 / 对象」；对�
 });
 
 test('R16: 对象类型页不再渲染页内对象名标题（只有紧凑固定工具栏）', () => {
-  assert.ok(!shell.includes('data-mobile-page-title'), 'ObjectPageShell 不再有手机对象名标题');
-  assert.ok(!shell.includes('sg-large-title'), 'ObjectPageShell 不再使用 Large Title');
+  // Item 164：旧 ObjectPageShell 已删；对象页统一 ObjectPage + DataView（无对象名标题 / 无 Large Title）
+  const objectPage = read('src/features/ObjectPage.tsx');
+  const dvTable = read('src/components/dataview/DataViewTable.tsx');
+  assert.ok(!objectPage.includes('data-mobile-page-title'), 'ObjectPage 无手机对象名标题');
+  assert.ok(!objectPage.includes('sg-large-title'), 'ObjectPage 不使用 Large Title');
+  assert.ok(!dvTable.includes('data-mobile-page-title') && !dvTable.includes('titleCollapsed'));
   assert.ok(!calendarPage.includes('sg-large-title'), '日历页移除「日历」大字标题（R19）');
-  assert.ok(!shell.includes('titleCollapsed'), 'ObjectPageShell 不再有标题收起逻辑');
-  assert.match(shell, /data-object-toolbar/);
-  assert.match(shell, /sg-section-gap/);
-  assert.match(shell, /pb-1 sm:pb-1\.5/);
+  assert.match(objectPage, /data-object-page-header/);
+  assert.match(objectPage, /data-object-create/);
   // 非对象类型页（首页 / 设置 / 日历 / 检索 / 对象总览）保留 Large Title
   assert.match(home, /data-mobile-page-title/);
   assert.match(home, /sg-large-title/);
@@ -139,10 +139,8 @@ test('R15/R16: 底部 Sheet 共享基座（Drag 指示条 + 安全区 + portal +
   assert.match(sheet, /role="dialog"/);
   assert.match(sheet, /aria-modal="true"/);
   assert.match(sheet, /event\.key !== 'Escape'/);
-  assert.match(listTools, /<MobileSheet/);
-  assert.match(listTools, /data-list-tools-reset/);
-  assert.match(listTools, /data-list-tools-apply/);
-  assert.match(listTools, /<Popover/);
+  // Item 164：旧 ListTools 已删；移动 Sheet 基座由日历 / 搜索 / 详情抽屉复用
+  assert.match(read('src/components/shared/ObjectDetailDrawer.tsx'), /MobileSheet|ObjectDetail/);
   assert.match(search, /<MobileSheet/);
   assert.match(search, /data-search-filter-trigger/);
   assert.match(search, /data-search-filter-sheet/);

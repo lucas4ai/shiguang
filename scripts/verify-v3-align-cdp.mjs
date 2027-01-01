@@ -14,7 +14,8 @@
  *     - 日期/datetime/time 列 scrollWidth ≤ clientWidth（不截断）；
  *     - 占位符 `—` 字号/行高 == 同列实值；空行/满行行高 36（compact 32）、表头 34（compact 32）。
  *  B. Notion 交互（可写对象 待办；只读字段用 账单 status）：
- *     - 行选择列：表头全选 indeterminate、选 2 行显示已选 2、Ctrl/Cmd 追加、Shift 范围、清除；
+ *     - 行选择列（Item 164 · §24.6.1 #1）：缺省关闭（默认无选择列）→ 开关开启后出现 → 刷新持久化 → 关闭恢复；
+ *       开启后：表头全选 indeterminate、选 2 行显示已选 2、Ctrl/Cmd 追加、Shift 范围、清除；
  *     - `+ 新建行` 打开弹窗（分组时预填 groupBy 值）；
  *     - 表头 hover 菜单（排序/隐藏/按此列分组/字段配置/自适应）；
  *     - 单元格右键菜单（打开详情/复制值/隐藏列/分组/排序；Esc 关闭、焦点归还）；
@@ -441,7 +442,35 @@ if (!(await browser.evaluate(`Boolean(__q('[data-dataview-tab="table"]'))`))) aw
 await browser.clickViewTab('table');
 await enableAllFields();
 
-// B1. 选择列
+// B1. 选择列（Item 164 · §24.6.1 #1：缺省关闭 → 开关开启后出现 → 持久化）
+const selDefault = await browser.evaluate(`(() => {
+  const toggle = __q('[data-selection-toggle]');
+  return {
+    selectionCol: Boolean(__q('[data-selection-col]')),
+    selectAll: Boolean(__q('[data-select-all]')),
+    rowCheckboxes: __qa('[data-row-select]').length,
+    toggle: Boolean(toggle),
+    pressed: toggle ? toggle.getAttribute('aria-pressed') : null,
+  };
+})()`);
+await step(report, 'align:interaction', '行选择列缺省关闭（默认无选择列 / 无行复选框，开关存在且 aria-pressed=false）', async () => ({
+  ok: selDefault.toggle && !selDefault.selectionCol && !selDefault.selectAll && selDefault.rowCheckboxes === 0 && selDefault.pressed === 'false',
+  detail: JSON.stringify(selDefault),
+}));
+await browser.clickSelector('[data-selection-toggle]', { settle: 320 });
+const selOnProbe = await browser.evaluate(`(() => {
+  const toggle = __q('[data-selection-toggle]');
+  return {
+    selectionCol: Boolean(__q('[data-selection-col]')),
+    selectAll: Boolean(__q('[data-select-all]')),
+    rowCheckboxes: __qa('[data-row-select]').length,
+    pressed: toggle ? toggle.getAttribute('aria-pressed') : null,
+  };
+})()`);
+await step(report, 'align:interaction', '开关开启后出现选择列（表头全选 + 行复选框 + aria-pressed=true）', async () => ({
+  ok: selOnProbe.selectionCol && selOnProbe.selectAll && selOnProbe.rowCheckboxes >= 3 && selOnProbe.pressed === 'true',
+  detail: JSON.stringify(selOnProbe),
+}));
 const selProbe = await browser.evaluate(`(() => {
   const th = __q('th[data-selection-col]') || __q('[data-selection-col]');
   const all = __q('[data-select-all]');
@@ -518,6 +547,30 @@ if (selProbe.rowCheckboxes >= 3) {
   report.fail('align:interaction', '表头全选（已选 = 全部行）', 'no select-all');
   report.fail('align:interaction', '清除选择（计数归零/隐藏）', 'no selection');
 }
+
+// B1 持久化（Item 164）：开启态写 data_views_v2 → 刷新保持 → 关闭恢复默认
+await browser.navigate('align-persist');
+await browser.openObject(byKey.todo);
+if (!(await browser.evaluate(`Boolean(__q('[data-dataview-tab="table"]'))`))) await browser.createViewType('table', '验收表格');
+await browser.clickViewTab('table');
+await h.sleep(420);
+const selPersisted = await browser.evaluate(`(() => {
+  const toggle = __q('[data-selection-toggle]');
+  return { selectionCol: Boolean(__q('[data-selection-col]')), selectAll: Boolean(__q('[data-select-all]')), pressed: toggle ? toggle.getAttribute('aria-pressed') : null };
+})()`);
+await step(report, 'align:interaction', '选择列开关持久化（刷新后仍显示选择列，aria-pressed=true）', async () => ({
+  ok: selPersisted.selectionCol && selPersisted.selectAll && selPersisted.pressed === 'true',
+  detail: JSON.stringify(selPersisted),
+}));
+await browser.clickSelector('[data-selection-toggle]', { settle: 320 });
+const selRestored = await browser.evaluate(`(() => {
+  const toggle = __q('[data-selection-toggle]');
+  return { selectionCol: Boolean(__q('[data-selection-col]')), rowCheckboxes: __qa('[data-row-select]').length, pressed: toggle ? toggle.getAttribute('aria-pressed') : null };
+})()`);
+await step(report, 'align:interaction', '关闭开关恢复默认（无选择列，aria-pressed=false）', async () => ({
+  ok: !selRestored.selectionCol && selRestored.rowCheckboxes === 0 && selRestored.pressed === 'false',
+  detail: JSON.stringify(selRestored),
+}));
 
 // B2. 表头 hover 菜单
 await browser.hoverSelector('th[data-column-key="status"]');

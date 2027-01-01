@@ -278,8 +278,8 @@ function renderBlocks(
       const level = headingMatch[1].length;
       const anchor = headingByLine.get(i)?.anchor;
       const content = renderInline(headingMatch[2], blobsById, `${key}-h`);
-      // design.md v1.1 §6：标题层级 18 → 16 → 15 → 14 → 13 由 `.markdown-body` CSS 统一编排
-      // （h1 16/600/1.4 · h2 15/600/1.45 · h3 14/600/1.5 · h4 13/600/1.55；h5/h6 12/600 微标签）。
+      // design.md v3.0 §21.4：标题层级由 `.markdown-body` CSS 统一编排
+      // （h1/h2 16/600 · h3/h4 14/600 · h5/h6 12/600；文档主标题 .doc-title 18/600/24）。
       const Tag = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
       blocks.push(
         <Tag key={key} id={anchor} className="scroll-mt-24" data-md-heading={level}>

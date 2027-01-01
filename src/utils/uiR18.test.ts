@@ -16,24 +16,18 @@ const root = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const css = read('src/index.css');
-const homeDigest = read('src/features/home/HomeDigestPanel.tsx');
+const homeDigest = read('src/features/home/RecordPage.tsx');
 const ingestBar = read('src/features/ingest/IngestStatusBar.tsx');
 const ingestStore = read('src/features/ingest/ingestStore.ts');
 const app = read('src/App.tsx');
-const objectTable = read('src/components/shared/ObjectTable.tsx');
-const tableConfig = read('src/components/shared/TableConfigControl.tsx');
-const pageShell = read('src/components/shared/ObjectPageShell.tsx');
-const listTools = read('src/components/shared/ListTools.tsx');
 const popover = read('src/components/shared/Popover.tsx');
 const filters = read('src/components/shared/useObjectFilters.tsx');
 const tokens = read('src/design/designTokens.ts');
 
-test('R18-1: 首页待办行 — 完成改行首紧凑圆形勾选（22 视觉 + 40 热区），行尾动作收为小图标，标题不再被挤', () => {
-  assert.match(homeDigest, /data-home-digest-action="complete"/, '完成动作独立小按钮');
-  assert.match(homeDigest, /sg-home-check/, '完成按钮用紧凑圆形勾选样式');
-  assert.match(homeDigest, /className="sg-home-row-open flex min-h-10 min-w-0 flex-1/, '标题区 flex-1 铺开');
-  assert.match(homeDigest, /sg-home-row-action/, '账单标记已付 / 查看收为行尾小图标');
-  assert.match(homeDigest, /className="flex min-h-11 items-center gap-1\.5 rounded-lg border border-line bg-surface px-2 py-0"/, '行高 44 且竖向不再额外堆 padding');
+test('R18-1（Item 164 校准）: 记录页待处理/活动行 — 紧凑行高 40、图标 + 标题单行截断，无大号文字按钮', () => {
+  assert.match(homeDigest, /data-home-row=\{objectId\}/, '行锚点保留');
+  assert.match(homeDigest, /ROW_TITLE_CLASS = 'min-w-0 flex-1 truncate text-body font-medium text-ink'/);
+  assert.match(homeDigest, /className="flex h-10 w-full items-center gap-2 rounded px-1/, '行高 40 紧凑');
   // 不再出现大号文字按钮（完成 / 标记已付 / 查看）
   assert.ok(!/\{row\.action === 'complete' \? '完成'/.test(homeDigest), '移除大文字按钮');
   assert.ok(!/>\s*标记已付\s*</.test(homeDigest), '标记已付不再是文字按钮');
@@ -111,42 +105,33 @@ test('R18-4: Load failed 韧性 — 超时 / 重试 / 离线快速失败 + 可�
   assert.match(app, /options\?\.debugRecorder\?\.noteStep\(`整理请求重试/);
 });
 
-test('R18-5/Item79: 表格配置入口与筛选同层级（工具条）+ 筛选右侧抽屉 + 工具条/筛选条控件紧凑 token', () => {
-  // Item 79：表格右侧不再有配置控件；配置入口（排序 / 列配置 / 字段配置）与筛选同级在工具条。
-  assert.ok(!objectTable.includes('TableSidePanel'), '表格右侧配置侧栏已移除');
-  assert.ok(!objectTable.includes('data-table-side-panel'));
-  assert.ok(!objectTable.includes('data-table-side-toggle'));
-  assert.ok(!objectTable.includes('PanelRightOpen'));
-  assert.match(objectTable, /useTableConfigRegistration\(configDescriptor\)/, 'ObjectTable 向工具条注册配置入口');
-  assert.match(tableConfig, /export function TableConfigControl/);
-  assert.match(tableConfig, /data-table-config-trigger/);
-  assert.match(tableConfig, /data-table-config-panel/);
-  assert.match(tableConfig, /data-table-config-section="sort"/);
-  assert.match(tableConfig, /data-table-config-section="columns"/);
-  assert.match(tableConfig, /data-table-column-config/, '保留旧测试锚点');
-  assert.match(tableConfig, /<Popover/, '桌面端配置弹层走共享 Popover');
-  assert.match(tableConfig, /<MobileSheet/, '移动端配置面板走底部 Sheet');
-  assert.ok(pageShell.indexOf('<TableConfigControl') > pageShell.indexOf('{tools}'), '配置入口与筛选并列在工具条');
-  assert.ok(!/absolute right-2 top-1 z-10/.test(objectTable));
-  // 筛选：桌面端 dock 到视口右侧，收起态入口在工具条右侧
+test('R18-5/Item79（Item 164 校准）: 字段/筛选/排序在 DataView 工具条 fixed 弹层；工具条/筛选条 token 紧凑', () => {
+  const dvTable = read('src/components/dataview/DataViewTable.tsx');
+  const toolbar = read('src/components/dataview/DataViewToolbar.tsx');
+  assert.ok(!dvTable.includes('TableSidePanel'), 'DataViewTable 无右侧配置侧栏');
+  assert.ok(!dvTable.includes('data-table-side-panel') && !dvTable.includes('data-table-side-toggle'));
+  assert.match(toolbar, /data-dataview-toolbar-btn="filter"/);
+  assert.match(toolbar, /data-dataview-toolbar-btn="sort"/);
+  assert.match(toolbar, /data-dataview-toolbar-btn="fields"/);
+  assert.match(toolbar, /data-dataview-panel=\{panel\}/);
+  assert.match(toolbar, /clampPopoverLeft/);
+  // 筛选：popover 基座仍保留 dock 能力（未强制右侧）
   assert.match(popover, /dock\?: 'right'/);
   assert.match(popover, /dockWidth = 320/);
-  assert.match(popover, /right: 0,/);
   assert.match(popover, /data-docked=\{docked \? 'right' : undefined\}/);
-  // Item 86：筛选不再走右侧侧边栏，改为工具条内锚定 Popover（与表格设置同形态）
-  assert.ok(!listTools.includes('dock="right"'), '筛选不在右侧侧边栏展开');
-  assert.match(listTools, /data-list-tools-popover/);
-  assert.match(listTools, /side="bottom"/);
-  assert.match(listTools, /data-list-tools-collapse/);
-  assert.match(listTools, /aria-label="收起筛选与排序"/);
-  assert.match(css, /\.sg-dock-right\s*\{/);
-  // 紧凑 token：工具条 / 筛选条 / 列配置控件（PC 与手机同一套 4/6/8px 间距 token）
+  // Item 164：旧 ListTools / TableConfigControl / ObjectPageShell 已删
+  for (const dead of [
+    'src/components/shared/ListTools.tsx',
+    'src/components/shared/TableConfigControl.tsx',
+    'src/components/shared/ObjectPageShell.tsx',
+  ]) {
+    assert.equal(fs.existsSync(path.join(root, dead)), false, `${dead} 已删除`);
+  }
+  // 紧凑 token：工具条 / 筛选条 / 弹层（PC 与手机同一套 4/6/8px 间距 token）
   assert.equal(OBJECT_SPACING.popoverPadding, 'p-1.5');
   assert.equal(OBJECT_SPACING.popoverGap, 'gap-1.5');
-  // Item 119（design.md §4）：表头高度走 --table-header-height 38px token（不再 py-1）
   assert.equal(OBJECT_SPACING.tableHeadY, 'h-[var(--table-header-height)]');
   assert.equal(OBJECT_SPACING.headerGap, 'gap-1 sm:gap-1.5');
-  // Item 119（design.md §7）：常规按钮 / Tab 13/500 · 32px；单行 Input 34px；左右 10-12px
   assert.match(CONTROL_TOKENS.trigger, /px-2\.5 /);
   assert.match(CONTROL_TOKENS.trigger, /text-body font-medium/);
   assert.match(CONTROL_TOKENS.trigger, /sm:h-\[var\(--control-height-md\)\]/);

@@ -14,14 +14,9 @@ const read = (rel: string) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 const popover = read('src/components/shared/Popover.tsx');
 const position = read('src/components/shared/popoverPosition.ts');
-const objectTable = read('src/components/shared/ObjectTable.tsx');
 
 /** 曾用 `absolute ... top-full/bottom-full` 贴在父容器的弹层文件（全部已迁到 Popover）。 */
 const PORTALED_POPOVERS: Array<{ file: string; marker: string }> = [
-  // R18 → Item 79：列配置/排序配置入口改为与「筛选」同层级的工具条控件（TableConfigControl），
-  // 表格右侧不再有任何配置控件/侧栏。弹层仍走共享 Popover 基座（portal 到 body）。
-  { file: 'src/components/shared/ListTools.tsx', marker: '<Popover' },
-  { file: 'src/components/shared/TableConfigControl.tsx', marker: '<Popover' },
   { file: 'src/components/shared/FilterSelect.tsx', marker: '<Popover' },
   { file: 'src/components/shared/ScopeSelector.tsx', marker: '<Popover' },
   { file: 'src/components/shared/ScopeTargetSelector.tsx', marker: '<Popover' },
@@ -54,38 +49,22 @@ test('R10: 共享弹层基座 — portal 到 body + fixed 定位 + 滚动/resize
   assert.match(position, /offscreen/, '锚点滚出视口时隐藏弹层');
 });
 
-test('R10/Item79: 表格配置归位到工具条（与筛选同层级），表格右侧不再有配置控件', () => {
-  // Item 79：右侧折叠侧栏（TableSidePanel / data-table-side-panel / 竖条入口）已移除。
-  const tableConfig = read('src/components/shared/TableConfigControl.tsx');
-  const pageShell = read('src/components/shared/ObjectPageShell.tsx');
-  assert.ok(!objectTable.includes('TableSidePanel'), '表格右侧配置侧栏已移除');
-  assert.ok(!objectTable.includes('data-table-side-panel'), '不再有表格右侧侧栏锚点');
-  assert.ok(!objectTable.includes('data-table-side-toggle'), '不再有表格右缘配置入口');
-  assert.ok(!objectTable.includes('PanelRightOpen'), '不再使用右侧展开图标');
-  assert.ok(!objectTable.includes('PanelRightClose'), '不再使用右侧收起图标');
-  assert.ok(
-    !objectTable.includes('flex min-w-0 items-stretch'),
-    '表格不再与右侧侧栏同 flex 行（表格独占整行宽度）'
-  );
-  // 配置入口与筛选同一层级：ObjectPageShell 工具条中紧邻 tools/ListTools 渲染。
-  assert.ok(pageShell.indexOf('<TableConfigControl') > pageShell.indexOf('{tools}'), '表格配置与筛选并列在工具条内');
-  assert.match(tableConfig, /export function TableConfigControl/);
-  assert.match(tableConfig, /data-table-config-trigger/, '配置入口按钮');
-  assert.match(tableConfig, /data-table-config-panel/, '配置弹层/Sheet');
-  assert.match(tableConfig, /<Popover/, '桌面端配置弹层走共享 Popover（portal 到 body）');
-  assert.match(tableConfig, /<MobileSheet/, '移动端配置面板走底部 Sheet');
-  assert.ok(
-    !/absolute right-0 top-full/.test(objectTable + tableConfig),
-    '配置面板不得用 absolute right-0 top-full 贴在表格容器里'
-  );
-  assert.ok(
-    !/absolute right-2 top-1 z-10/.test(objectTable),
-    '旧表头右上角绝对定位控件已移除'
-  );
-  // 表格本体仍可 overflow-hidden 做圆角裁剪（只裁表格，不裁弹层）。
-  assert.match(objectTable, /relative hidden min-w-0 overflow-hidden rounded-xl/, '表格容器保留圆角裁剪');
-  // 空表（0 行）仍有占位行，不塌陷、不留奇大空白。
-  assert.match(objectTable, /colSpan=\{safeColumns\.length\}[\s\S]{0,140}py-6/, '空表占位行保留 py-6 占位');
+test('R10/Item79（Item 164 校准）: 字段/筛选/排序在 DataView 工具条 fixed 弹层，表格右侧无配置控件', () => {
+  const dvTable = read('src/components/dataview/DataViewTable.tsx');
+  const toolbar = read('src/components/dataview/DataViewToolbar.tsx');
+  assert.ok(!dvTable.includes('TableSidePanel'), 'DataViewTable 无右侧配置侧栏');
+  assert.ok(!dvTable.includes('data-table-side-panel') && !dvTable.includes('data-table-side-toggle'));
+  assert.match(toolbar, /data-dataview-toolbar-btn="filter"/);
+  assert.match(toolbar, /data-dataview-toolbar-btn="sort"/);
+  assert.match(toolbar, /data-dataview-toolbar-btn="fields"/);
+  assert.match(toolbar, /data-dataview-panel=\{panel\}/);
+  assert.match(toolbar, /clampPopoverLeft/, '弹层横向钳制在视口 content 区（不压导航轨）');
+  assert.match(toolbar, /css\.max-w-\[calc\(100vw-16px\)\]|max-h-\[80vh\]/, '弹层限高/不溢出视口');
+  // Item 164：旧 TableConfigControl / ObjectPageShell 已删
+  assert.equal(fs.existsSync(path.join(root, 'src/components/shared/TableConfigControl.tsx')), false);
+  assert.equal(fs.existsSync(path.join(root, 'src/components/shared/ObjectPageShell.tsx')), false);
+  // 表格本体仍可圆角裁剪（只裁表格，不裁弹层）
+  assert.match(dvTable, /rounded-lg border border-line bg-surface/, '表格容器保留圆角裁剪');
 });
 
 test('R10: 同类浮层一次查干净 — 表头/筛选/排序/作用域/@引用/移动端菜单/日历图例全部 portal', () => {
@@ -104,14 +83,13 @@ test('R10: 同类浮层一次查干净 — 表头/筛选/排序/作用域/@引�
   }
 });
 
-test('R10/Item79: 表格配置面板走 portal 弹层（不被表格 overflow-hidden 裁剪）', () => {
-  const tableConfig = read('src/components/shared/TableConfigControl.tsx');
-  // 表格本体仍可 overflow-hidden 做圆角裁剪；配置弹层 portal 到 body，不会被裁剪。
-  assert.match(objectTable, /relative hidden min-w-0 overflow-hidden rounded-xl/, '表格容器保留圆角裁剪');
-  assert.ok(
-    !/hidden=\{!open\}\s*\n\s*className=\{`absolute/.test(objectTable),
-    '不得用 hidden + absolute 保留旧浮层'
-  );
-  // 排序清除入口位于工具条配置面板（data-clear-sorting 保留）。
-  assert.match(tableConfig, /data-clear-sorting/);
+test('R10/Item79（Item 164 校准）: 字段配置面板走 DataView 工具条弹层（不被表格 overflow-hidden 裁剪）', () => {
+  const dvTable = read('src/components/dataview/DataViewTable.tsx');
+  // 表格本体仍可 overflow-hidden 做圆角裁剪；配置弹层在工具条层（表格外），不会被裁剪。
+  assert.match(dvTable, /relative min-w-0/, 'DataViewTable 根锚点保留');
+  assert.match(dvTable, /rounded-lg border border-line bg-surface/, '表格容器保留圆角裁剪');
+  // Item 164：旧 TableConfigControl 已删；字段配置入口在 DataViewToolbar
+  const toolbar = read('src/components/dataview/DataViewToolbar.tsx');
+  assert.match(toolbar, /data-dataview-toolbar-btn="fields"/);
+  assert.match(read('src/components/dataview/DataViewFieldConfig.tsx'), /data-dataview-field-config/);
 });

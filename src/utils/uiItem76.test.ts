@@ -142,30 +142,14 @@ test('76-10: 带框标签 / chip / pill / 小按钮共享 padding 收窄（两�
 });
 
 test('76-PC-1/2 + Item79: 表格配置面板归位工具条（与筛选同级）+ 对象类型级统一作用域；表格只呈现字段数据、无分组行', () => {
-  const objectTable = read('src/components/shared/ObjectTable.tsx');
-  const tableConfig = read('src/components/shared/TableConfigControl.tsx');
-  const pageShell = read('src/components/shared/ObjectPageShell.tsx');
   const todo = read('src/features/todo/TodoView.tsx');
   const todoSchema = read('src/features/todo/todoSchema.ts');
   const generic = read('src/features/custom/GenericObjectView.tsx');
 
-  // 面板：工具条配置弹层/Sheet（紧凑宽、统一 6px padding / 8px 间距、按钮式操作、无侧栏 rail）
-  assert.match(objectTable, /useTableConfigRegistration\(configDescriptor\)/, 'ObjectTable 把配置入口注册到工具条');
-  assert.ok(!objectTable.includes('TableSidePanel'), '表格右侧配置侧栏已移除');
-  assert.ok(!objectTable.includes('data-table-side-panel'));
-  assert.ok(!objectTable.includes('data-table-side-toggle'));
-  assert.ok(pageShell.indexOf('<TableConfigControl') > pageShell.indexOf('{tools}'), '配置入口与筛选同级在工具条');
-  assert.match(tableConfig, /className="sg-popover flex w-56 flex-col"/);
-  assert.match(tableConfig, /className="flex shrink-0 items-center justify-between gap-1 border-b border-line\/70 px-2 py-1\.5"/);
-  assert.match(tableConfig, /className="min-h-0 flex-1 overflow-y-auto p-1\.5"/);
-  assert.match(tableConfig, /h-7 w-full items-center gap-1\.5 rounded-md border border-line bg-surface px-2/, '字段/重置操作改为紧凑按钮');
-  assert.ok(!objectTable.includes('sg-table-rail-label'), '不再使用竖排文字 rail');
-  assert.match(tableConfig, /data-table-config-section="sort"/);
-  assert.match(tableConfig, /data-table-config-section="columns"/);
+  // Item 164：旧 ObjectTable / TableConfigControl / ObjectPageShell 已删；配置入口统一在 DataViewToolbar（字段配置面板）
+  assert.match(read('src/components/dataview/DataViewToolbar.tsx'), /data-dataview-toolbar-btn="fields"/);
+  assert.match(read('src/components/dataview/DataViewTable.tsx'), /data-dataview-table-grid/);
 
-  // Item 79：表格只呈现字段数据，表内不再有分组标题/状态词等非字段文字
-  assert.ok(!objectTable.includes('data-table-group-row'), '不再渲染表内分组行');
-  assert.ok(!objectTable.includes('rowGroup'), 'ObjectTable 不再支持 rowGroup 分组行');
   // Item 134/136：待办/账单/日程/联系人迁移 DataView（单一表格渲染 `data-dataview-table-grid`；字段由 schema 统一描述）
   assert.match(todo, /<ObjectPage/);
   assert.match(read('src/components/dataview/DataViewTable.tsx'), /data-dataview-table-grid/);

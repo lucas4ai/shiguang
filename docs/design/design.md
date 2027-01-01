@@ -1,6 +1,6 @@
 # 拾光 Shiguang — 设计规范（design.md）
 
-**版本**：v3.0（Item 132：Linear 风格全局统一 · 严格 6 档字阶 · 右侧栏/视图体系规范 · 日历/记录/左栏/移动端收口）  
+**版本**：v3.0（Item 132：Linear 风格全局统一 · 严格 6 档字阶 · 右侧栏/视图体系规范 · 日历/记录/左栏/移动端收口；Item 164：阶段 8 收尾——行选择缺省关闭、手机 chips 24、笔记主标题 `.doc-title`、旧组件清理与文档收口）  
 **适用产品**：https://shiguang.liferecords.top/  
 **设计基准**：桌面端优先；全局正文 **14px**（v2.1 起）；紧凑、克制、高信息密度的个人全模态信息管理界面。  
 **本文是拾光唯一设计规范**（取代 `docs/design/typography.md` / `docs/design/detail-panel.md` 中的旧数值；后两者仅保留历史沿革与工程契约补充）。
@@ -1280,7 +1280,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 
 | 元素 | 档 | 字重 | 行高 | 备注 |
 | --- | ---: | ---: | ---: | --- |
-| 文档主标题 `.doc-title` | **18** | 600 | 1.35 | 唯一 18 档 |
+| 文档主标题 `.doc-title` | **18** | 600 | 1.35 | 唯一 18 档；消费点：笔记阅读页主标题（`ObjectWorkspace`，Item 164 落库） |
 | `h1` | **16** | 600 | 1.4 | 与 `h2` 同号，靠上边距区分 |
 | `h2` | **16** | 600 | 1.45 | |
 | `h3` | **14** | 600 | 1.5 | 与正文同号，靠 600 字重区分 |
@@ -1699,7 +1699,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | 拖拽中 | 被拖行成为浮层（`surface-2` + 1px `accent-solid` + `--sg-shadow-popover`，高 32，右缘浅投影），原位置占位 `opacity 38%` 虚线框（不塌陷） |
 | 实时落位指示 | `DropIndicator` 横线 2px `accent-solid`，宽度 = 字段列宽（值列右缘），位置随指针每帧更新；同时目标间隙预留 4px；指示线**仅在可落位时出现**（不可跨出当前分组 / 不可落在标题前） |
 | 落位 | 松手即改顺序并**立即**重排 + 写入持久化；播报「<字段> 移动到第 N 位」 |
-| 约束 | ① 标题不可拖（恒首位）；② 同分组内排序（默认；跨分组排序 v3.1 再开）；③ 元数据区内部可排序；④ 危险区不可拖；⑤ 不可把系统字段拖到用户字段之前（若拖到边界则吸附到允许的最近位置） |
+| 约束 | ① 标题不可拖（恒首位）；② 同分组内排序（默认；跨分组排序 v3.1 再开）；③ 元数据区内部可排序；④ 危险区不可拖；⑤ 不可把系统字段拖到用户字段之前（若拖到边界则吸附到允许的最近位置）；⑥ **待办 hero 三行（状态 / 截止 / 提醒）为固定主控件 `DetailPanelProps`，不参与字段拖拽**（Item 164 登记豁免，v3.1 再评估纳入） |
 | 键盘 | 手柄为 `button`，`Tab` 可达；`Space` 拿起 → `↑/↓` 移动（指示线同步）→ `Space/Enter` 放下 → `Esc` 取消并还原；`aria-live` 播报 |
 | 持久化键 | **localStorage `shiguang_field_order_v1`** = `{ "<specUrn>": string[] }`（字段 key 顺序，仅用户可见字段；未知 key 丢弃；schema 新增字段按默认顺序追加到末尾；空/损坏 → 回退默认顺序） |
 | 与视图字段顺序的关系 | 右侧栏拖拽写 **spec 级**顺序；DataView 字段配置拖拽写 **view 级**顺序（§24.4）；读取优先级：**view 级 `fieldOrder`（仅 DataView 内） > spec 级 `shiguang_field_order_v1` > schema 默认顺序**；右侧栏恒读 spec 级（不随视图变） |
@@ -2023,7 +2023,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 
 | # | 交互 | 契约（唯一实现入口：`DataViewTable` + 共享子组件） | 验收要点 |
 | --- | --- | --- | --- |
-| 1 | **行选择** | 表头全选复选框（`indeterminate` 半选态）+ 行复选框 + `Ctrl/Cmd` 切换 + `Shift` 范围选择 + 工具条「已选 N / 共 M」计数 + 清除；**选择列缺省关闭**（`ViewConfig.selection?: boolean`，缺省 `false`；字段配置 / 工具栏可开，避免「默认给多」）；批量动作本轮只做「计数 + 清除 + 复用现有删除（对象支持时）」，**不做跨对象/批量字段编辑** | `selectionCols` 可测；全选→全行 checkbox 选中→半选态正确；Ctrl/Cmd 多选、Shift 区间；计数准确；清除 0 |
+| 1 | **行选择** | 表头全选复选框（`indeterminate` 半选态）+ 行复选框 + `Ctrl/Cmd` 切换 + `Shift` 范围选择 + 工具条「已选 N / 共 M」计数 + 清除；**选择列缺省关闭**（`ViewConfig.selection?: boolean`，缺省 `false`；字段配置 / 工具栏可开，避免「默认给多」；开关写入 `data_views_v2` 持久化，刷新保持；移动端卡片行选择同遵循同一开关）；批量动作本轮只做「计数 + 清除 + 复用现有删除（对象支持时）」，**不做跨对象/批量字段编辑** | `selectionCols` 可测；全选→全行 checkbox 选中→半选态正确；Ctrl/Cmd 多选、Shift 区间；计数准确；清除 0 |
 | 2 | **`+ 新建行`** | 表格末行（分组时每组末行）提供 `+ 新建行`；点击打开 **`ObjectFormModal`**（分组时**预填 `groupBy` 值**）；**不得内联输入**（遵守 §26.1 对象内输入框移除） | 点击弹出 `ObjectFormModal`；分组时新建对象带该组值；无内联 input |
 | 3 | **表头 hover 菜单** | 表头 hover 出现菜单入口（列排序 ↑/↓、隐藏此列、按此列分组、字段配置…、自适应列宽）；全部复用现有回调/状态，不新造状态源；表头右键同类菜单 | 菜单项均可触发且写回 `view.sort / fields.hidden / groupBy / fields.widths` |
 | 4 | **单元格 / 分组行 / 表头右键菜单** | `role="menu"`：单元格 = 打开详情 / 复制值 / 隐藏列 / 按此列分组 / 排序；分组行 = 展开/折叠分组 + 计数；表头 = #3；各自独立菜单（不串菜单）；`Esc` 关、焦点归还 | 右键三类目标均出对应菜单；分组行菜单可折叠/展开 |
@@ -2228,6 +2228,17 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 不改项 | 运行时实现（`dataViewModel.ts` / `useDataViewPrefs.ts` / `DataView*.tsx` / `index.css` / 各 `*Schema.ts` / 旧 `viewConfig.ts`）与全部测试断言；`ViewConfig` 新增 `collapsedGroups?` / `selection?` 仅作规范先行目标，由阶段 1 线 A 落代码 |
 | 验收（规范层） | `docs/design/design.md` 内部无矛盾（旧「6 内置不可删」「默认视图 = 6」已就地修订）；`docs/design/architecture-v3.md` §5 阶段表已加入 item 144 修复阶段 0–4；`tsc --noEmit` + `pnpm check` + `pnpm build` 全绿（本任务未改运行时/断言） |
 
+#### Item 164 变更记录（阶段 8 收尾 · Owner 拍板 4 项）`[N]`
+
+| 项 | 落库内容 |
+| --- | --- |
+| 行选择列缺省关闭（§24.6.1 #1） | `ViewConfig.selection?: boolean`（`src/utils/viewConfig.ts` 归一缺省省略 = `false`）；`DataViewTable` 由原先常显改为 `view.selection === true` 才显示选择列（表格 + 移动卡片同遵循）；选择工具条开关 `[data-selection-toggle]` 打开/关闭后写 `data_views_v2` 持久化（`useDataViewPrefs.updateView`），刷新保持；全选 / indeterminate / Ctrl·Cmd / Shift / 已选计数 / 清除能力保留；关闭时清空已选 |
+| 手机推荐 chips 视觉 24（§22.5 / §28.2） | `src/index.css` 手机断点 `.sg-composer-suggestions button` 由 32 → **24**（= `--chip-height`）；`::before` 外扩 `-10px -1px` → 热区 **44**（≥40 下限，保持既有热区），既有单行横滑 + 右缘 24px 渐隐 mask 保持；设计规范无需例外登记（与 §22.5 同值） |
+| 笔记阅读页主标题 `.doc-title`（§21.3.1 / §21.4） | `ObjectWorkspace` 笔记阅读态主标题（标题输入 / 回退 h1）套 `.doc-title`（18/600/24；`!mb-0` 保持既有间距），`.doc-title` 从死 CSS 变为被消费；`verify-v3-typography-cdp.mjs` 增补存在性 + computed `18/600/24` 断言 |
+| 旧组件 / 死文件清理（architecture-v3 §5 阶段 8） | 抽出 `StatusCell` → `src/components/shared/statusCell.tsx`、`objectCountText` → `src/components/shared/objectMeta.ts`；删除 22 个死文件（ObjectTable / objectTableModel / FieldConfigDialog / Board / boardUtils / CardView / AppFlowy 4 件 / QuickAdd 3 件 / ObjectPageShell / ListTools / TableConfigControl / TaskBoard / TodoBoardConfigControl / todoBoardPrefs / TodoBoardCard / TaskBoardCard / IdeaBoardCard / HomeDigestPanel / homeDigestRows）；清 `App.tsx` / 各 View 残留 `onQuickCreate` 与 `shared/index.ts` 旧导出；对应仅测旧实现的单测/断言删除或按新实现校准 |
+| 规范取值校准 | §27.2 flyout x 断言改「折叠 rail 展开层右缘 + 4（实测 220 = 展开覆盖层 216 + 4）」；§23.6 登记待办 hero 三行拖拽豁免；§25.6 <1280 周视图面板覆盖层（不压缩列宽，1024×640 列宽 ≥64）；`ContactAvatar` xs 字重 600 → **500**（对齐 §21 `--fs-11` 500）；`verify-v3-align-cdp.mjs` 选择断言先开启选择列再测 + 新增默认无选择列 / 开启后出现 / 持久化断言；`verify-item162-cdp.mjs` chips 视觉 24 断言 |
+| 文档 / 注释收尾 | `AGENTS.md` 必读表升 design.md v3.0（§21–§32 / DataView·Schema 规范 / run-all 验收命令）；`CHANGELOG.md` 补 v3 用户可见变更摘要；4 处陈旧注释清理（`uiKit.ts` / `MarkdownRenderer.tsx` / `ObjectCheckbox.tsx` / `SchemaFieldEditor.tsx`）；验收证据 `docs/design/ui-item164-acceptance.md` + `ui-item164-shots/` + `scripts/verify-item164-cdp.mjs` |
+
 ---
 
 ## 25. 日历 v3.0（定稿：去图例 · 右栏同源 · 开合交互 · 键盘/右键 · 舞台比例）`[N]`
@@ -2327,7 +2338,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 首屏滚动 | 进入周视图自动滚动到工作时段：今天在周内 → `max(08:00, 当前时刻 − 1h)`（深夜不早于 08:00，避免停在全天空白处）；今天不在周内 → `08:00`；`scrollTop = min(时间轴顶部偏移 + 分钟/60 × 48px, 最大可滚动距离)`（1440×900 视口内容不足时贴底 → 08:00 仍位于可视区顶部 ≈35px；1440×700 / 1024×640 可精确顶对齐）；切换月/周保留 `scrollTop`（首次进入才自动定位） |
 | 事件块 | 保留 `title` 全文（`标题 · 时间 · 地点`）+ hover 提示；两行可读 = 标题（14/500）+ 时间 · 地点（12/400 tabular）；高度 ≥64px（1.5h+）允许标题 `line-clamp-2`（14/500）折两行；窄列（列宽 <120px，面板展开）去掉行内图标并收紧内边距（`px-0.5`），最小可读宽 64；任何截断必须落在有 `title` 全文的块内 |
 | 全天行 chip | 可见文案只放金额缩写 `¥1,280`（整数不带小数，§22.8；≥1 万 `¥1.2 万`；多笔 `+N`），不截成 `¥1,280.0…`；「到期 / X 笔账单」语义在 `title` / `aria-label` |
-| 让位 | 面板展开时周视图随槽位正向让位收缩，事件块无重叠、无裁切、一页不滚动 |
+| 让位 | ≥1280：面板展开时周视图随槽位正向让位收缩，事件块无重叠、无裁切、一页不滚动；**<1280（768–1279）：周视图面板改覆盖层**（`position:absolute` 贴舞台右缘，不压缩周列宽；1024×640 + 400 面板实测列宽 ≥64px，修 R31 P1-4 窄列残留；Item 164）。月视图保持既有让位收缩（7 列全可见） |
 | 禁用 | 首屏停在 00:00 大段空白；事件块落卡片底边被裁；无 title 的硬截断 |
 
 ### 25.7 日历禁止用法（专项）
@@ -2488,7 +2499,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | hover 覆盖层形态 | **绝对定位覆盖**（`position: absolute; left: 0; top: 0; bottom: 0`），宽度 `prefers 宽`；**背景 `surface-1` 100% 不透明** + 右侧 1px `hairline` + `--sg-shadow-popover`；**禁止**半透明材质（原 `surface 82% + blur 20px` 会叠字，修 P2-1）；不推挤主区（主区不位移、无横向滚动） |
 | 宽度过渡 | `width 200ms ease-out`；`prefers-reduced-motion` 关闭过渡 |
 | 分区标题 | 折叠态 = 28px 高容器内一条 `hairline`（与展开态的 `12/600` 标题行同高）；hover 展开后同一容器显示标题文字（高度不变 → 下方项不位移） |
-| 分组项（有 children） | **折叠态**：hover / 点击父项 → 右侧 `SidebarFlyout`（`x = 当前可见侧栏右缘 + 4`：折叠 rail 未展开时为 `64 + 4 = 68`，hover 展开覆盖层时为 `sidebarWidth + 4`；`y` 顶对齐父项顶 ±2；宽 180 / 项高 32；含当前子项高亮 `surface-2` + `ink` + 左侧 2px accent 条）；指针进入 flyout 保持展开（离开延迟 120ms）；点击父项本身 → 进入默认子项（当前 active 子项 / 上次访问的子项 / 第一个子项）；右缘箭头（hover 展开时可见）点击 = 开合 flyout（不导航）。**固定展开态**（`collapsed=0`）：组内联展开（子项 32，仅固定展开态允许推动下方项），点击父项 = 进入父项自身视图并展开组 |
+| 分组项（有 children） | **折叠态**：hover / 点击父项 → 右侧 `SidebarFlyout`（`x = 当前可见侧栏右缘 + 4`：hover 展开覆盖层时为 `展开层右缘 + 4`（实测 `220 = 216 + 4`，Item 164 校准；不再写 `64 + 4`）；`y` 顶对齐父项顶 ±2；宽 180 / 项高 32；含当前子项高亮 `surface-2` + `ink` + 左侧 2px accent 条）；指针进入 flyout 保持展开（离开延迟 120ms）；点击父项本身 → 进入默认子项（当前 active 子项 / 上次访问的子项 / 第一个子项）；右缘箭头（hover 展开时可见）点击 = 开合 flyout（不导航）。**固定展开态**（`collapsed=0`）：组内联展开（子项 32，仅固定展开态允许推动下方项），点击父项 = 进入父项自身视图并展开组 |
 | 滚动位置 | hover 展开 / 收起**不重置** `nav.scrollTop`（同一 `nav` 节点，不改 key / 不重新挂载）；展开时若当前 active 项不在视口内 → 仅调整 `nav.scrollTop` 到 `nearest` 一次（不滚其它项 / 不滚页面） |
 | 焦点与键盘 | Tab 进入 rail 整条自动展开；`↑/↓` 在项间移动（roving）；`Enter/Space` 选中；`→` 有子项时打开 flyout / 展开分组；`←` 收起；`Esc` 收起 hover 展开；折叠态每项有 `title` 全量文案；rail 容器 `aria-label="主导航"`，hover 展开期间 `data-sidebar-expanded="true"` |
 | **active 指示** | 两态一致且清晰：选中项 = `surface-2` 抬升底 + `ink` 文字/图标 + **左侧 2px `accent-solid` 竖条**（高 20，贴 x=0，y 居中，圆角 999）；父级含 active 子项（折叠时不可见子项）= `surface-muted 80%` 底 + `ink`（**无**竖条）；hover = `surface-3` 底 + `ink`；focus-visible = 2px 环 |
@@ -2502,7 +2513,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 垂直位不变 | 折叠态测得每个一级项 `rect.top`；hover 展开后同一项 `rect.top` 差值 ≤ 1px（全部项成立） |
 | 无额外上下移动 | 指针停在折叠态某项中心 → hover 展开后该位置命中同一项按钮（`document.elementFromPoint` 命中同一 `item.id`） |
 | 无叠字 | hover 展开截图：覆盖区内背景与文字不出现下层内容透出（背景 alpha = 1） |
-| 子项可达 | 折叠态 hover 分组项 → flyout 出现在 `x = 64 + 4`，`y` 与父项顶对齐（±2），子项可点 |
+| 子项可达 | 折叠态 hover 分组项 → flyout 出现在 `x = 折叠 rail 展开层右缘 + 4`（实测 `220 = 216 + 4`），`y` 与父项顶对齐（±2），子项可点 |
 | 滚动保持 | 展开/收起前后 `nav.scrollTop` 相等（除 active 不在视口的首次 `nearest` 滚动） |
 | active 指示 | 折叠 + 展开两态均有 2px accent 竖条（宽 ≥2、高 20±1）与 `surface-2` 底（`data-sidebar-active-bar`） |
 | 不推挤 | hover 展开前后主区 `main.getBoundingClientRect().left` 不变 |
@@ -2603,6 +2614,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 单测 | `src/utils/uiItem162.test.ts`（新增）；口径校准：`uiMobile` / `uiItem76` / `uiItem80` / `uiV3Tokens`（按新规范值替换，不放宽） |
 | CDP | `scripts/verify-item162-cdp.mjs`（390×844 / 375×812 / 412×915 × 浅/深色；设置 / 总览 / 待办卡片 / 详情 Sheet / 日历 / 记录页 composer + 字体基线与键盘焦点）；证据 `docs/design/ui-item162-acceptance.md` + `ui-item162-shots/` |
 | 桌面不回归 | 桌面 6 档字阶 / 行高唯一映射 / 设置页 28·32·34 按钮 / composer 14/24 不变；`node scripts/verify-v3-typography-cdp.mjs` 保持 53/53 全绿 |
+| Item 164 校准 | 手机 chips 视觉 32 → **24**（§22.5 同值，`::before` 外扩 -10 → 热区 44 ≥40）；横滑 / 右缘 24px 渐隐不变；`verify-item162-cdp.mjs` 断言同步为「视觉 24 + 热区 ≥40」 |
 
 ---
 
@@ -2844,6 +2856,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 - **整改状态（Item 142 · 阶段 6A）**：**P0-4**（记录页重构 4 块 + 布局铁律，四视口实测）、**P2-1**（侧栏 hover 覆盖层不透明 surface-1 + 垂直位不变 + SidebarFlyout）、**P2-5**（对象总览单卡 ≤88 / 首屏 ≥8 / 3-2-1 列）与 **P2-7 桌面部分**（记录页推荐 chips 换行不裁）已关闭；证据见 `docs/design/ui-item142-acceptance.md`、`docs/design/ui-item142-shots/` 与 `scripts/verify-item142-cdp.mjs`（独立端口 + 隔离 `SHIGUANG_DATA_DIR`）。移动端专属项（设置页 P0-3 / P1-3 / P1-6 / P2-7 手机）留给阶段 7。
 - **整改状态（Item 143 · 阶段 6B）**：P1-1（`dark:text-slate-950` 全站清零 + `uiItem123` 全仓扫描）、P2-2（桌面设置所有按钮 ∈ {28,34} + 输入 14/34 + 聚焦环 + 留白收口）、P2-4（视图标签渐隐横滚 + min-width 64 + 新增/字段面板左边界 clamp `minLeft` + 80vh 内滚）、P2-3（`.sg-kbd` / 旧涟漪光扫死样式删除 + 陈旧注释校准）已关闭；证据见 `docs/design/ui-item143-acceptance.md`、`docs/design/ui-item143-shots/` 与 `scripts/verify-item143-cdp.mjs`。
 - **契约冻结（Item 146 · DataView 阶段 0）**：依据 `docs/design/dataview-quality-audit-v2.md`（item 144）修订 §4 / §21 / §22 / §24 / §31.5 与 `src/components/dataview/types.ts`（仅类型扩展）；**不关闭审计项、不改运行时与断言**；修复拆分与写域见 `docs/design/architecture-v3.md` §5「item 144 修复阶段 0–4」。验收脚本（`verify-item144-{viewset,fields,group,align,typography}-cdp.mjs`）由独立验收方在阶段 4 先冻结再跑。
+- **整改状态（Item 164 · 阶段 8 收尾）**：行选择列缺省关闭 + 开关持久化（§24.6.1 #1）、手机 chips 视觉 24（§22.5）、笔记阅读页 `.doc-title` 18/600/24（§21.3.1/§21.4）、旧组件死文件清理（22 个）、§27.2 flyout 取值 / §23.6 hero 豁免 / §25.6 <1280 周视图覆盖层 / `ContactAvatar` xs 11/500 与 AGENTS/CHANGELOG/注释收口；证据见 `docs/design/ui-item164-acceptance.md`、`ui-item164-shots/` 与 `scripts/verify-item164-cdp.mjs`；`run-all.mjs --strict` 断言总数更新为 >493 且 fail=0。
 - **整改状态（Item 162 · 阶段 7 移动端收口）**：**P0-3**（设置页破损：每日结算单行 64×24 / 开关落卡片内 / 「动效 开 [开关]」「提示音 关 [开关]」读序 / 分组 16/600）、**P1-3 手机部分**（设置按钮 40·主操作 44、设置输入 44/16、视图标签 40 热区、Sheet 关闭/三操作命中 40、Tab Bar 文案 12/400 + 选中 ink）、**P1-6**（FAB 右下 right 16 / bottom = tabbar + 16 与 Tab 零交集；`html[data-overlay-open]` 隐藏与恢复；滚动区底部 padding 72）、**P2-7 手机部分**（推荐 chips 单行横滑 + 右缘 24px 渐隐且滑到末尾自动关闭；详情长文本空值淡 placeholder「—」高 108；详情 Sheet ≤92dvh）已关闭；证据见 `docs/design/ui-item162-acceptance.md`、`docs/design/ui-item162-shots/`、`scripts/verify-item162-cdp.mjs`（3 视口 × 浅/深色 316 项断言全绿）与 `src/utils/uiItem162.test.ts`；桌面 `verify-v3-typography-cdp.mjs` 保持 53/53 全绿。
 
 ### 31.5 测试与验收纪律（Item 146 契约冻结 · 硬门槛）`[N]`
@@ -2889,7 +2902,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 23 | §17 CSS figcaption 用 `--fs-11` | 改 `--fs-12`（与 §6 12/400 一致） | `[S]` | `index.css`（Item 133 已落库：`font-size: var(--fs-12)`） |
 | 24 | `--sg-space-5/6/8` 文档 20/24/32 vs 实现 24/24/24；composer 圆角 15；设置小按钮无 min-height | §7 v3.0 纠正：`--sg-space-5/6/8 = 20/24/32`；抽屉分组间距用显式 `--sg-detail-panel-gap: 24px`；`.sg-composer-card` = 12；`.sg-settings-btn` 桌面 min-h 28；新增 `--sg-space-1-5: 6px` 半档（仅登记处） | `[N]` | `index.css`（Item 133 已落库）、`designTokens.ts` |
 | 25 | 六视图 / 右侧栏字段拖拽 / 记录页 / 侧栏交互无规范 | 已收进 §21–§28（本章 1–21 条） | `[N]` | 见 `docs/design/architecture-v3.md` |
-| 26 | 规范版本号 v2.1 | **v3.0**；§1–§20 保留 v2.1 编号与内容（数值除本表条目外不变）；AGENTS.md 必读表与回归断言仍引用 v2.1，待实现阶段与 `uiItem123/uiItem117` 断言一并升级 | `[N]` | `AGENTS.md`（后续 worker，本任务仅改 docs/） |
+| 26 | 规范版本号 v2.1 | **v3.0**；§1–§20 保留 v2.1 编号与内容（数值除本表条目外不变）；**Item 164 已升级**：AGENTS.md 必读表指向 design.md v3.0（§21–§32 / DataView·Schema 规范 / run-all 验收命令），`uiItem123` / `uiItem117` 断言同步升级 | `[N]` | `AGENTS.md`、`CHANGELOG.md`（Item 164） |
 
 
 > **Item 162 阶段 7 移动端落库进度**（§28 收口）：§32 第 17 条（移动端设置页 / FAB / Sheet / chips）已落代码——`index.css` 仅移动断点内的开关 label 规则、按钮 40/44、输入 44、FAB 右下、详情 Sheet 92dvh、chips 渐隐 mask；`MobileSheet` 写 `data-overlay-open`；`MobileTabBar` 12/400 + ink 选中；`DailySweepPanel` / `FeedbackPanel` 开关行 anatomy；`SchemaFieldEditor` 长文本空值 placeholder；`App.tsx` 非 capture 底部 padding 72。§28.2 增补日历格内图标例外与详情 inline 控件例外；§28.8 登记落点与验收。

@@ -109,7 +109,7 @@ test('117-A: 规范落库 — design.md 为唯一权威，旧两份规范顶部�
   }
   const agents = read('AGENTS.md');
   assert.match(agents, /\| \[docs\/design\/design\.md\]\(docs\/design\/design\.md\) \|/, 'AGENTS.md 必读表应列入 design.md');
-  assert.match(agents, /design\.md v2\.1（Item 123/, 'AGENTS.md 应将 design.md v2.1 标为 UI 权威规范');
+  assert.match(agents, /design\.md v3\.0/, 'AGENTS.md 应将 design.md v3.0 标为 UI 权威规范（Item 164 升级）');
 });
 
 test('117-B: 字体栈 — Owner 指定 sand 栈（Inter 起头、无旧栈残留）+ design.md mono + 自托管 Inter 保留', () => {

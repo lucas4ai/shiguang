@@ -4,12 +4,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SPEC_URNS, type ShiguangObject } from '@shiguang/core';
 import {
-  columnOrderWithSelection,
-  defaultColumnWidths,
-  SELECT_COLUMN_ID,
-  type ObjectTableColumn,
-} from '../components/shared/objectTableModel';
-import {
   groupByTimelineGranularity,
   readSavedTimelineGranularity,
   saveTimelineGranularity,
@@ -43,8 +37,6 @@ const dataViewSrc = read('src/components/dataview/DataView.tsx');
 const dataViewTimelineSrc = read('src/components/dataview/DataViewTimeline.tsx');
 const mediaView = read('src/features/media/MediaView.tsx');
 const objectTimeline = read('src/components/shared/ObjectTimeline.tsx');
-const objectTable = read('src/components/shared/ObjectTable.tsx');
-const shell = read('src/components/shared/ObjectPageShell.tsx');
 const mediaUtils = read('src/features/media/mediaUtils.ts');
 const noteViews = read('src/utils/noteViews.ts');
 
@@ -99,24 +91,13 @@ test('Item 106 A: 笔记表格不再启用 selectable / rowSelection / 批量选
   assert.match(notesView, /<ObjectPage/, '笔记使用 v3 通用对象页壳');
   assert.match(notesView, /onOpen=\{onSelect\}/, '整页详情打开方式保持既有（item 84 口径不变）');
   const dvTable = read('src/components/dataview/DataViewTable.tsx');
-  assert.ok(!/rowSelection|selectable|data-table-selection-bar/.test(dvTable), 'DataViewTable 无行选择列 / 批量选择条');
-  assert.ok(!/data-col-select|sg-todo-check/.test(dvTable), 'DataViewTable 表格左侧无选择键');
+  assert.ok(!/rowSelection|selectable|data-table-selection-bar/.test(dvTable), 'DataViewTable 无旧 rowSelection / 批量选择条');
+  assert.ok(!/data-col-select|sg-todo-check/.test(dvTable), 'DataViewTable 表格左侧无完成勾选键');
+  // Item 164（§24.6.1 #1）：行选择列缺省关闭（view.selection === true 才渲染），不再是旧 ObjectTable 的 selectable 默认关闭模型
+  assert.match(dvTable, /const selectionOn = view\.selection === true;/);
 });
 
-test('Item 106 A: ObjectTable opt-in 选择默认关闭；其它对象表格均无同类误用', () => {
-  assert.match(objectTable, /selectable = false,/, 'ObjectTable 默认不渲染行选择列');
-  const columns: ObjectTableColumn[] = [
-    { key: '标题', label: '标题', render: () => null },
-    { key: '状态', label: '状态', render: () => null },
-  ];
-  const order: string[] = ['标题', '状态'];
-  assert.deepEqual(columnOrderWithSelection(columns, order, false), order, '非 selectable 不插入选择列');
-  assert.equal(columnOrderWithSelection(columns, order, true)[0], SELECT_COLUMN_ID);
-  const widths = defaultColumnWidths(columns, [], false);
-  assert.equal(widths[SELECT_COLUMN_ID], undefined, '非 selectable 无选择列宽度');
-  const sum = Object.values(widths).reduce((acc, v) => acc + v, 0);
-  assert.ok(Math.abs(sum - 100) < 0.05, `非 selectable 数据列宽恒和 100（实测 ${sum}）`);
-
+test('Item 106 A（Item 164 校准）: DataViewTable 行选择列缺省关闭；其它对象表格均无同类误用', () => {
   const objectViews = [
     'src/features/TodoView.tsx',
     'src/features/task/TaskView.tsx',
@@ -270,7 +251,7 @@ test('Item 106 C: 时间线粘性分组头必须在内容滚动容器内 sticky 
   assert.equal(objectTimeline.includes('-mt-'), false, '共享时间线组件不得用负上边距');
 
   // 滚动容器归属：内容区是唯一滚动容器（sticky 分组头相对它定位）。
-  assert.match(shell, /data-object-content className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-1"/);
+  assert.match(read('src/components/dataview/DataView.tsx'), /data-object-content/);
   // Item 135/137：视觉与笔记均迁入 ObjectPage + DataView（唯一滚动容器 [data-object-content] 在 DataView 内）
   assert.match(mediaView, /<ObjectPage/, '视觉使用 v3 通用对象页壳');
   assert.match(notesView, /<ObjectPage/, '笔记使用 v3 通用对象页壳');

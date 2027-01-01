@@ -88,7 +88,7 @@ test('122-A: 规范落库 — design.md v2.x 来源标注 + 差异表；旧文�
   // AGENTS.md 必读表指向 v2.0
   const agents = read('AGENTS.md');
   assert.match(agents, /docs\/design\/design\.md/, 'AGENTS.md 必读表应列 design.md');
-  assert.match(agents, /v2\.[01]/, 'AGENTS.md 应标注 design.md v2.x');
+  assert.match(agents, /v3\.[0-9]/, 'AGENTS.md 应标注 design.md v3.x（Item 164 升级）');
   assert.ok(!/Owner v1\.1 设计规范是唯一权威/.test(agents), 'AGENTS.md 不应再写 v1.1');
   // 验收文档存在
   assert.ok(fs.existsSync(path.join(root, 'docs/design/ui-item122-acceptance.md')), '缺少 ui-item122-acceptance.md');

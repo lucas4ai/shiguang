@@ -15,7 +15,7 @@
  *     底边落在视口底 − padding；
  *   - 一屏不滚动：`main.scrollHeight === clientHeight`。
  *
- * 旧 `HomeDigestPanel` 保留不引用（验收通过后可切换 / 清理）。
+ * 旧 `HomeDigestPanel` / `homeDigestRows` 已由 Item 164 删除（死文件清理）。
  */
 import type { ReactNode } from 'react';
 import { Circle, Inbox, Layers, Sparkles, BellRing } from 'lucide-react';

@@ -1263,3 +1263,22 @@ test('Item 154 回归：pristine 旧 6 内置不再因 schema 派生默认被误
   ];
   assert.deepEqual(migrateViewsV2(todoSchema, todoOld).map((v) => v.id), ['table', 'board']);
 });
+
+test('Item 164: selection 视图配置 — sanitize 保留开启 / 缺省关闭；copyFrom 复制；新建缺省关闭', () => {
+  const base = normalizeViewConfig(
+    { id: 'v_sel', name: '选择列', type: 'table', schemaUrn: SPEC_URNS.TODO, selection: true },
+    SPEC_URNS.TODO
+  )!;
+  assert.equal(base.selection, true);
+  const clean = sanitizeViewForSchema(todoSchema, base);
+  assert.equal(clean.selection, true, 'sanitize 保留显式开启');
+  const off = normalizeViewConfig(
+    { id: 'v_sel_off', name: '选择列', type: 'table', schemaUrn: SPEC_URNS.TODO, selection: false },
+    SPEC_URNS.TODO
+  )!;
+  assert.equal(sanitizeViewForSchema(todoSchema, off).selection, undefined, '缺省（false/省略）不落字段');
+  const copy = createViewForSchema(todoSchema, { id: 'af_sel_copy', name: '副本', type: 'table', copyFrom: base });
+  assert.equal(copy.selection, true, '复制视图继承开启态');
+  const fresh = createViewForSchema(todoSchema, { id: 'af_sel_new', name: '新视图', type: 'table' });
+  assert.equal(fresh.selection, undefined, '新建视图缺省关闭');
+});

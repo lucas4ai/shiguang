@@ -180,3 +180,19 @@ test('viewConfig Item 146: collapsedGroups 可选字段 — 归一化去重、�
   });
   assert.deepEqual(created.collapsedGroups, ['upcoming']);
 });
+
+test('viewConfig: Item 164（§24.6.1 #1）selection 缺省关闭 —— 省略/false 归一为不落字段，仅 true 持久化', () => {
+  const base = { id: 'v_sel', name: '选择列', schemaUrn: 'urn:a' };
+  const omitted = normalizeViewConfig(base)!;
+  assert.equal(omitted.selection, undefined, '缺省省略（= 关闭）');
+  const falseView = normalizeViewConfig({ ...base, selection: false })!;
+  assert.equal(falseView.selection, undefined, 'false 不落字段（缺省关闭）');
+  const trueView = normalizeViewConfig({ ...base, selection: true })!;
+  assert.equal(trueView.selection, true, 'true 持久化');
+  const bogus = normalizeViewConfig({ ...base, selection: 'yes' })!;
+  assert.equal(bogus.selection, undefined, '非布尔 true 不可开启');
+  const created = createViewConfig({ id: 'af_sel', name: '选择列', schemaUrn: 'urn:a' });
+  assert.equal(created.selection, undefined, '新建视图缺省关闭');
+  const copied = createViewConfig({ ...trueView });
+  assert.equal(copied.selection, true, 'createViewConfig 保留显式开启');
+});

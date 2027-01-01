@@ -1,0 +1,142 @@
+{
+  "generatedAt": "2027-01-01T12:20:48.089Z",
+  "mode": "strict",
+  "total": 498,
+  "pass": 498,
+  "fail": 0,
+  "scripts": [
+    {
+      "key": "viewset",
+      "script": "node scripts/verify-v3-viewset-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-stage8-final\\docs\\design\\ui-item164-shots\\run-all\\viewset",
+      "exit": 0,
+      "durationMs": 129551,
+      "summary": {
+        "total": 81,
+        "pass": 81,
+        "fail": 0,
+        "byGroup": {
+          "defaults": {
+            "pass": 55,
+            "fail": 0
+          },
+          "manage": {
+            "pass": 13,
+            "fail": 0
+          },
+          "migration": {
+            "pass": 13,
+            "fail": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "fields",
+      "script": "node scripts/verify-v3-fields-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-stage8-final\\docs\\design\\ui-item164-shots\\run-all\\fields",
+      "exit": 0,
+      "durationMs": 240024,
+      "summary": {
+        "total": 52,
+        "pass": 52,
+        "fail": 0,
+        "byGroup": {
+          "fields": {
+            "pass": 27,
+            "fail": 0
+          },
+          "search": {
+            "pass": 18,
+            "fail": 0
+          },
+          "aliases": {
+            "pass": 7,
+            "fail": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "group",
+      "script": "node scripts/verify-v3-group-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-stage8-final\\docs\\design\\ui-item164-shots\\run-all\\group",
+      "exit": 0,
+      "durationMs": 143316,
+      "summary": {
+        "total": 65,
+        "pass": 65,
+        "fail": 0,
+        "byGroup": {
+          "group": {
+            "pass": 56,
+            "fail": 0
+          },
+          "collapse": {
+            "pass": 5,
+            "fail": 0
+          },
+          "mobile": {
+            "pass": 2,
+            "fail": 0
+          },
+          "unsupported": {
+            "pass": 2,
+            "fail": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "align",
+      "script": "node scripts/verify-v3-align-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-stage8-final\\docs\\design\\ui-item164-shots\\run-all\\align",
+      "exit": 0,
+      "durationMs": 246623,
+      "summary": {
+        "total": 246,
+        "pass": 246,
+        "fail": 0,
+        "byGroup": {
+          "align:1440x900": {
+            "pass": 110,
+            "fail": 0
+          },
+          "align:1024x640": {
+            "pass": 110,
+            "fail": 0
+          },
+          "align:interaction": {
+            "pass": 26,
+            "fail": 0
+          }
+        }
+      }
+    },
+    {
+      "key": "typography",
+      "script": "node scripts/verify-v3-typography-cdp.mjs,--out,E:\\Project\\ORCA\\workspace\\shiguang\\v3-stage8-final\\docs\\design\\ui-item164-shots\\run-all\\typography",
+      "exit": 0,
+      "durationMs": 120635,
+      "summary": {
+        "total": 54,
+        "pass": 54,
+        "fail": 0,
+        "byGroup": {
+          "surfaces": {
+            "pass": 38,
+            "fail": 0
+          },
+          "roles": {
+            "pass": 6,
+            "fail": 0
+          },
+          "typography": {
+            "pass": 7,
+            "fail": 0
+          },
+          "composer": {
+            "pass": 3,
+            "fail": 0
+          }
+        }
+      }
+    }
+  ]
+}

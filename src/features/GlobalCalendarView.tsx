@@ -87,7 +87,7 @@ import {
   type EntryKind,
   type SpecCalendarVisual,
 } from './calendar/calendarEntry';
-import { StatusCell } from '../components/shared';
+import { StatusCell } from '../components/shared/statusCell';
 import { buildMonthGrid, dayKeyOf } from '../features/todo/todoDates';
 import {
   buildAllDayDayMap,
@@ -1131,6 +1131,7 @@ export default function GlobalCalendarView({
       className="flex min-h-0 flex-1 flex-col gap-2 sg-calendar md:mx-auto md:w-full md:max-w-[1120px] md:gap-3"
       data-global-calendar
       data-calendar-panel-open={desktopPanelOpen ? 'true' : 'false'}
+      data-calendar-tier={tier}
       style={{ '--sg-calendar-rows': monthRows } as CSSProperties}
     >
       {/* Item 125 顶部工具栏：左 = 年月标题（16/600/1.35 左对齐单行）+ 上月/下月/今天 + 月/周切换；

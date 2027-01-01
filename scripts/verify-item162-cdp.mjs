@@ -15,7 +15,7 @@
  *  B. Tab Bar + FAB（P1-6）：4 项命中宽 ≥44 高 ≥40、文案 12/400；FAB 56×56 右下 right 16 / bottom = tabbar 上沿 − 16、
  *     与任一 Tab 矩形交集 = 0；Sheet 打开时 FAB 隐藏（html[data-overlay-open='true']）且关闭恢复。
  *  C. 记录页（§26.2 / §28.4 / §28.5 / P2-7 手机）：一屏不滚动（main scrollH === clientH）、composer 落底且不被 Tab 覆盖、
- *     chips 单行横滑 + 右缘 24px 渐隐（mask-image + data-chips-fade-right）、滑到末尾渐隐消失、chip 热区 ≥40、
+ *     chips 单行横滑 + 右缘 24px 渐隐（mask-image + data-chips-fade-right）、滑到末尾渐隐消失、chip 视觉 24（Item 164）+ 热区 ≥40、
  *     文本域 16/24、块行高 40 + meta 12/400。
  *  D. 对象总览（§26.3 / §28.5）：无横溢、类型行 ≥40、FAB 与 Tab 零重叠。
  *  E. 待办表格移动卡片（§4.5 / §28.5）：卡片列表可见 / 桌面表格隐藏、行高 ≥44、标题 14/24/500、tag 11/14、
@@ -513,7 +513,8 @@ for (const vp of VIEWS) {
     beat('记录页：输入 16/24（平台例外）', home.ta === '16px/24px', home.ta);
     beat('记录页：块行高 40（§26.2）', home.rows.length === 0 || home.rows.every((x) => x === 40), home.rows);
     beat('记录页：推荐 chips 单行横滑 + 右缘渐隐（§22.5）', Boolean(home.chips) && home.chips.overflowX === 'auto' && home.chips.sw > home.chips.cw && home.chips.mask !== 'none' && home.chips.fadeRight === 'true', home.chips && { overflowX: home.chips.overflowX, sw: home.chips.sw, cw: home.chips.cw, fadeRight: home.chips.fadeRight, mask: home.chips.mask.slice(0, 60) });
-    beat('记录页：chip 热区 ≥40（视觉 32 + 伪元素外扩）', Boolean(home.chips) && home.chips.minHitH >= 40, home.chips && { minHitH: home.chips.minHitH, visualH: home.chips.visualH, expand: home.chips.expand });
+    // Item 164（§22.5）：手机 chips 视觉高 24 + ::before 外扩 10 → 热区 44（≥40 下限）
+    beat('记录页：chip 视觉 24 + 热区 ≥40（伪元素外扩 10 → 44）', Boolean(home.chips) && home.chips.visualH === 24 && home.chips.minHitH >= 40, home.chips && { minHitH: home.chips.minHitH, visualH: home.chips.visualH, expand: home.chips.expand });
     await shot('capture', '记录页（composer 落底 + chips 右缘渐隐）');
 
     // chips 滑到末尾：右缘渐隐关闭

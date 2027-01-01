@@ -1196,6 +1196,7 @@ function isPristineDefaultView<T>(
     (view.pageSize ?? 60) === (pristine.pageSize ?? 60) &&
     (view.collapsedColumns ?? []).length === 0 &&
     (view.collapsedGroups ?? []).length === 0 &&
+    view.selection !== true &&
     view.fields.order.length === 0 &&
     JSON.stringify(view.fields.hidden) === JSON.stringify(pristine.fields.hidden) &&
     Object.keys(view.fields.widths ?? {}).length === 0
@@ -1349,6 +1350,7 @@ export function createViewForSchema<T>(
     ...(base?.manualOrder ? { manualOrder: [...base.manualOrder] } : {}),
     ...(base?.collapsedColumns ? { collapsedColumns: [...base.collapsedColumns] } : {}),
     ...(base?.collapsedGroups ? { collapsedGroups: [...base.collapsedGroups] } : {}),
+    ...(base?.selection ? { selection: true } : {}),
   });
   return sanitizeViewForSchema(schema, view);
 }

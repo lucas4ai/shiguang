@@ -73,12 +73,12 @@ test('162-2（P1-3 · §28.2/§28.3）：设置按钮 40 / 主操作 44 · 设�
   assert.match(css, /\[data-settings-root\] section\[data-settings-group\] > div > h3\s*\{[\s\S]{0,260}font-weight:\s*var\(--sg-weight-semibold\)/);
 });
 
-test('162-3（P1-3 · §28.2）：手机热区 —— 视图标签 40 / chips 42+ / Tab Bar 命中 ≥44 / 设 40', () => {
+test('162-3（P1-3 · §28.2；Item 164 校准 §22.5）：手机热区 —— 视图标签 40 / chips 视觉 24 + 40 热区 / Tab Bar 命中 ≥44 / 设 40', () => {
   assert.ok(tailIdx > 0, 'index.css 末尾存在 Item 162 移动端收口块');
   assert.match(tailBlock, /\[data-dataview-tab\]\s*\{\s*min-height:\s*40px !important;/, '视图标签热区 40（覆写 inline minHeight 32）');
   assert.match(tailBlock, /@media \(max-width: 767px\)/, '全部在 <768px 断点内');
-  assert.match(css, /\.sg-composer-suggestions button\s*\{[\s\S]{0,180}min-height:\s*32px !important;[\s\S]{0,160}height:\s*32px;/);
-  assert.match(css, /\.sg-composer-suggestions button::before\s*\{\s*content:\s*'';\s*position:\s*absolute;\s*inset:\s*-6px -1px;/, 'chip 视觉 32 + 伪元素外扩 → 44 热区');
+  assert.match(css, /\.sg-composer-suggestions button\s*\{[\s\S]{0,180}min-height:\s*24px !important;[\s\S]{0,160}height:\s*24px;/, 'Item 164：手机 chips 视觉高 24（§22.5 --chip-height）');
+  assert.match(css, /\.sg-composer-suggestions button::before\s*\{\s*content:\s*'';\s*position:\s*absolute;\s*inset:\s*-10px -1px;/, 'chip 视觉 24 + 伪元素外扩 10 → 44 热区（≥40 下限）');
   assert.match(tabBarSrc, /min-h-10 min-w-11/);
   assert.match(css, /\[data-mobile-tabbar\] button\s*\{\s*min-height:\s*40px;/);
 });

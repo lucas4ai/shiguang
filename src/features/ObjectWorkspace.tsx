@@ -1346,7 +1346,7 @@ export function ObjectWorkspace({
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
                     }}
-                    className="w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
+                    className="doc-title !mb-0 w-full border-b border-transparent bg-transparent pb-1 font-display text-display font-semibold text-ink placeholder:text-ink-muted transition-colors hover:border-line focus:border-accent focus:outline-none sm:text-display"
                   />
                   {(errors.title || savingKeys.includes('title')) && (
                     <p className="mt-1 text-label text-red-600 dark:text-red-400">
@@ -1355,7 +1355,7 @@ export function ObjectWorkspace({
                   )}
                 </div>
               ) : (
-                <h1 className="font-display text-display font-semibold text-ink sm:text-display">
+                <h1 className="doc-title !mb-0 font-display text-display font-semibold text-ink sm:text-display">
                   {getObjectTitle(obj)}
                 </h1>
               )}

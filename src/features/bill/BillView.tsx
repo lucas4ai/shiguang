@@ -16,7 +16,7 @@ import { BellRing, Check, Wallet } from 'lucide-react';
 import { SPEC_URNS, type ShiguangObject, type SyncOp } from '@shiguang/core';
 import { ObjectPage } from '../ObjectPage';
 import { HeaderStrip } from '../../components/shared/HeaderStrip';
-import { objectCountText } from '../../components/shared/ObjectPageShell';
+import { objectCountText } from '../../components/shared/objectMeta';
 import { readSortValue } from '../../components/shared/SortSelect';
 // Side-effect import: registers the bill scope handlers at module load.
 import './scopeHandler';
@@ -39,7 +39,6 @@ export interface BillViewProps {
   /** 新建账单（弹窗表单）。 */
   onCreate?: () => void;
   /** 旧一行式快速新建回调（阶段 3B 起不再渲染内联输入；保留以兼容 App 既有 props）。 */
-  onQuickCreate?: (payload: Record<string, unknown>, tags: string[]) => void | Promise<void>;
   /** 去记录页（空状态引导）。 */
   onGoCapture?: () => void;
 }

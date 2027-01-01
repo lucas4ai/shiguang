@@ -19,9 +19,7 @@ const toast = read('src/components/shared/Toast.tsx');
 const dock = read('src/components/shared/ResultDock.tsx');
 const keyboard = read('src/utils/mobileKeyboard.ts');
 const tokens = read('src/design/designTokens.ts');
-const shell = read('src/components/shared/ObjectPageShell.tsx');
 const settings = read('src/features/SettingsView.tsx');
-const objectTable = read('src/components/shared/ObjectTable.tsx');
 const app = read('src/App.tsx');
 
 test('A: 结果摘要纯函数 — 单对象 `已建待办：标题 · 截止 12-30 23:59` / 多对象计数 / 纯文本去套话', () => {
@@ -169,12 +167,11 @@ test('C: 关键组件改用统一 token class / 变量（PC 同步收紧），�
   // Item 123（design.md §4 终版）：表格单元格垂直 6px（行高 36 token 生效）
   assert.equal(OBJECT_SPACING.tableCellY, 'py-[6px]');
   assert.equal(DENSITY.rowPadding, 'px-3 py-2');
-  // 关键组件使用 token
-  assert.match(shell, /sg-section-gap/);
+  // 关键组件使用 token（Item 164：旧 ObjectPageShell/ObjectTable 已删 → ObjectPage / DataViewTable）
+  assert.match(read('src/features/ObjectPage.tsx'), /flex h-full min-h-0 min-w-0 flex-col/);
   assert.match(settings, /sg-section-stack/);
   assert.match(settings, /sg-settings-card/);
-  assert.match(objectTable, /OBJECT_SPACING\.tableCellX/);
-  assert.match(objectTable, /OBJECT_SPACING\.tableCellY/);
+  assert.match(read('src/components/dataview/DataViewTable.tsx'), /V3_VIEW\.table\.cellX/);
   assert.match(app, /OBJECT_SPACING\.pagePaddingX/);
   assert.match(app, /OBJECT_SPACING\.pagePaddingY/);
   assert.match(toast, /sg-icon-sm/);
@@ -185,14 +182,14 @@ test('C: 关键组件改用统一 token class / 变量（PC 同步收紧），�
     'src/features/SettingsView.tsx',
     'src/features/settings/ExternalServicesPanel.tsx',
     'src/features/ocr/OcrPanel.tsx',
-    'src/components/shared/ObjectTable.tsx',
+    'src/components/dataview/DataViewTable.tsx',
     'src/components/shared/Toast.tsx',
     'src/components/shared/ResultDock.tsx',
-    'src/components/shared/ObjectPageShell.tsx',
+    'src/features/ObjectPage.tsx',
     'src/components/shared/DetailScaffold.tsx',
     'src/components/shared/MobileSheet.tsx',
     'src/features/SearchView.tsx',
-    'src/features/home/HomeDigestPanel.tsx',
+    'src/features/home/RecordPage.tsx',
     'src/components/MobileTabBar.tsx',
   ];
   for (const file of tsxFiles) {
