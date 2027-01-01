@@ -217,12 +217,38 @@ class Browser {
     await sleep(120);
   }
 
+  /**
+   * hover 元素（Item 161 口径校准）：落点取「元素矩形 ∩ 视口」的可视点（留 4px 安全边距）。
+   * 宽表（tableW > 2×视口）下整行 `<tr>` 的矩形中心 x 落在视口外，CDP mouseMoved 不会派发
+   * 任何事件（`:hover` 物理不可达）；元素完全可见时结果与旧「矩形中心」等价。
+   * 返回 rect + `hover` 落点信息（`clamped` 标明是否发生可视点换算）。
+   */
   async hoverSelector(selector, scoped = true) {
     const r = await this.rect(selector, scoped);
     if (!r) return null;
-    await this.moveTo(r.cx, r.cy);
+    const vp = await this.evaluate(`({ w: window.innerWidth, h: window.innerHeight })`);
+    const pad = 4;
+    const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+    const left = Math.max(r.x, pad);
+    const top = Math.max(r.y, pad);
+    const right = Math.min(r.right, vp.w - pad);
+    const bottom = Math.min(r.bottom, vp.h - pad);
+    let x;
+    let y;
+    if (right - left > 0 && bottom - top > 0) {
+      x = (left + right) / 2;
+      y = (top + bottom) / 2;
+    } else {
+      x = clamp(r.cx, pad, vp.w - pad);
+      y = clamp(r.cy, pad, vp.h - pad);
+    }
+    const clamped = Math.abs(x - r.cx) > 0.5 || Math.abs(y - r.cy) > 0.5;
+    await this.moveTo(x, y);
     await sleep(260);
-    return r;
+    return {
+      ...r,
+      hover: { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, clamped, viewport: vp },
+    };
   }
 
   async clickAt(x, y, { button = 'left', clickCount = 1 } = {}) {

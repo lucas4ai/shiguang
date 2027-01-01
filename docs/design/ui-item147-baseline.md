@@ -86,8 +86,8 @@ node scripts/acceptance/run-all.mjs --strict
 ### 2.5 排版登记表（`TYPOGRAPHY_RULES`，对齐 §21 + 审计 §5.3）
 
 - 字号 ∈ `{11,12,14,16,18,20}`；字重 ∈ `{400,500,600}`（品牌「拾光」700 白名单）；字距 0（uppercase 微标签 ≤0.02em）。
-- 行高登记：11→`{14, 11(mark)}`；12→`{17, 16.8, 16.2, 13.2, 18, 19.2}`（日历/Markdown 登记例外）；14→`{24, 23.8, 21, 21.7}`；16→`{24, 22.4, 23.2, 21.6}`；18→`{24, 21.6}`；20→`{28}`；未登记值即违规（含 12/20、14/20、14/22.75、16/26 等）。
-- tag 11/14（桌面与手机均不得被断点覆盖行高）；AI 输入框桌面 14/24、手机 16/24（记录页 full + 对象页/移动 FAB Sheet bottom 一致），placeholder 同字号；卡片/列表/看板首行标题 14/500、表格主列标题 14/500、对象总览卡内不得出现 16（卡标题 14/500）；按钮 28 高 = 12/17/500、32/34 高 = 14/24/500（排除 menu item / tab）；占位符 `—` 字号/行高 == 同列实值；`.katex` 绝对档 ∈ 六档（14.84 判违规）。
+- 行高登记：11→`{14, 11(mark)}`；12→`{17, 16.8, 16.2, 13.2, 18, 19.2}`（日历/Markdown 登记例外）；14→`{24, 23.8, 21, 21.7}`；16→`{24, 22.4, 23.2, 21.6}`；18→`{24, 21.6}`；20→`{28}`；未登记值即违规（含 12/20、14/20、14/22.75、16/26 等）。KaTeX 内部排版节点（scriptlevel/相对 em 字号 + 1.2 行高）不进全站字阶/行高扫描，由专用 `KATEX_PROBE` 断言「`.katex` 根绝对档 ∈ 六档」覆盖（Item 161 口径校准）。
+- tag 11/14（桌面与手机均不得被断点覆盖行高）；AI 输入框桌面 14/24、手机 16/24（记录页 full + 对象页/移动 FAB Sheet bottom 一致），placeholder 同字号；卡片/列表/看板首行标题 14/500、表格主列标题 14/500（仅标题单元格正文；`[data-title-badge]` / `[data-title-leading]` / `[data-title-check]` / ContactAvatar 等标题 hooks 按各自角色规范，Item 161 口径校准）、对象总览卡内不得出现 16（卡标题 14/500）；按钮 28 高 = 12/17/500、32/34 高 = 14/24/500（排除 menu item / tab）；占位符 `—` 字号/行高 == 同列实值；`.katex` 绝对档 ∈ 六档（14.84 判违规）。
 - 覆盖表面（38 个 stop）：记录页桌面/手机、对象总览、9 对象 + 自定义默认视图+页头、待办六视图、字段配置浮层、视图标签菜单、待办抽屉、笔记内容页（Markdown + code + katex）、日历月/周/右栏、设置页桌面/手机、移动卡片 + Sheet + AI 输入 Sheet + 搜索框 + 移动日历 + 笔记移动。
 
 ### 2.6 冻结的 DOM 钩子（缺失 = fail，不崩溃）
@@ -222,3 +222,19 @@ node scripts/acceptance/run-all.mjs --strict
 - typography：`.../typography/metrics.json` + 36 张截图（记录页/总览/六视图/抽屉/笔记 Markdown+katex/日历月周面板/设置桌面+手机/浮层/移动卡片+Sheet+AI Sheet）
 
 > 本基线仅新增/修改：`scripts/acceptance/*`、`scripts/verify-v3-*.mjs`、本文件、`docs/design/ui-item147-baseline-shots/*`。未改 `src/`、既有测试、`design.md`、`docs/design/architecture-v3.md`；未 push。
+
+---
+
+## 6. Item 161 验收口径校准（脚本侧，非契约变更）
+
+> 完整逐条裁定与前后对照见 `docs/design/ui-item161-acceptance-calibration.md`；本次只校准探针/角色识别口径，**不改 `contract.mjs`、不删断言、不降强**（总断言数保持 493）。
+
+| 脚本 | 校准 |
+| --- | --- |
+| `scripts/acceptance/harness.mjs` | `hoverSelector` 落点改为「元素矩形 ∩ 视口」可视点（4px 安全边距，完全可见时等价旧中心点）；修复宽表（tableW > 2×视口）整行中心在视口外 → CDP 不派发 mousemove、`:hover` 物理不可达的探针缺陷 |
+| `scripts/verify-v3-align-cdp.mjs` | 行手柄 hover 仍以整行 `<tr>` 为目标（断言 hover/focus opacity=1 不变），输出 `hoverEvidence` + 20 张真实 hover 截图；`resetTableSort()` 循环点到 `aria-sort=none`（三态循环，单次点击落 descending 并持久化）；reload 后取单元格限定桌面行 `[data-dataview-row][data-object-row=…]`（避开移动卡片 DIV） |
+| `scripts/acceptance/styleScan.mjs` | `tableTitle` 仅认标题单元格正文（排除 `data-title-badge` / `data-title-leading` / `data-title-check` / ContactAvatar hooks 子树）；`analyzeScan` 将 KaTeX 内部节点计入 `katexExempt`、不进全站字阶/行高扫描（绝对值由 `KATEX_PROBE` 断言） |
+| `scripts/verify-v3-typography-cdp.mjs` | 笔记内容页探针跳过行首拖拽手柄/选择等交互控件，点含标题文本的主按钮；`katexExempt` 计数写入 metrics |
+| `scripts/verify-item142-cdp.mjs` | 总览卡标题/摘要行高旧期望 `14px/…/20px` → `14px/…/24px`（同步 design.md §21.1.1 / §26.3 规范唯一事实源） |
+
+结果：`run-all.mjs --strict` **493/493 fail=0**（此前 480/493）；`verify-item142-cdp.mjs` **43 passed / 0 failed**（此前 40/3）。证据：`docs/design/ui-item161-shots/`。

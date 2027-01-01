@@ -93,7 +93,19 @@ export const SCAN_EXPR = `(options) => {
     const sheet = el.closest('[role="dialog"]');
     const composer = el.closest('.sg-composer-card, .sg-composer-stack');
     const inDataviewTable = Boolean(el.closest('[data-dataview-table]'));
-    const tableTitleCell = Boolean(td && inDataviewTable && (td.getAttribute('data-cell-key') === 'title' || td === td.parentElement.querySelector('td')));
+    // Item 161 口径校准：tableTitle 只认「标题单元格正文」。标题前导/徽标/头像/勾选等 hooks 子树
+    // （[data-title-leading] / [data-title-badge] / [data-title-check] / ContactAvatar）有自己的角色规范
+    // （徽标 12/500、头像首字 11/600 装饰档），不得按主列标题 14/500 判；
+    // 标题本体（含完成态 [data-field-affix="title-closed"]）仍由 tableTitle 覆盖。
+    const titleHook = el.closest(
+      '[data-title-badge],[data-title-leading],[data-title-leading-wrap],[data-title-check],[data-contact-avatar]'
+    );
+    const tableTitleCell = Boolean(
+      td &&
+        inDataviewTable &&
+        (td.getAttribute('data-cell-key') === 'title' || td === td.parentElement.querySelector('td')) &&
+        !titleHook
+    );
     const cellKey = td ? td.getAttribute('data-cell-key') : null;
     const placeholder = text === '—';
     const ctx = {
@@ -257,7 +269,16 @@ export function analyzeScan(surface, scan, rules = TYPOGRAPHY_RULES) {
   const badSpacing = [];
   const badLineHeight = [];
   const badFamily = [];
+  let katexExempt = 0;
   for (const it of items) {
+    // Item 161 口径裁定：KaTeX 内部排版节点（scriptlevel/相对 em 字号 + 1.2 行高，如
+    // 10.22px mn / 9.8px mord tgtight）不属于 UI 字阶体系；其绝对档由专用 KATEX_PROBE
+    // 断言「.katex 根 ∈ 六档」（design.md §21.1.3）覆盖。笔记内容页探针修复前未扫到该表面，
+    // 本例外使正文/标题/行高断言保持原强度。
+    if (it.ctx?.katex) {
+      katexExempt += it.count ?? 1;
+      continue;
+    }
     const where = {
       surface,
       text: it.samples?.[0] ?? '',
@@ -292,7 +313,7 @@ export function analyzeScan(surface, scan, rules = TYPOGRAPHY_RULES) {
       }
     }
   }
-  return { surface, elementCount: scan?.elementCount ?? 0, fontFamilies: scan?.fontFamilies ?? [], badSize, badWeight, badSpacing, badLineHeight };
+  return { surface, elementCount: scan?.elementCount ?? 0, fontFamilies: scan?.fontFamilies ?? [], katexExempt, badSize, badWeight, badSpacing, badLineHeight };
 }
 
 export function tagViolations(surface, scan) {
