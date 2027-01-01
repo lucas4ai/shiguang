@@ -5,7 +5,7 @@
  *  - 共享 styleScan 遍历全部可见表面（记录页 / 对象总览 / 9 对象六视图+页头 / 右栏抽屉 /
  *    AI composer 桌面+手机 / 日历月/周/右栏 / 设置页桌面+手机 / Markdown 内容页含代码块+katex /
  *    浮层菜单+popover / 移动 Tab+Sheet+搜索框），采集 fontSize/fontFamily/fontWeight/
- *    lineHeight/letterSpacing；
+ *    lineHeight/letterSpacing（KaTeX 内部排版节点由专用 KATEX_PROBE 覆盖，不进全站字阶/行高扫描）；
  *  - 字号 ⊆ {11,12,14,16,18,20}；字重 ⊆ {400,500,600}（品牌 700 白名单）；
  *    字距仅 uppercase 分组标题 0.02em；行高 ⊆ 登记表（12→17、11→14、14→24、16→24、18→24、
  *    20→28 + 登记例外：日历行高、Markdown 标题/代码、tag mark 11/11）；
@@ -151,7 +151,15 @@ await browser.openObject(byKey.note);
 const noteRowClicked = await browser.evaluate(`(() => {
   const row = __q('[data-object-row="acc_note_pinned"]') || __q('[data-list-row]') || __qa('[data-dataview-row]')[0];
   if (!row) return false;
-  const btn = row.querySelector('button') || row;
+  // Item 161 口径校准：跳过行首拖拽手柄 / 勾选 / 行选择等交互控件，点主按钮（含标题文本）。
+  // 仍覆盖笔记内容页正文/标题与 katex 断言（点手柄不会打开详情→空扫描，非实现缺陷）。
+  const isControl = (b) =>
+    Boolean(b.closest('[data-drag-handle]')) ||
+    b.matches('[data-drag-handle]') ||
+    Boolean(b.closest('[data-row-select], [data-title-check], [role="checkbox"]')) ||
+    b.getAttribute('role') === 'checkbox';
+  const buttons = [...row.querySelectorAll('button')].filter((b) => !isControl(b));
+  const btn = buttons.find((b) => (b.textContent || '').trim().length > 0) || buttons[0] || row;
   btn.click();
   return true;
 })()`);
@@ -297,6 +305,7 @@ const badWeight = flat('badWeight');
 const badSpacing = flat('badSpacing');
 const badLineHeight = flat('badLineHeight');
 report.writeExtra('violations', { badSize, badWeight, badSpacing, badLineHeight });
+report.writeExtra('katexExempt', { elements: analyses.reduce((s, a) => s + (a.katexExempt ?? 0), 0), note: 'KaTeX 内部节点不进全站字阶/行高扫描；绝对档由 KATEX_PROBE 断言' });
 
 const fmt = (list, n = 8) =>
   list.slice(0, n).map((v) => `${v.surface}｜${v.samples?.[0] ?? ''}（${v.cls || v.selector}｜${v.fontSize}/${v.lineHeight}/${v.fontWeight}/${v.letterSpacing}｜${v.sourceGuess}）`).join(' ; ') + (list.length > n ? ` … 共 ${list.length} 组` : '');

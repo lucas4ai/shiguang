@@ -1258,7 +1258,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 
 | 角色 | 唯一值（字号 / 字重 / 行高） | 登记与禁止 |
 | --- | --- | --- |
-| 卡片 / 列表 / 看板 / 画廊 / 表格标题（含对象总览卡） | **14 / 500 / 24** | `text-body font-medium text-ink`；对象总览卡标题 16/500 属待修缺陷（§26.3 同步）；禁止 16/600 并存 |
+| 卡片 / 列表 / 看板 / 画廊 / 表格标题（含对象总览卡） | **14 / 500 / 24** | `text-body font-medium text-ink`；对象总览卡标题 16/500 已由 Item 159 收敛为 14/500（§26.3 同步）；禁止 16/600 并存 |
 | 页头 / 页标题 | **20 / 600 / 28** | 内容页文档标题 18/600/24；Markdown `#` 16/600 属文内标题（§21.4） |
 | 区块 / 弹层 / 右侧栏标题 | **16 / 600 / 24** | 分组标题大写微标签 12/600（下述） |
 | 表头 | **12 / 600 / 17** | 唯一；不得写 1.4 近似值（§4.1 / §22.7） |
@@ -1544,7 +1544,7 @@ v1.1 数值在拾光落地时只登记以下**平台例外**，其余字号 / �
 | 组件 | Anatomy | 尺寸 / token | 禁止 |
 | --- | --- | --- | --- |
 | `card`（列表卡 / 视图卡） | 头部（标题 + 操作）+ 正文 + 底部 meta | `surface-1` + 1px `hairline` + 圆角 lg 12 + 内边距 12 | 装饰性投影；嵌套 card 超过 2 层 |
-| 对象总览卡 | meta 行 + 标题 + 摘要（§26.3） | 单卡高 **≤88**（目标 76）；内边距 12；1px `hairline`；hover `hairline-strong` + `surface-2` | 单卡 108 高三行松排版（P2-5） |
+| 对象总览卡 | meta 行 + 标题 + 摘要（§26.3） | 单卡高 **≤88**（目标 76）；内边距 **12 / 8**（`px-3 py-2`，纵向密度补偿，§26.3）；1px `hairline`；hover `hairline-strong` + `surface-2` | 单卡 108 高三行松排版（P2-5） |
 | `menu-panel` / popover | 分组 + 项（可选 icon + 快捷键帽） | `surface-3` + 1px `hairline` + lg 12 + p-6；项高 32；项文字 14/400–500；定位 clamp 到内容区（左边界 `minLeft ≥ 内容区左缘/侧栏右缘 + 8`，Item 143 `clampPopoverLeft`；不压导航轨，修 P2-4） | 压住侧栏 rail；项高 28 以下；弹层高 >80vh 不内滚 |
 | `dialog` | 头部（标题 16/600 + 关闭）+ 正文 14 + 底部操作 | `surface-1` + `hairline` + xl 16 + 内边距 16；`--sg-shadow-popover`；Esc 关闭 + 焦点陷阱 | 头部标题用 14/18；无关闭按钮 |
 | `sheet`（手机底部） | 顶栏 44（关闭 40×40 命中）+ 内容滚动区 + 底部操作 | 顶部圆角 xl 16；`--sg-shadow-sheet`；顶栏图标命中 ≥40（修 P1-3） | 顶栏按钮 36 高（P1-3）；Sheet 打开时底部 FAB 仍可见（P1-6） |
@@ -1959,8 +1959,8 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 
 | 对象 | 恢复默认可见 / 必须有的展示出口（`renderTitleLeading` / `renderTitleBadges` / `renderFieldAffix` / `renderCover` / `searchText`） |
 | --- | --- |
-| 待办 | `tags` 默认可见；标题前完成勾选（`renderTitleLeading`）；子任务展开/重命名；完成态标题删除线 + 弱化（仅颜色/线，不改字号）；`due_at` 逾期 danger / 临近 accent（`renderFieldAffix`）；`recurrence` 图标 + 下次时间 |
-| 任务 | 搜索产物名/日志/权限；完成态标题弱化；`updated_at` 保持可见；`tags` 默认可见或字段配置明示 |
+| 待办 | `tags` 默认可见；标题前完成勾选（`renderTitleLeading`）；子任务展开/重命名；完成态标题删除线 + 弱化（仅颜色/线；字重保持表格主列 14/500 `font-medium`，不改字号/字重，Item 159）；`due_at` 逾期 danger / 临近 accent（`renderFieldAffix`）；`recurrence` 图标 + 下次时间 |
+| 任务 | 搜索产物名/日志/权限；完成态标题弱化（同待办：保留 14/500 `font-medium`，仅颜色/线，Item 159）；`updated_at` 保持可见；`tags` 默认可见或字段配置明示 |
 | 灵感 / 笔记 | 标题 Pin（`renderTitleBadges`）；笔记封面（`renderCover` + `cover_ref`/`media_refs`） |
 | 视觉 | 画廊按 `captured_at` 月分节（月份分组）；`media_kind` 图标/角标 overlay；未回看角标 |
 | 账单 | `money` 在 `status=cancelled` 加删除线；`due_at` 逾期/临近 emphasis（`renderFieldAffix`）；`currency` 进 schema |
@@ -2439,12 +2439,12 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | 项 | 规范 |
 | --- | --- |
 | 网格 | ≥1280：3 列；1024–1279：2 列；<768：1 列；gap 12 |
-| 单卡 | 高 **76–88**（上限 88，目标 76）；内边距 **12**；`surface-1` + 1px `hairline` + 圆角 lg 12；hover `surface-2` + `hairline-strong`；focus 2px 环 |
+| 单卡 | 高 **76–88**（上限 88，目标 76）；内边距 **12 / 8**（`px-3 py-2`，纵向密度补偿：14/24 较 14/20 每行 +4px，纵向 padding 12→8 抵消）；`surface-1` + 1px `hairline` + 圆角 lg 12；hover `surface-2` + `hairline-strong`；focus 2px 环 |
 | Anatomy | ① meta 行（对象类型 12/400 + 时间 12/400 tabular，单行）② 标题 **14/500**（单行截断 + `title`）③ 摘要 **14/400** `ink-secondary`（**1 行**截断） |
 | 密度 | 1440×900 首屏 ≥ **8** 张卡 |
 | 字阶 | 12 / 14（本卡不使用 16/18） |
 | 标签 | 并入 meta 行右缘（前 2 个，`/` 分隔，`truncate`），不另起一行（保持 3 行 ≤88） |
-| 落地实现 | 组件 `ObjectOverviewCard`（`data-overview-card`，`role="button" tabIndex=0`，Enter/Space 打开，focus 2px 环）；网格 `grid gap-3 grid-cols-1 md:grid-cols-2 xl:grid-cols-3`；行高：meta 12/17 + 标题 14/20 + 摘要 14/20 + `p-3` → 总高 ≈ 85（≤88）；摘要缺省时 2 行（仍 ≤88） |
+| 落地实现 | 组件 `ObjectOverviewCard`（`data-overview-card`，`role="button" tabIndex=0`，Enter/Space 打开，focus 2px 环）；网格 `grid gap-3 grid-cols-1 md:grid-cols-2 xl:grid-cols-3`；行高：meta 12/17 + 标题 **14/500/24** + 摘要 **14/400/24** + 内边距 `px-3 py-2`（12/8）→ 实测最大卡高 **87**（≤88，Item 159）；摘要缺省时 2 行（仍 ≤88） |
 
 **禁止**：单卡 108 高 / 3 行松排；摘要 2 行以上；卡片标题 16。
 
@@ -2820,7 +2820,7 @@ function fieldDisplay(def: FieldDef, value: unknown, ctx: { now: number; tz: str
 | **P2-2** | 设置页桌面小按钮 25–27 < 28 | §7 v3.0 纠正、§28.2、§28.3 | `.sg-settings-btn { min-height: var(--control-height-sm) }` = 28（桌面）；手机 40 | 桌面设置页所有按钮高 ∈ {28, 32, 34}；手机 ≥40 |
 | **P2-3** | 规范/实现/注释漂移（Do's 表头 36 行高 40；§18 Markdown 15/13；status-badge 11/600；figcaption 11；`--sg-space-5/6/8` 24；composer radius 15；陈旧注释「38/13/46」「13px 正文基准」；六视图无规范章节） | §4 / §6 / §7 v3.0 纠正 / §10.4 / §13 / §17 / §18（已在本 v3.0 文档就地修正）；§21–§28（六视图 = §24） | 文档已改（本 commit）；实现侧：`--sg-space-5/6/8 = 20/24/32`、`.sg-composer-card` radius 12、`.markdown-body figcaption` 12px、清理 `index.css:325–330` / `designTokens.ts:81` / `SchemaFieldEditor.tsx:304` 陈旧注释；六视图规范章节与实现逐项对应（§24） | `grep` design.md 无冲突数值（表头/行高/Markdown/status-badge 单一值）；CSS figcaption 12、space-5/6/8 = 20/24/32、composer radius 12；注释无 13 基准 / 38·13·46；§31 复核脚本通过 |
 | **P2-4** | 视图细节：时间线名 12px / 日期列过窄无滚动提示；新增视图 popover 压侧栏；视图标签被裁；视图设置面板 520 截断 | §24.6（工具栏几何 / 标签溢出 / 面板 80vh）、§24.8（时间线）、§22.7 / §22.12（标签溢出）、§24.5（标题 14/500） | 时间线条目 14/500；日期列 96–168 自适应 + 横向滚动指示（渐隐/滚动条）；popover 左缘 clamp ≥ 侧栏右缘 + 8；标签条溢出 → 横向滚动 + 「更多」菜单；字段配置面板 `max-height: 80vh` 内滚 | 1024×640 视图标签完整可点（或可横滚）不裁；popover `left ≥ sidebarRight`；时间线名 computed 14/500；字段配置面板高度 ≤ 80vh 且可滚；无内容溢出 |
-| **P2-5** | 对象总览信息密度低（单卡 108 高、首屏 ~6 张） | §26.3（单卡 ≤88 / 目标 76、3 行紧凑、≥8 条首屏） | 对象总览卡按 §26.3 anatomy 改（meta/title 14 500/摘要 14 1 行、padding 12）；≥1280 三列，1024–1279 两列 | 1440×900 首屏 ≥8 张卡；单卡高 ≤88；无横向溢出；浅/深色一致 |
+| **P2-5** | 对象总览信息密度低（单卡 108 高、首屏 ~6 张） | §26.3（单卡 ≤88 / 目标 76、3 行紧凑、≥8 条首屏） | 对象总览卡按 §26.3 anatomy 改（meta 12/17 + title 14/500/24 + 摘要 14/400/24 1 行、padding `px-3 py-2` 12/8）；≥1280 三列，1024–1279 两列 | 1440×900 首屏 ≥8 张卡；单卡高 ≤88；无横向溢出；浅/深色一致 |
 | **P2-6** | 深色主 CTA hover `#828fff` + 白字 2.87（已登记 known gap，待 Owner 拍板） | §8.1 AA 规则 5、§29.1、§15 | **已拍板 ②（Item 133 落库）**：深色 `--sg-accent-hover` 改 `#4c57c4`（白字 6.06 ≥4.5），浅色保持 `#4c57c4`；§8.1 / §15 / §17 / §29.1 同步 | 脚本对比度 ≥4.5（白字 6.06）且 `uiItem123` / `uiItem117` 断言同步 ✅ |
 | **P2-7** | 手机推荐 chips 被裁无提示；Sheet 空描述占 108 全高 | §22.5（chips 横滑 + 右缘渐隐 / 40 热区）、§23.7（空描述淡 placeholder） | chips 行加右缘 24px 渐隐遮罩并允许横滑（保持一屏）；详情长文本空值显示淡 placeholder（高度 token 不变） | 390×844 仍一屏不滚动；chips 截断处可感知横滑/渐隐；空描述显示 placeholder 且高度 108；浅/深色一致 |
 

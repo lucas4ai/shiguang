@@ -55,6 +55,20 @@ async function enableAllFields() {
   if (open) await browser.clickSelector('[data-dataview-toolbar-btn="fields"]', { settle: 240 });
 }
 
+// Item 161 口径校准：排序三态为 none → ascending → descending → none（cycleSort），
+// 「点一次复位」会落到 descending 并持久化（item159 spot evidence）；脚本需循环点到 aria-sort=none。
+async function resetTableSort() {
+  for (let i = 0; i < 6; i += 1) {
+    const sorted = await browser.evaluate(`(() => {
+      const th = __qa('th[data-column-key]').find((t) => (t.getAttribute('aria-sort') || 'none') !== 'none');
+      return th ? th.getAttribute('data-column-key') : null;
+    })()`);
+    if (!sorted) return true;
+    await browser.clickSelector(`th[data-column-key="${sorted}"] [data-column-sort]`, { settle: 460 });
+  }
+  return false;
+}
+
 const MEASURE = `(kinds) => {
   const cols = [...__qa('[data-dataview-header] th[data-column-key]')];
   const rows = [...__qa('[data-dataview-row]')];
@@ -308,11 +322,34 @@ async function measureObjectAt(object, viewportLabel) {
   if (!m.rowHasDragAttr || !m.handleFound) {
     report.fail(group, `${object.label}：行手柄 hover/focus opacity=1`, `handleFound=${m.handleFound} initialOpacity=${m.handleOpacity}`);
   } else {
-    const firstRowSel = '[data-dataview-row]';
-    await browser.hoverSelector(firstRowSel);
+    // Item 161 口径校准：仍 hover 整行 `<tr>`（断言强度不变：hover 行 → 手柄 opacity=1），
+    // 但由 harness.hoverSelector 取「行矩形 ∩ 视口」可视点（宽表行中心越界时 clamp 到视口内）。
+    const hoverTarget = '[data-dataview-row]';
+    const hoverGeom = await browser.hoverSelector(hoverTarget);
+    const handleSel = '[data-dataview-row] [data-drag-handle]';
+    const handleRect0 = await browser.rect(handleSel);
     const hoverOpacity = await browser.evaluate(`(() => { const row = __q('[data-dataview-row]'); const h = row ? row.querySelector('[data-drag-handle]') : null; return h ? getComputedStyle(h).opacity : null; })()`);
+    const rowRect = await browser.rect('[data-dataview-row]');
+    const rowCenterInViewport = Boolean(rowRect && rowRect.cx >= 0 && rowRect.cx <= hoverGeom.hover.viewport.w && rowRect.cy >= 0 && rowRect.cy <= hoverGeom.hover.viewport.h);
+    report.writeExtra('hoverEvidence', {
+      ...(report.extra.hoverEvidence ?? {}),
+      [`${viewportLabel}:${object.key}`]: {
+        viewport: hoverGeom.hover.viewport,
+        tableW: m.tableW,
+        rowCenterX: rowRect ? Math.round(rowRect.cx) : null,
+        rowCenterInViewport,
+        hoverTarget,
+        hoverPoint: hoverGeom.hover,
+        handleRect: handleRect0 ? { x: Math.round(handleRect0.x), y: Math.round(handleRect0.y), w: Math.round(handleRect0.w), h: Math.round(handleRect0.h), cx: Math.round(handleRect0.cx) } : null,
+        rowRect: rowRect ? { x: Math.round(rowRect.x), y: Math.round(rowRect.y), w: Math.round(rowRect.w), h: Math.round(rowRect.h), cx: Math.round(rowRect.cx) } : null,
+        handleOpacity: hoverOpacity,
+      },
+    });
+    if (!rowCenterInViewport || hoverGeom.hover.clamped) {
+      await browser.shot(`align-hover-${viewportLabel}-${object.key}`, `${object.label} ${viewportLabel}：行手柄真实 hover（可视点 clamp，opacity=${hoverOpacity}）`);
+    }
     const focusOpacity = await browser.evaluate(`(() => { const row = __q('[data-dataview-row]'); const h = row ? row.querySelector('[data-drag-handle]') : null; if (!h) return null; const f = h.querySelector('button') || h; if (f.focus) f.focus(); return getComputedStyle(h).opacity; })()`);
-    report.check(group, `${object.label}：行手柄 hover/focus opacity=1`, Number(hoverOpacity) === 1 && Number(focusOpacity) === 1, `hover=${hoverOpacity} focus=${focusOpacity}`);
+    report.check(group, `${object.label}：行手柄 hover/focus opacity=1`, Number(hoverOpacity) === 1 && Number(focusOpacity) === 1, `hover=${hoverOpacity} focus=${focusOpacity} (point=${hoverGeom.hover.x},${hoverGeom.hover.y} clamped=${hoverGeom.hover.clamped})`);
   }
 
   // sticky 表头
@@ -383,11 +420,10 @@ const titleSorted = await browser.evaluate(TITLE_LEFT);
 await browser.setSelect('[data-dataview-group]', 'status');
 await h.sleep(520);
 const titleGrouped = await browser.evaluate(TITLE_LEFT);
-// 复位
+// 复位（Item 161：三态循环需显式点到 aria-sort=none，单次点击会落到 descending 并持久化）
 await browser.setSelect('[data-dataview-group]', '');
 await h.sleep(360);
-await browser.evaluate(`(() => { const b = __q('th[data-column-key="priority"] [data-column-sort]'); if (b) b.click(); return true; })()`);
-await h.sleep(320);
+await resetTableSort();
 const stable =
   titleDefault !== null &&
   Math.abs(titleDefault - titleSorted) <= 1 &&
@@ -578,6 +614,8 @@ if (ctx.found) {
 await browser.navigate('align-inline-edit');
 await browser.openObject(byKey.todo);
 await browser.clickViewTab('table');
+// 显式复位排序（B4 依赖首行 = acc_todo_open；排序持久化自 title-x 段，item159 spot evidence）
+await resetTableSort();
 const beforeStatus = await browser.evaluate(`(() => { const td = __q('td[data-cell-key="status"]'); return td ? (td.textContent || '').trim() : null; })()`);
 await browser.dblClickSelector('td[data-cell-key="status"]');
 await h.sleep(360);
@@ -613,7 +651,9 @@ if (editor.hasEditorAttr && editor.hasInput) {
   const persisted = (apiRes.find?.((o) => o.object_id === 'acc_todo_open') ?? []).payload?.status;
   await browser.reload();
   await browser.openObject(byKey.todo);
-  const afterReloadCell = await browser.evaluate(`(() => { const tr = __q('[data-object-row="acc_todo_open"]'); if (!tr) return null; const td = tr.querySelector('td[data-cell-key="status"]'); return td ? (td.textContent || '').trim() : null; })()`);
+  // Item 161 口径校准：移动卡片 DIV 也带 data-object-row（DOM 在桌面表之前）→ 必须限定桌面行
+  // （[data-dataview-row]，移动卡片是 [data-dataview-card-row]），避免 __q 命中无 td 的卡片。
+  const afterReloadCell = await browser.evaluate(`(() => { const tr = __q('[data-dataview-row][data-object-row="acc_todo_open"]') || __q('tr[data-object-row="acc_todo_open"]'); if (!tr) return null; const td = tr.querySelector('td[data-cell-key="status"]'); return td ? (td.textContent || '').trim() : null; })()`);
   await step(report, 'align:interaction', 'inline 编辑提交并持久化（status open → done，刷新可见）', async () => ({
     ok: persisted === 'done' && Boolean(afterReloadCell) && afterReloadCell !== beforeStatus,
     detail: `stored=${persisted} cell=${afterReloadCell} before=${beforeStatus}`,

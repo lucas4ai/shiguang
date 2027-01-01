@@ -919,14 +919,16 @@ for (const [theme, w, h] of [['light', 1440, 900], ['dark', 1440, 900], ['light'
       om.cards.every((c) => !c.overflowX),
     { count: om.count, visibleCount: om.visibleCount, maxH: om.maxH, minH: om.minH, columns: om.columns, overflowX: om.overflowX, mainOverflowX: om.mainOverflowX }
   );
+  // Item 161 口径校准（规范唯一事实源：design.md §21.1.1/§21.3.1 + §26.3）：
+  // 对象总览卡标题/摘要行高 14/20 → 14/24（旧断言 20px 为 item142 历史口径，已随 item159 C 线落地）。
   assert(
-    `对象总览 ${w}×${h} ${theme}：标题 14/500 单行 / 摘要 14/400 单行 / meta 12`,
+    `对象总览 ${w}×${h} ${theme}：标题 14/500/24 单行 / 摘要 14/400/24 单行 / meta 12`,
     om.cards.every(
       (c) =>
         c.title &&
-        c.title.font === '14px/500/20px' &&
+        c.title.font === '14px/500/24px' &&
         c.title.lines === 1 &&
-        (!c.summary || (c.summary.font === '14px/400/20px' && c.summary.lines === 1)) &&
+        (!c.summary || (c.summary.font === '14px/400/24px' && c.summary.lines === 1)) &&
         c.metaFont &&
         c.metaFont.startsWith('12px/')
     ),
