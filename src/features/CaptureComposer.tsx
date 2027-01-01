@@ -355,6 +355,33 @@ export function CaptureComposer({
   const [liveTranscript, setLiveTranscript] = useState('');
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  // Item 162（§22.5 / §28.5 · 修 R31 P2-7 手机）：推荐 chips 单行横滑时输出左右渐隐状态
+  // （data-chips-fade-left/right），手机断点据此加右缘 24px 渐变遮罩；不溢出时无遮罩。
+  const suggestionsRef = useRef<HTMLDivElement>(null);
+  const [chipsFade, setChipsFade] = useState({ left: false, right: false });
+  const syncChipsFade = () => {
+    const el = suggestionsRef.current;
+    const left = Boolean(el && el.scrollLeft > 1);
+    const max = el ? el.scrollWidth - el.clientWidth : 0;
+    const right = Boolean(el && max > 1 && el.scrollLeft < max - 1);
+    setChipsFade((prev) => (prev.left === left && prev.right === right ? prev : { left, right }));
+  };
+  const hasSuggestions = Boolean(suggestions && suggestions.length > 0);
+  useEffect(() => {
+    syncChipsFade();
+    const el = suggestionsRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', syncChipsFade, { passive: true });
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncChipsFade) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', syncChipsFade);
+    return () => {
+      el.removeEventListener('scroll', syncChipsFade);
+      ro?.disconnect();
+      window.removeEventListener('resize', syncChipsFade);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasSuggestions]);
   const addMenuTriggerRef = useRef<HTMLButtonElement>(null);
   const [cameraModal, setCameraModal] = useState<{ open: boolean; mode: 'photo' | 'video' }>({
     open: false,
@@ -955,7 +982,10 @@ export function CaptureComposer({
           靠色彩与结构做层级），hover/focus 才出现轻填充与描边加深，不抢输入框焦点。 */}
       {suggestions && suggestions.length > 0 && (
         <div
+          ref={suggestionsRef}
           data-composer-suggestions="true"
+          data-chips-fade-left={chipsFade.left ? 'true' : undefined}
+          data-chips-fade-right={chipsFade.right ? 'true' : undefined}
           role="group"
           aria-label="快捷指令推荐"
           className={`sg-composer-suggestions mb-2 flex flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden no-scrollbar ${

@@ -187,7 +187,8 @@ test('uiV3Tokens: index.css 纠正项 — composer 12 / figcaption 12 / settings
   assert.match(css, /--sg-settings-btn-min-h:\s*28px;/);
   assert.match(css, /\.sg-settings-input\s*\{[\s\S]*?min-height:\s*var\(--control-height-lg\);[\s\S]*?font-size:\s*var\(--sg-text-body\);[\s\S]*?line-height:\s*var\(--sg-leading-body\);/);
   assert.match(css, /\.sg-settings-input:focus\s*\{[\s\S]*?box-shadow:\s*var\(--sg-shadow-focus\);[\s\S]*?outline:\s*none;/);
-  assert.match(css, /@media \(max-width: 767px\) \{\s*\.sg-settings-input\s*\{\s*font-size:\s*var\(--sg-text-strong\);\s*line-height:\s*var\(--sg-leading-strong\);\s*min-height:\s*var\(--sg-touch-min\);/);
+  // Item 162（design.md §28.2）：手机表单输入 ≥44（原 <code>var(--sg-touch-min)</code> 40）
+  assert.match(css, /@media \(max-width: 767px\) \{\s*(?:\/\*[\s\S]*?\*\/\s*)?\.sg-settings-input\s*\{\s*font-size:\s*var\(--sg-text-strong\);\s*line-height:\s*var\(--sg-leading-strong\);\s*min-height:\s*44px;/);
   // 共享 SearchInput 输入 14（text-body）
   assert.match(read('src/components/shared/SearchInput.tsx'), /text-body text-ink placeholder:text-ink-muted focus:outline-none/);
   // QuickAddShell 外壳 focus-within 2px 环 + 内联输入 14

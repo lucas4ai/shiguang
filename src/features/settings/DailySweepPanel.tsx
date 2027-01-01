@@ -37,8 +37,11 @@ export function DailySweepPanel({
       className="rounded-lg border border-line bg-surface sg-settings-card"
     >
       <div className="sg-settings-row">
-        <h3 className="text-title font-semibold text-ink">每日结算</h3>
-        <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 text-label font-medium text-ink">
+        <h3 className="min-w-0 shrink-0 truncate text-title font-semibold text-ink">每日结算</h3>
+        {/* Item 162（§28.3 · 修 R31 P0-3）：开关 label 只包「状态字 + 开关」（宽度自适应、不撑满行），
+            读序「每日结算 … 已开启 [开关]」；标题不再被挤成竖排，开关不再溢出卡片。 */}
+        <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 text-meta font-normal text-ink-muted">
+          <span data-daily-sweep-state>{enabled ? '已开启' : '已关闭'}</span>
           <input
             type="checkbox"
             data-daily-sweep-toggle
@@ -46,7 +49,6 @@ export function DailySweepPanel({
             onChange={(e) => void onToggleEnabled(e.target.checked)}
             className="h-4 w-4 accent-[var(--sg-accent,theme(colors.blue.600))]"
           />
-          {enabled ? '已开启' : '已关闭'}
         </label>
       </div>
 

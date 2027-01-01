@@ -2644,6 +2644,10 @@
   line-height: var(--sg-leading-meta);
   letter-spacing: var(--sg-tracking-tab);
 }
+/* Item 162（design.md §28.4 Tab Bar）：选中 = ink + 图标实心态（fill 继承 currentColor，不再描边空心）。 */
+[data-mobile-tabbar] button[aria-selected='true'] .sg-tab-icon {
+  fill: currentColor;
+}
 .sg-tab-badge {
   font-size: var(--sg-text-2xs);
   line-height: var(--sg-leading-2xs);
@@ -2826,13 +2830,25 @@ html[data-keyboard-open='true'] .sg-mobile-sheet-root {
     background-color: var(--sg-status-success);
     background-position: calc(100% - 2px) center;
   }
+  /* Item 162（design.md §28.3 · 修 R31 P0-3）：删除 row-reverse + width:100% —— 开关 label
+     不再撑满整行、不再反转读序（「每日结算」标题不再被挤成竖排、开关不再溢出卡片）；
+     开关 label 只包住开关本身（必要时含状态字）：宽度自适应、靠右、gap 8、行高 44。 */
   [data-settings-root] label:has(> input[type='checkbox']) {
-    display: flex;
-    flex-direction: row-reverse;
+    display: inline-flex;
+    flex-direction: row;
     align-items: center;
-    justify-content: space-between;
+    gap: var(--sg-space-2);
+    width: auto;
+    margin-left: auto;
+    min-height: 44px;
+  }
+  /* 整行开关（§28.3 anatomy：文案 14/500 flex-1 → 状态 12/400 → 开关 44×26）：
+     行本身是 label 时撑满一行、gap 12、行高 44，不被上面「只包开关」规则收窄。 */
+  [data-settings-root] label.sg-settings-switch-row:has(> input[type='checkbox']) {
+    display: flex;
     width: 100%;
-    gap: 10px;
+    margin-left: 0;
+    gap: var(--sg-space-3);
     min-height: 44px;
   }
   /* 设置卡片内的操作按钮：iOS 圆角（紧凑档 8px）。 */
@@ -3260,9 +3276,7 @@ html.sg-motion-off .sg-celebration-layer {
   [data-settings-root] section[data-settings-group] > div:has(> h3) {
     padding-bottom: 0;
   }
-  [data-settings-root] section[data-settings-group] button {
-    min-height: 44px;
-  }
+  /* Item 162：设置按钮热区统一收口在下方「移动设置按钮」段（40 / 主操作 44，§28.2），此处不再重复声明。 */
 }
 
 
@@ -3501,16 +3515,22 @@ button.sg-mini-btn {
      - 固定在 4 个 tab 的居中位置，跨在导航栏上边缘（一半凸出、一半落在导航栏内）；
      - 56×56 触控热区（视觉按钮 + 表面色描边环），不遮挡内容（页面底部已留 padding）；
      - 键盘打开时隐藏（避免遮住输入）。 */
+  /* Item 162（design.md §28.4 · 修 R31 P1-6）：FAB 右下角对齐（right 16 / bottom = Tab Bar 上沿 + 16），
+     与任一 Tab 命中区零重叠（原居中跨栏压「检索/日历」热区 28px 的布局废除）。 */
   .sg-mobile-composer-fab {
     position: fixed;
-    left: 50%;
-    right: auto;
-    margin-left: -28px;
-    bottom: calc(var(--sg-mobile-tabbar-h, 2.5625rem) - 28px);
+    left: auto;
+    right: 16px;
+    margin-left: 0;
+    bottom: calc(var(--sg-mobile-tabbar-h, 2.5625rem) + 16px);
     z-index: 40;
-    width: 56px;
-    height: 56px;
+    width: var(--sg-mobile-fab-size);
+    height: var(--sg-mobile-fab-size);
     border: 3px solid var(--sg-surface);
+  }
+  /* Sheet / 全屏浮层打开时隐藏 FAB（MobileSheet open 时写 html[data-overlay-open='true']）。 */
+  html[data-overlay-open='true'] .sg-mobile-composer-fab {
+    display: none !important;
   }
   html[data-keyboard-open='true'] .sg-mobile-composer-fab {
     display: none !important;
@@ -3573,9 +3593,10 @@ button.sg-mini-btn {
 /* Item 84：共享对象详情侧边栏（移动端底部 Sheet）——
    复用 MobileSheet（Item 82 裁剪规则：root 停在底部导航之上并 overflow:hidden），
    面板加高到 88dvh，内容区不再由 MobileSheet 滚动，交给 DetailScaffold 单一滚动容器。 */
+/* Item 162（§28.4）：详情 Sheet 最高 92dvh（原 88）内滚，顶栏 / 关闭 / 三操作热区仍 ≥40。 */
 .sg-mobile-sheet.sg-detail-sheet {
-  height: min(88dvh, 100%);
-  max-height: min(88dvh, 100%);
+  height: min(92dvh, 100%);
+  max-height: min(92dvh, 100%);
 }
 .sg-mobile-sheet.sg-detail-sheet > .sg-overlay-scroll {
   overflow: hidden;
@@ -3727,12 +3748,13 @@ button.sg-mini-btn {
   font-size: var(--sg-text-body);
   line-height: var(--sg-leading-body);
 }
-/* 手机 16/24 输入平台例外（iOS 防缩放；§21.1.1 fs-16 / §21.5 #4 唯一断点字号例外）。 */
+/* 手机 16/24 输入平台例外（iOS 防缩放；§21.1.1 fs-16 / §21.5 #4 唯一断点字号例外）。
+   Item 162（§28.2）：.sg-settings-input 手机 min-height 44（原 40），表单输入统一 ≥44。 */
 @media (max-width: 767px) {
   .sg-settings-input {
     font-size: var(--sg-text-strong);
     line-height: var(--sg-leading-strong);
-    min-height: var(--sg-touch-min);
+    min-height: 44px;
   }
   /* 同属「手机输入控件 16/24」例外：设置页原生输入 / 下拉 / 文本域（桌面 14/24 见上方全局基础声明）。 */
   [data-settings-root] input[type='text'],
@@ -4450,21 +4472,23 @@ button.sg-mini-btn {
     width: auto;
     justify-content: flex-start;
   }
+  /* Item 162（§28.2 / §28.3 · 修 R31 P1-3 的 38）：设置按钮热区 40（token 单一来源），主操作 44。 */
   [data-settings-root] section[data-settings-group] button {
-    min-height: 38px;
+    min-height: var(--sg-settings-btn-min-h-mobile);
   }
   [data-settings-root] section[data-settings-group] button.bg-accent-solid {
-    min-height: 40px;
+    min-height: 44px;
   }
   [data-settings-root] .sg-settings-btn {
     padding: 6px 10px;
   }
+  /* Item 162（§28.2 表单输入 ≥44）：设置页输入 / 下拉 / 字段行统一 44（字号 16 见下方平台例外）。 */
   [data-settings-root] .sg-settings-field,
   [data-settings-root] select,
   [data-settings-root] input[type='text'],
   [data-settings-root] input[type='url'],
   [data-settings-root] input[type='number'] {
-    min-height: 40px;
+    min-height: 44px;
     padding: 6px 8px;
   }
   /* 移动端列表卡片：圆角 12、无阴影、hairline 分隔；行高 44/48 保留。 */
@@ -5056,5 +5080,49 @@ input[type='checkbox'].sg-dataview-cell-editor {
   .sg-dataview-col-menu-trigger,
   .sg-row-select {
     transition: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   Item 162 阶段 7 · 移动端收口（design.md §28 / R31 P0-3 · P1-3 · P1-6 · P2-7 手机）
+   - 仅 <768px：chips 右缘 24px 渐隐（横滑提示）；视图标签热区 40（inline minHeight 32 覆写）；
+     详情 Sheet 长文本淡 placeholder；设置页整行开关行高 44；安全区/落底不变。
+   桌面（≥768）零改动：全部规则都在 max-width:767px 内。
+   ════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 767px) {
+  /* P2-7 手机（§22.5 / §28.5）：推荐 chips 单行横滑 + 右缘 24px 渐隐遮罩（滚动位置驱动 data 属性）。 */
+  .sg-composer-suggestions[data-chips-fade-right='true'] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+  }
+  .sg-composer-suggestions[data-chips-fade-left='true'] {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px);
+    mask-image: linear-gradient(to right, transparent 0, #000 24px);
+  }
+  .sg-composer-suggestions[data-chips-fade-left='true'][data-chips-fade-right='true'] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 24px,
+      #000 calc(100% - 24px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  }
+
+  /* P1-3（§28.2）：视图标签 / 行内菜单项热区 ≥40 —— 组件内联 minHeight 32 在手机上由本规则抬到 40。 */
+  [data-dataview-tab] {
+    min-height: 40px !important;
+  }
+
+  /* P2-7 手机（§23.7）：详情 Sheet / 抽屉长文本空值淡 placeholder（高度 token 108 不变）。 */
+  [data-object-detail-drawer] .sg-detail-prop textarea::placeholder,
+  [data-object-detail-sheet] .sg-detail-prop textarea::placeholder {
+    color: var(--sg-ink-muted);
+  }
+
+  /* P0-3（§28.3）：设置页开关行 / 卡片内标签与输入不再越界（保守兜底：卡内元素不撑宽）。 */
+  [data-settings-root] .sg-settings-card > * {
+    min-width: 0;
   }
 }

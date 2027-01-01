@@ -358,6 +358,9 @@ export function SchemaFieldEditor({
         readOnly={disabled}
         autoFocus={autoFocus}
         rows={field.rows ?? (field.kind === 'markdown' ? 7 : 4)}
+        /* Item 162（§23.7 · 修 R31 P2-7 手机）：空长文本显示淡 placeholder（ink-muted），
+           不再留纯空白 108px（高度 token 不变）。 */
+        placeholder="—"
         value={typeof value === 'string' ? value : ''}
         onChange={(e) => onChange(e.target.value)}
         className={

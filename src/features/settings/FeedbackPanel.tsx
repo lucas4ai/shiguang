@@ -20,32 +20,41 @@ export function FeedbackPanel({ prefs, onToggleMotion, onToggleSound }: Feedback
       className="rounded-lg border border-line bg-surface sg-settings-card"
     >
       <h3 className="text-title font-semibold text-ink">动效与反馈</h3>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+      {/* Item 162（design.md §28.3 · 修 R31 P0-3）：开关行 anatomy 固定
+          文案 14/500 flex-1 min-w-0 → 状态 12/400 ink-muted shrink-0 → Switch 44×26 shrink-0，行高 44 gap 12；
+          读序「动效 开 [开关]」「提示音 关 [开关]」（原 row-reverse 把状态字甩到最左、错序）。 */}
+      <div className="sg-settings-row" data-feedback-motion-row>
         <label
           data-feedback-motion-toggle
-          className="inline-flex cursor-pointer items-center gap-2 text-label font-medium text-ink"
+          className="sg-settings-switch-row inline-flex w-full cursor-pointer items-center gap-3 text-ink"
         >
+          <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">动效</span>
+          <span className="shrink-0 text-meta font-normal text-ink-muted">
+            {prefs.motion ? '开' : '关'}
+          </span>
           <input
             type="checkbox"
             checked={prefs.motion}
             onChange={(e) => onToggleMotion(e.target.checked)}
             className="h-4 w-4 accent-[var(--sg-accent)]"
           />
-          动效
-          <span className="font-normal text-ink-muted">{prefs.motion ? '开' : '关'}</span>
         </label>
+      </div>
+      <div className="sg-settings-row" data-feedback-sound-row>
         <label
           data-feedback-sound-toggle
-          className="inline-flex cursor-pointer items-center gap-2 text-label font-medium text-ink"
+          className="sg-settings-switch-row inline-flex w-full cursor-pointer items-center gap-3 text-ink"
         >
+          <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">提示音</span>
+          <span className="shrink-0 text-meta font-normal text-ink-muted">
+            {prefs.sound ? '开' : '关'}
+          </span>
           <input
             type="checkbox"
             checked={prefs.sound}
             onChange={(e) => onToggleSound(e.target.checked)}
             className="h-4 w-4 accent-[var(--sg-accent)]"
           />
-          提示音
-          <span className="font-normal text-ink-muted">{prefs.sound ? '开' : '关'}</span>
         </label>
       </div>
     </section>
